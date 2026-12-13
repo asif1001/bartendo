@@ -37,8 +37,9 @@ calibrated flow rate; the ESP32 only runs timed switches.
 
 | Command | Effect | ./note |
 |---|---|---|
-| `PUMP:CFG:<n>:<NAME>:<rate>` | pump `n` (1–8) holds liquid `NAME` (≤8 chars A–Z0–9) flowing `rate` ml/s (0.1–100) | `ERR:BAD_PUMP` / `ERR:RANGE` if invalid |
-| `PUMP:ON:<n>:F` / `PUMP:ON:<n>:B` | run pump n forward/backward for manual priming; **auto-stops after 120 s** as a safety net | stop with `PUMP:OFF:<n>` |
+| `PUMP:CFG:<n>:<NAME>:<rate>` | pump `n` (1–8) holds liquid `NAME` (≤8 chars A–Z0–9) flowing `rate` ml/s (0.1–100); persisted to NVS | `ERR:BAD_PUMP` / `ERR:RANGE` if invalid |
+| `PUMP:DIR:<n>:F` / `:B` | set + persist the dispensing direction for pump n; **POUR always uses this direction** | `ERR:BAD_PUMP` if invalid |
+| `PUMP:ON:<n>:F` / `PUMP:ON:<n>:B` | run pump n forward/backward for manual testing; stops any other pump first; **auto-stops after 120 s** as a safety net | stop with `PUMP:OFF:<n>` |
 | `PUMP:OFF:<n>` | stop pump n | — |
 | `POUR:<n>:<ms>,<n>:<ms>,…` | synchronized pour — all pumps start together, each with an independent timer (100–600000 ms). Parse is all-or-nothing: a bad token starts nothing | LED pulses cyan while pouring |
 | `POUR:ABORT` | stop **every** pump immediately | red flash 3 s |
@@ -47,10 +48,16 @@ calibrated flow rate; the ESP32 only runs timed switches.
 READ value with pumps configured:
 
 ```
-ON|RGB:255,0,0|BRIGHTNESS:50|PUMPS:1:RUM@7.5,4:WATER@10.3
-ON|…|PUMPS:1:RUM@7.5:POUR|POUR:RUNNING      ← a pour in flight
-ON|…|POUR:DONE / POUR:ABORTED                ← 3 s after finish/abort
+ON|RGB:255,0,0|BRIGHTNESS:50|PUMPS:1:RUM@7.5,4:WATER@10.3|DIR:1:F,2:F,3:F,4:F,5:F,6:F,7:F,8:F
+ON|…|PUMPS:1:RUM@7.5:POUR|DIR:…|POUR:RUNNING   ← a timed run in flight
+ON|…|DIR:…|POUR:DONE / POUR:ABORTED             ← 3 s after finish/abort
 ```
+
+`|DIR:` always lists all eight pumps (`n:F` forward, `n:B` reverse) and reflects
+the direction persisted in NVS. `POUR` applies it to every pump it starts.
+
+**Stage 1 safety rules:** `PUMP:ON` stops every other pump before it starts;
+`POUR:ABORT` stops all output; a BLE disconnect stops all pumps immediately.
 
 Status LED (onboard WS2812, always reflects machine state):
 

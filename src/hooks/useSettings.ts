@@ -1,127 +1,65 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { DEFAULT_SETTINGS, type AppSettings } from '../types/settings';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  DEFAULT_SETTINGS,
+  type AppSettings,
+  type RememberedDevice,
+} from '../types/settings';
 
-const STORAGE_KEY = 'asif-rgb-settings-v1';
-const COLOURS_KEY = 'asif-rgb-recent-colours-v1';
+const SETTINGS_KEY = 'bartendo-settings-v1';
+const DEVICE_KEY = 'bartendo-last-device-v1';
 
-interface StoredPayload {
-  settings: AppSettings;
-  lastDevice: { id: string; name: string } | null;
-}
-
-function readStored(): StoredPayload {
-  const fallback: StoredPayload = { settings: DEFAULT_SETTINGS, lastDevice: null };
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<StoredPayload>;
-    return {
-      settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
-      lastDevice: parsed.lastDevice ?? null,
-    };
-  } catch {
-    return fallback;
-  }
-}
-
-interface UseSettingsResult {
-  settings: AppSettings;
-  updateSettings: (patch: Partial<AppSettings>) => void;
-  lastDevice: { id: string; name: string } | null;
-  setLastDevice: (device: { id: string; name: string } | null) => void;
-  recentColours: string[];
-  pushRecentColour: (hex: string) => void;
-  clearRecentColours: () => void;
-}
-
-const MAX_RECENT = 6;
-
-export function useSettings(): UseSettingsResult {
-  const initial = useRef(readStored());
-  const [settings, setSettings] = useState<AppSettings>(initial.current.settings);
-  const [lastDevice, setLastDeviceState] = useState(initial.current.lastDevice);
-  const [recentColours, setRecentColours] = useState<string[]>(() => {
+/**
+ * Persistent settings (reconnect behaviour) + the remembered BLE device.
+ * Kept deliberately small for Stage 1.
+ */
+export function useSettings() {
+  const [settings, setSettings] = useState<AppSettings>(() => {
     try {
-      const raw = localStorage.getItem(COLOURS_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw) as unknown;
-      return Array.isArray(parsed) ? (parsed.filter((c) => typeof c === 'string') as string[]) : [];
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<AppSettings>;
+        return { ...DEFAULT_SETTINGS, ...parsed };
+      }
     } catch {
-      return [];
+      /* fall through */
     }
+    return DEFAULT_SETTINGS;
   });
 
+  const [lastDevice, setLastDeviceState] = useState<RememberedDevice | null>(() => {
+    try {
+      const raw = localStorage.getItem(DEVICE_KEY);
+      if (raw) return JSON.parse(raw) as RememberedDevice;
+    } catch {
+      /* fall through */
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [settings]);
+
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        const existing = readStored();
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ settings: next, lastDevice: existing.lastDevice } satisfies StoredPayload),
-        );
-      } catch {
-        /* storage unavailable (private mode) — settings simply don't persist */
-      }
-      return next;
-    });
+    setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const setLastDevice = useCallback((device: { id: string; name: string } | null) => {
+  const setLastDevice = useCallback((device: RememberedDevice | null) => {
     setLastDeviceState(device);
     try {
-      const existing = readStored();
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ settings: existing.settings, lastDevice: device } satisfies StoredPayload),
-      );
+      if (device) localStorage.setItem(DEVICE_KEY, JSON.stringify(device));
+      else localStorage.removeItem(DEVICE_KEY);
     } catch {
-      /* ignore */
+      /* storage unavailable */
     }
   }, []);
 
-  const pushRecentColour = useCallback((hex: string) => {
-    setRecentColours((prev) => {
-      const next = [hex, ...prev.filter((c) => c.toLowerCase() !== hex.toLowerCase())].slice(0, MAX_RECENT);
-      try {
-        localStorage.setItem(COLOURS_KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
-
-  const clearRecentColours = useCallback(() => {
-    setRecentColours([]);
-    try {
-      localStorage.removeItem(COLOURS_KEY);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  // Theme application on <html>.
-  useEffect(() => {
-    const root = document.documentElement;
-    if (settings.theme === 'light') {
-      root.classList.remove('dark');
-      root.classList.add('light');
-    } else {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    }
-    const meta = document.querySelector('meta[name="theme-color"]');
-    meta?.setAttribute('content', settings.theme === 'light' ? '#f8fafc' : '#020617');
-  }, [settings.theme]);
-
-  return {
-    settings,
-    updateSettings,
-    lastDevice,
-    setLastDevice,
-    recentColours,
-    pushRecentColour,
-    clearRecentColours,
-  };
+  return useMemo(
+    () => ({ settings, updateSettings, lastDevice, setLastDevice }),
+    [settings, updateSettings, lastDevice, setLastDevice],
+  );
 }

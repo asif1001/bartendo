@@ -25,17 +25,20 @@
  *     PUMP:CFG:<n>:<NAME>:<rate>  - pump n (1-8): liquid NAME (≤8 chars) and
  *                                   flow rate in ml/s (0.1-100); saved to
  *                                   flash and restored after power loss
+ *     PUMP:DIR:<n>:<F|B>     - set + persist the dispensing direction for
+ *                              pump n (used by POUR)
  *     PUMP:ON:<n>:<F|B>      - run pump n manually, Forward or Backward
- *                              (safety auto-stop after 120 s)
+ *                              (stops any other pump first; auto-stop 120 s)
  *     PUMP:OFF:<n>           - stop pump n
  *     POUR:<n>:<ms>,<n>:<ms> - synchronized pour; each pump's timer runs
- *                              independently (100-600000 ms)
+ *                              independently (100-600000 ms), each pump uses
+ *                              its configured dispensing direction
  *     POUR:ABORT             - stop every pump immediately (LED flashes red)
- *     STATUS                 - state text of LED + pumps
+ *     STATUS                 - state text of LED + pumps + directions
  *     (unknown commands return the text "ERR:UNKNOWN")
  *
  *   READ on the characteristic returns the current state text, e.g.
- *   "ON|RGB:255,0,0|BRIGHTNESS:50|PUMPS:1:RUM@1.5|POUR:RUNNING"
+ *   "ON|RGB:255,0,0|BRIGHTNESS:50|PUMPS:1:RUM@1.5|DIR:1:F,2:F,…|POUR:RUNNING"
  *
  *   Status LED (onboard WS2812 on GPIO 48) — always reflects machine state:
  *     blue blink   = advertising, discoverable, waiting for the app
@@ -96,6 +99,7 @@ enum PumpMode : uint8_t { PUMP_IDLE = 0, PUMP_MANUAL = 1, PUMP_POUR = 2 };
 struct PumpState {
   PumpMode mode;
   bool forward;        // true = FWD (IN-A high), false = REV (IN-B high)
+  bool dispenseForward; // configured dispensing direction (persisted, default true)
   uint32_t endTime;    // millis() stop time (manual gets MAX_MANUAL_MS)
   char name[9];        // ≤8 chars + NUL ("" = not configured)
   float mlPerSec;      // calibrated flow (default 1.0 = 60 ml/min)
@@ -119,6 +123,8 @@ static void savePumpConfig(uint8_t index) {
   prefs.putString(key, String(pumps[index].name));
   snprintf(key, sizeof(key), "r%u", index + 1);
   prefs.putFloat(key, pumps[index].mlPerSec);
+  snprintf(key, sizeof(key), "d%u", index + 1);
+  prefs.putBool(key, pumps[index].dispenseForward);
   prefs.end();
 }
 
@@ -135,6 +141,8 @@ static void loadPumpConfig() {
     snprintf(key, sizeof(key), "r%u", i + 1);
     float rate = prefs.getFloat(key, -1.0f);
     if (rate >= ML_PER_SEC_MIN && rate <= ML_PER_SEC_MAX) pumps[i].mlPerSec = rate;
+    snprintf(key, sizeof(key), "d%u", i + 1);
+    pumps[i].dispenseForward = prefs.getBool(key, true);
   }
   prefs.end();
 }
@@ -281,6 +289,15 @@ static String currentStateText() {
     else if (pumps[i].mode == PUMP_MANUAL) p += pumps[i].forward ? ":F" : ":B";
   }
   if (p.length() > 0) s += "|PUMPS:" + p;
+
+  // Configured dispensing direction per pump: DIR:1:F,2:F,… (always 8 entries)
+  s += "|DIR:";
+  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
+    if (i > 0) s += ",";
+    s += String(i + 1);
+    s += pumps[i].dispenseForward ? ":F" : ":B";
+  }
+
   if (pourActive()) s += "|POUR:RUNNING";
   else if (pourFinishedAt != 0 && millis() - pourFinishedAt < 3000) s += "|POUR:DONE";
   else if (pourAbortedAt != 0 && millis() - pourAbortedAt < 3000) s += "|POUR:ABORTED";
@@ -370,8 +387,26 @@ static void handleCommand(const String& raw) {
     return;
   }
 
+  if (cmd.startsWith("PUMP:DIR:")) {
+    // PUMP:DIR:<n>:<F|B> — set and persist the dispensing direction.
+    String rest = cmd.substring(9);
+    int sep = rest.indexOf(':');
+    if (sep < 0) { pCharacteristic->setValue("ERR:BAD_PUMP"); return; }
+    long n = rest.substring(0, sep).toInt();
+    String dir = rest.substring(sep + 1);
+    if (n < 1 || n > PUMP_COUNT || (dir != "F" && dir != "B")) {
+      pCharacteristic->setValue("ERR:BAD_PUMP");
+      return;
+    }
+    uint8_t i = n - 1;
+    pumps[i].dispenseForward = (dir == "F");
+    savePumpConfig(i);
+    Serial.printf("[CMD] PUMP:%u DIR %s (saved)\n", n, dir.c_str());
+    return;
+  }
+
   if (cmd.startsWith("PUMP:ON:")) {
-    // PUMP:ON:<n>:<F|B>
+    // PUMP:ON:<n>:<F|B> — only ONE pump may run at a time.
     String rest = cmd.substring(8);
     int sep = rest.indexOf(':');
     if (sep < 0) { pCharacteristic->setValue("ERR:BAD_PUMP"); return; }
@@ -380,6 +415,10 @@ static void handleCommand(const String& raw) {
     if (n < 1 || n > PUMP_COUNT || (dir != "F" && dir != "B")) {
       pCharacteristic->setValue("ERR:BAD_PUMP");
       return;
+    }
+    // Safety: stop every other pump before starting a manual run.
+    for (uint8_t k = 0; k < PUMP_COUNT; k++) {
+      if (pumps[k].mode != PUMP_IDLE) pumpStop(k);
     }
     uint8_t i = n - 1;
     pumps[i].mode = PUMP_MANUAL;
@@ -445,9 +484,9 @@ static void handleCommand(const String& raw) {
     for (uint8_t c = 0; c < count; c++) {
       uint8_t i = idx[c];
       pumps[i].mode = PUMP_POUR;
-      pumps[i].forward = true;   // drinks always pour forward
+      pumps[i].forward = pumps[i].dispenseForward;  // use the configured direction
       pumps[i].endTime = now + ms[c];
-      setPumpMotion(i, true);
+      setPumpMotion(i, pumps[i].forward);
     }
     pourFinishedAt = 0;          // re-arm the green/done signal
     Serial.printf("[CMD] POUR %u pump(s):\n", count);
@@ -489,12 +528,16 @@ class ServerCallbacks : public BLEServerCallbacks {
   }
   void onDisconnect(BLEServer* server) override {
     deviceConnected = false;
-    // SAFETY: if the phone vanishes mid-pour, stop the bar.
-    if (pourActive()) {
+    // SAFETY: the phone vanished — stop EVERY pump (manual or timed) at once.
+    bool wasActive = false;
+    for (uint8_t i = 0; i < PUMP_COUNT; i++) {
+      if (pumps[i].mode != PUMP_IDLE) wasActive = true;
+    }
+    if (wasActive) {
       allMotorsOff();
       pourAbortedAt = millis();
       setFault(8000);   // red blink until someone looks at the machine
-      Serial.println("[SAFETY] Disconnected during pour — all pumps stopped");
+      Serial.println("[SAFETY] Disconnected while pumps running — all stopped");
     }
     Serial.println("[BLE] Device disconnected - restarting advertising");
     server->getAdvertising()->start();  // allow silent reconnect

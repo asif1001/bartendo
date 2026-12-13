@@ -1,8 +1,8 @@
 {
-  "name": "asif-esp32-rgb-controller",
+  "name": "bartendo",
   "private": true,
   "version": "1.0.0",
-  "description": "Cross-platform BLE RGB LED controller for ESP32-S3 — React + Capacitor PWA",
+  "description": "Bartendo Stage 1 — BLE pump calibration, direction configuration and testing for the ESP32-S3 bartender machine",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

@@ -282,10 +282,6 @@ export class BluetoothManager {
         this.options.onRememberDevice({ id: deviceId, name: device.name });
       }
 
-      if (this.settings.defaultBrightness !== 50) {
-        void this.sendCommand(`BRIGHTNESS:${this.settings.defaultBrightness}`);
-      }
-
       this.fire({ type: 'success', message: `Connected to ${device.name}` });
     } catch (error) {
       race.cancel();
