@@ -47,9 +47,15 @@ export function setPumpDirection(pumpNo: number, direction: 'F' | 'B'): string {
   return `PUMP:DIR:${validatePumpNo(pumpNo)}:${direction}`;
 }
 
-/** `PUMP:ON:<n>:<F|B>` — manual run for direction testing. */
-export function pumpOn(pumpNo: number, direction: 'F' | 'B'): string {
-  return `PUMP:ON:${validatePumpNo(pumpNo)}:${direction}`;
+/** `PUMP:ON:<n>:<F|B>[:<ms>]` — manual run for direction testing.
+ *  With ms, the firmware stops it on its own timer (100–120000 ms). */
+export function pumpOn(pumpNo: number, direction: 'F' | 'B', durationMs?: number): string {
+  const n = validatePumpNo(pumpNo);
+  const suffix =
+    durationMs === undefined
+      ? ''
+      : `:${Math.round(Math.min(120_000, Math.max(100, durationMs)))}`;
+  return `PUMP:ON:${n}:${direction}${suffix}`;
 }
 
 /** `PUMP:OFF:<n>` */

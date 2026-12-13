@@ -27,8 +27,9 @@
  *                                   flash and restored after power loss
  *     PUMP:DIR:<n>:<F|B>     - set + persist the dispensing direction for
  *                              pump n (used by POUR)
- *     PUMP:ON:<n>:<F|B>      - run pump n manually, Forward or Backward
- *                              (stops any other pump first; auto-stop 120 s)
+ *     PUMP:ON:<n>:<F|B>[:<ms>] - run pump n manually, Forward or Backward
+ *                              (stops any other pump first; auto-stop after
+ *                              ms, default 120 s when omitted)
  *     PUMP:OFF:<n>           - stop pump n
  *     POUR:<n>:<ms>,<n>:<ms> - synchronized pour; each pump's timer runs
  *                              independently (100-600000 ms), each pump uses
@@ -406,15 +407,28 @@ static void handleCommand(const String& raw) {
   }
 
   if (cmd.startsWith("PUMP:ON:")) {
-    // PUMP:ON:<n>:<F|B> — only ONE pump may run at a time.
+    // PUMP:ON:<n>:<F|B>[:<ms>] — only ONE pump may run at a time.
+    // Optional ms makes the run firmware-timed (100..120000) so it still stops
+    // if the phone disappears or backgrounds the app.
     String rest = cmd.substring(8);
     int sep = rest.indexOf(':');
     if (sep < 0) { pCharacteristic->setValue("ERR:BAD_PUMP"); return; }
     long n = rest.substring(0, sep).toInt();
-    String dir = rest.substring(sep + 1);
+    String tail = rest.substring(sep + 1);
+    int sep2 = tail.indexOf(':');
+    String dir = (sep2 < 0) ? tail : tail.substring(0, sep2);
     if (n < 1 || n > PUMP_COUNT || (dir != "F" && dir != "B")) {
       pCharacteristic->setValue("ERR:BAD_PUMP");
       return;
+    }
+    uint32_t duration = MAX_MANUAL_MS;
+    if (sep2 >= 0) {
+      long m = tail.substring(sep2 + 1).toInt();
+      if (m < POUR_MIN_MS || m > (long)MAX_MANUAL_MS) {
+        pCharacteristic->setValue("ERR:RANGE");
+        return;
+      }
+      duration = (uint32_t)m;
     }
     // Safety: stop every other pump before starting a manual run.
     for (uint8_t k = 0; k < PUMP_COUNT; k++) {
@@ -423,10 +437,10 @@ static void handleCommand(const String& raw) {
     uint8_t i = n - 1;
     pumps[i].mode = PUMP_MANUAL;
     pumps[i].forward = (dir == "F");
-    pumps[i].endTime = millis() + MAX_MANUAL_MS;   // safety auto-stop
+    pumps[i].endTime = millis() + duration;   // firmware-timed auto-stop
     setPumpMotion(i, pumps[i].forward);
-    Serial.printf("[CMD] PUMP:%u ON %s (auto-stop %lus)\n", n, dir.c_str(),
-                  (unsigned long)(MAX_MANUAL_MS / 1000));
+    Serial.printf("[CMD] PUMP:%u ON %s (auto-stop %lums)\n", n, dir.c_str(),
+                  (unsigned long)duration);
     return;
   }
 

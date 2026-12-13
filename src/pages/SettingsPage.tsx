@@ -225,7 +225,7 @@ export function SettingsPage({
   const startDirectionTest = async (direction: PumpDirection) => {
     if (!guard()) return;
     try {
-      await manager.sendCommand(pumpOn(dirPump, direction));
+      await manager.sendCommand(pumpOn(dirPump, direction, DIRECTION_TEST_MS));
       setActive({
         kind: 'direction',
         pumpNo: dirPump,

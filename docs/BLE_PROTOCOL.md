@@ -39,7 +39,7 @@ calibrated flow rate; the ESP32 only runs timed switches.
 |---|---|---|
 | `PUMP:CFG:<n>:<NAME>:<rate>` | pump `n` (1–8) holds liquid `NAME` (≤8 chars A–Z0–9) flowing `rate` ml/s (0.1–100); persisted to NVS | `ERR:BAD_PUMP` / `ERR:RANGE` if invalid |
 | `PUMP:DIR:<n>:F` / `:B` | set + persist the dispensing direction for pump n; **POUR always uses this direction** | `ERR:BAD_PUMP` if invalid |
-| `PUMP:ON:<n>:F` / `PUMP:ON:<n>:B` | run pump n forward/backward for manual testing; stops any other pump first; **auto-stops after 120 s** as a safety net | stop with `PUMP:OFF:<n>` |
+| `PUMP:ON:<n>:F` / `PUMP:ON:<n>:B` (`:<ms>` optional) | run pump n forward/backward for manual testing; stops any other pump first; **auto-stops after `ms` (default 120 s)** | `ERR:RANGE` if ms outside 100–120000 |
 | `PUMP:OFF:<n>` | stop pump n | — |
 | `POUR:<n>:<ms>,<n>:<ms>,…` | synchronized pour — all pumps start together, each with an independent timer (100–600000 ms). Parse is all-or-nothing: a bad token starts nothing | LED pulses cyan while pouring |
 | `POUR:ABORT` | stop **every** pump immediately | red flash 3 s |
