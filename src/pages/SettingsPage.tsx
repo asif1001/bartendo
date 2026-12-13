@@ -131,8 +131,13 @@ export function SettingsPage({
     const sync = async () => {
       try {
         for (const pump of pumps) {
-          const rate = pump.mlPerSec ?? 1;
-          await manager.sendCommand(configurePump(pump.pumpNo, `PUMP${pump.pumpNo}`, rate));
+          // Only push a rate for pumps that actually have one — sending a
+          // fallback would silently mark an uncalibrated pump as calibrated.
+          if (pump.mlPerSec !== null) {
+            await manager.sendCommand(
+              configurePump(pump.pumpNo, `PUMP${pump.pumpNo}`, pump.mlPerSec),
+            );
+          }
           await manager.sendCommand(
             setPumpDirection(pump.pumpNo, pump.dispenseForward ? 'F' : 'B'),
           );
