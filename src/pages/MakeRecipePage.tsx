@@ -9,6 +9,7 @@ import {
   Plus,
   Save,
   Search,
+  Share2,
   Sparkles,
   Trash2,
   X,
@@ -60,6 +61,8 @@ export function MakeRecipePage() {
   const [coverImage, setCoverImage] = useState<string | undefined>(undefined);
   const [coverDataUrl, setCoverDataUrl] = useState<string | undefined>(undefined);
   const [aiBusy, setAiBusy] = useState(false);
+  const [sharePrompt, setSharePrompt] = useState<Recipe | null>(null);
+  const [sharing, setSharing] = useState(false);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
 
   // ingredient search / editor
@@ -169,6 +172,7 @@ export function MakeRecipePage() {
       notify('error', error);
       return;
     }
+    const existing = editingId ? data.personalRecipes.find((r) => r.id === editingId) : undefined;
     const id = editingId ?? `personal-${Date.now()}`;
     const record: Recipe = withTotals({
       id,
@@ -180,12 +184,17 @@ export function MakeRecipePage() {
       ingredients: rows,
       isActive: true,
       version: 1,
-      createdAt: editingId ? data.personalRecipes.find((r) => r.id === editingId)?.createdAt : new Date().toISOString(),
+      variantKind: existing?.variantKind,
+      sourceRecipeId: existing?.sourceRecipeId,
+      shared: existing?.shared,
+      sharedId: existing?.sharedId,
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
-    await data.saveRecipe(record, coverDataUrl);
+    const saved = await data.saveRecipe(record, coverDataUrl);
     notify('success', `${record.name} saved. It appears in Make Drink when all ingredients are assigned.`);
     resetEditor();
+    if (data.cloudEnabled && !saved.shared) setSharePrompt(saved);
   };
 
   const runAiDraft = async () => {
@@ -271,30 +280,45 @@ export function MakeRecipePage() {
             {matches.map((ing) => {
               const used = rows.some((r) => r.ingredientId === ing.id);
               return (
-                <button
+                <div
                   key={ing.id}
-                  type="button"
-                  disabled={used}
-                  onClick={() => addIngredientToRecipe(ing)}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition active:scale-[0.99] disabled:opacity-50',
-                    'border-outline-soft bg-surface',
-                  )}
+                  className="flex items-center gap-2 rounded-2xl border border-outline-soft bg-surface p-2"
                 >
-                  <IngredientPhoto ingredient={ing} className="h-14 w-14 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold">{ing.name}</span>
-                    <span className="block text-[11px] text-text-muted">
-                      {ing.category}
-                      {used ? ' · already added' : ''}
+                  <button
+                    type="button"
+                    disabled={used}
+                    onClick={() => addIngredientToRecipe(ing)}
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-0.5 text-left transition active:scale-[0.99] disabled:opacity-50"
+                  >
+                    <IngredientPhoto ingredient={ing} className="h-14 w-14 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-bold">{ing.name}</span>
+                      <span className="block text-[11px] text-text-muted">
+                        {ing.category}
+                        {ing.source === 'personal' ? ' · personal' : ''}
+                        {used ? ' · already added' : ''}
+                      </span>
                     </span>
-                  </span>
-                  {used ? (
-                    <Check className="h-4 w-4 shrink-0 text-sky-400" />
-                  ) : (
-                    <Plus className="h-4 w-4 shrink-0 text-text-muted" />
-                  )}
-                </button>
+                    {used ? (
+                      <Check className="h-4 w-4 shrink-0 text-sky-400" />
+                    ) : (
+                      <Plus className="h-4 w-4 shrink-0 text-text-muted" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIngDraft({ ...ing });
+                      setIngImageDataUrl(undefined);
+                      setScreen('ingredient');
+                    }}
+                    aria-label={`Edit ${ing.name} photo or amounts`}
+                    title="Change photo / amounts"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-outline bg-surface-2 text-sky-300 transition active:scale-90"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                </div>
               );
             })}
             {matches.length === 0 && (
@@ -487,8 +511,9 @@ export function MakeRecipePage() {
           </button>
         )}
         {isExisting && ingDraft.source === 'default' && (
-          <p className="text-center text-[11px] text-text-muted">
-            Default ingredients are shared and cannot be removed from this device.
+          <p className="text-center text-[11px] leading-relaxed text-text-muted">
+            Default ingredient — saving stores your changes (photo / amounts) as your personal copy;
+            the shared default stays untouched.
           </p>
         )}
       </div>
@@ -529,11 +554,37 @@ export function MakeRecipePage() {
                     {recipe.category} · {recipe.ingredients.length} ingredients · {recipe.totalMediumMl} mL
                   </p>
                 </div>
+                {recipe.shared ? (
+                  <span
+                    title="Shared with the community"
+                    aria-label="Shared with the community"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-sky-400/40 bg-sky-400/10 text-sky-300"
+                  >
+                    <Check className="h-4 w-4" />
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={sharing}
+                    onClick={async () => {
+                      setSharing(true);
+                      const res = await data.shareRecipe(recipe);
+                      setSharing(false);
+                      if (res.ok) notify('success', `${recipe.name} shared with the community.`);
+                      else notify('error', res.error ?? 'Could not share the recipe.');
+                    }}
+                    aria-label={`Share ${recipe.name} with the community`}
+                    title="Share with the community"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-outline bg-surface-2 text-sky-300 disabled:opacity-40"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => loadRecipe(recipe)}
                   aria-label={`Edit ${recipe.name}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-outline bg-surface-2 text-sky-300"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-outline bg-surface-2 text-sky-300"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -544,7 +595,7 @@ export function MakeRecipePage() {
                     notify('info', `${recipe.name} deleted.`);
                   }}
                   aria-label={`Delete ${recipe.name}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-rose-400/30 bg-rose-500/10 text-rose-300"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-400/30 bg-rose-500/10 text-rose-300"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -762,6 +813,65 @@ export function MakeRecipePage() {
         Recipes are saved independently of pump assignments. They appear in Make Drink once every
         required ingredient is assigned in Shelves.
       </p>
+
+      {sharePrompt && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share recipe with the community"
+        >
+          <div className="animate-rise w-full max-w-md rounded-3xl border border-[color:var(--border-glass)] bg-[#0c1725] p-5 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <Photo
+                src={sharePrompt.image}
+                alt={sharePrompt.name}
+                className="h-14 w-14 shrink-0 rounded-xl"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="eyebrow">Community</p>
+                <p className="truncate text-[18px] leading-tight font-extrabold">{sharePrompt.name}</p>
+                <p className="text-[11px] text-text-muted">
+                  {sharePrompt.category} · {sharePrompt.ingredients.length} ingredients · saved to your recipes
+                </p>
+              </div>
+            </div>
+            <p className="mt-4 text-[13px] leading-relaxed text-text-muted">
+              Share this drink with the community? Other Smart Bartender users will be able to
+              discover and pour it when their shelves match — including your photo and exact
+              ingredient amounts.
+            </p>
+            <div className="mt-4 space-y-2">
+              <button
+                type="button"
+                disabled={sharing}
+                onClick={async () => {
+                  setSharing(true);
+                  const res = await data.shareRecipe(sharePrompt);
+                  setSharing(false);
+                  setSharePrompt(null);
+                  if (res.ok) notify('success', `${sharePrompt.name} shared with the community.`);
+                  else notify('error', res.error ?? 'Could not share the recipe.');
+                }}
+                className="btn-primary h-12 w-full text-[14px]"
+              >
+                <Share2 className="h-4 w-4" /> {sharing ? 'Sharing…' : 'Share to community'}
+              </button>
+              <button
+                type="button"
+                disabled={sharing}
+                onClick={() => {
+                  setSharePrompt(null);
+                  notify('info', 'Kept private — only you can see this recipe.');
+                }}
+                className="btn-secondary h-11 w-full text-[13px]"
+              >
+                Keep private
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

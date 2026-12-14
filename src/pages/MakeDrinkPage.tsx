@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Bluetooth,
+  Camera,
   Check,
   Heart,
   Play,
@@ -18,6 +19,7 @@ import { GLASS_CAPACITY, GLASS_LABEL } from '../types/models';
 import { buildPourItems } from '../services/pourEngine';
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { Card } from '../components/Card';
+import { compressImageFile } from '../utils/image';
 import { cn } from '../utils/format';
 import { PourView } from './PourView';
 
@@ -33,6 +35,8 @@ export function MakeDrinkPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [size, setSize] = useState<GlassSize>('medium');
   const [pour, setPour] = useState<{ recipe: Recipe; size: GlassSize } | null>(null);
+  const drinkPhotoRef = useRef<HTMLInputElement | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   const ingredientMap = useMemo(
     () => new Map(data.allIngredients.map((i) => [i.id, i])),
@@ -139,15 +143,54 @@ export function MakeDrinkPage() {
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <button
-              type="button"
-              onClick={() => data.toggleFavourite(selected.id)}
-              aria-label={isFav ? 'Remove favourite' : 'Add favourite'}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/40 backdrop-blur-md transition active:scale-90"
-            >
-              <Heart className={cn('h-5 w-5', isFav ? 'fill-rose-400 text-rose-400' : 'text-white')} />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => drinkPhotoRef.current?.click()}
+                disabled={photoBusy}
+                aria-label="Change drink photo"
+                title="Change drink photo"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-md transition active:scale-90 disabled:opacity-50"
+              >
+                <Camera className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => data.toggleFavourite(selected.id)}
+                aria-label={isFav ? 'Remove favourite' : 'Add favourite'}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/40 backdrop-blur-md transition active:scale-90"
+              >
+                <Heart className={cn('h-5 w-5', isFav ? 'fill-rose-400 text-rose-400' : 'text-white')} />
+              </button>
+            </div>
           </div>
+          <input
+            ref={drinkPhotoRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              setPhotoBusy(true);
+              compressImageFile(file, 800, 0.8)
+                .then(async (url) => {
+                  await data.saveRecipe(
+                    {
+                      ...selected,
+                      source: 'personal',
+                      image: url,
+                      updatedAt: new Date().toISOString(),
+                    },
+                    url,
+                  );
+                  notify('success', `${selected.name} photo updated.`);
+                })
+                .catch(() => notify('error', 'Could not process that image.'))
+                .finally(() => setPhotoBusy(false));
+            }}
+          />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 pt-14">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-sky-200 uppercase backdrop-blur">
               {selected.category === 'cocktail' ? 'Cocktail' : 'Mocktail'}

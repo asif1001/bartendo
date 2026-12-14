@@ -92,6 +92,24 @@ export async function uploadUserImage(path: string, dataUrl: string): Promise<st
   }
 }
 
+/** Upload a shared recipe cover to the community Storage folder. */
+export async function uploadCommunityImage(
+  uid: string,
+  recipeId: string,
+  source: string,
+): Promise<string | null> {
+  if (!isFirebaseConfigured || !storage) return null;
+  try {
+    const response = await fetch(source);
+    const blob = await response.blob();
+    const objectRef = ref(storage, `community/${uid}/${recipeId}/cover.jpg`);
+    await uploadBytes(objectRef, blob, { contentType: blob.type || 'image/jpeg' });
+    return await getDownloadURL(objectRef);
+  } catch {
+    return null;
+  }
+}
+
 export async function deleteUserImage(path: string): Promise<void> {
   if (!isFirebaseConfigured || !storage) return;
   try {

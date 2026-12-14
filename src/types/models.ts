@@ -9,7 +9,7 @@ export type IngredientCategory =
   | 'wine'
   | 'other';
 
-export type DataSource = 'default' | 'personal';
+export type DataSource = 'default' | 'personal' | 'community';
 
 export interface Ingredient {
   id: string;
@@ -66,6 +66,12 @@ export interface Recipe {
   variantKind?: 'glass' | 'strength' | 'single';
   /** Original workbook Recipe ID (e.g. C001 / M001) for default recipes. */
   sourceRecipeId?: string;
+  /** True once a personal recipe was shared to the community catalogue. */
+  shared?: boolean;
+  /** Id of the community recipe created when shared. */
+  sharedId?: string;
+  /** Author uid for community recipes. */
+  ownerUid?: string;
 }
 
 /** Glass capacities from the specification (mL). */

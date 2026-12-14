@@ -141,6 +141,11 @@ That uploads each image to Storage `public/ingredients/{id}/cover.*` (long
 cache headers, public read) and upserts `defaultIngredients/{id}` with
 `imagePath` + `image` URL, plus the 39 `defaultRecipes` documents.
 
+## 6c. Community recipes + photo overrides
+
+- **Photo overrides:** changing a drink or ingredient photo saves a copy with the same id in the user's private data (`users/{uid}/recipes` / `users/{uid}/ingredients`); the app prefers the personal record, so the default catalogue stays untouched.
+- **Community sharing:** a personal recipe can be shared from the save prompt or My Recipes. It is uploaded to `communityRecipes/{id}` (`source: 'community'`, `ownerUid`, 2–8 ingredients, no base64 image) with its cover at Storage `community/{uid}/{id}/cover.jpg`. Any signed-in user can create; only the owner can update/delete; every signed-in user can read community recipes, which are merged into their Make Drink catalogue. **Deploy the updated `firestore.rules` and `storage.rules` for sharing to work.**
+
 ## 7. App Check (recommended)
 
 Enable **App Check** for Web with reCAPTCHA v3 in the Firebase console, then

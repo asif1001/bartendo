@@ -229,39 +229,72 @@ export function ShelvesPage() {
         </div>
 
         {selected && (
-          <div className="rounded-2xl border border-outline-soft bg-surface p-4">
-            <p className="flex items-start gap-2 text-[12px] text-text-muted">
-              <Droplet className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
-              Connect the <b className="text-text">{selected.name}</b> tube to Pump {pumpNo}.
-            </p>
-            <label className="mt-3 flex items-center gap-2.5 text-[13px] font-semibold">
-              <input
-                type="checkbox"
-                checked={tubeConfirmed}
-                disabled={!!duplicatePump}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setTubeConfirmed(checked);
-                  // Confirming closes this screen and assigns the ingredient immediately.
-                  if (checked && !duplicatePump) void assignIngredient(selected);
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Confirm ${selected.name} for Pump ${pumpNo}`}
+          >
+            <div className="animate-rise w-full max-w-md rounded-3xl border border-[color:var(--border-glass)] bg-[#0c1725] p-5 shadow-2xl">
+              <div className="flex items-center gap-3">
+                <IngredientPhoto ingredient={selected} className="h-14 w-14 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="eyebrow">Assign to Pump {pumpNo}</p>
+                  <p className="truncate text-[19px] leading-tight font-extrabold">{selected.name}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedIngredientId(null);
+                    setTubeConfirmed(false);
+                  }}
+                  aria-label="Cancel"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline bg-surface text-text-muted transition active:scale-90"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <p className="mt-4 flex items-start gap-2 rounded-xl border border-sky-400/25 bg-sky-400/[0.06] px-3.5 py-3 text-[13px] leading-snug text-sky-50/90">
+                <Droplet className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                <span>
+                  Connect the <b className="text-white">{selected.name}</b> tube to <b className="text-white">Pump {pumpNo}</b>.
+                </span>
+              </p>
+
+              {duplicatePump ? (
+                <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-3 py-2.5 text-[12px] text-amber-200">
+                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                  Already assigned to Pump {duplicatePump.pumpNo}. Remove it there first.
+                </p>
+              ) : (
+                <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl border border-outline bg-surface p-3.5 text-[13px] font-semibold transition active:scale-[0.99]">
+                  <input
+                    type="checkbox"
+                    checked={tubeConfirmed}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setTubeConfirmed(checked);
+                      // Confirming assigns immediately and returns to the shelves.
+                      if (checked) void assignIngredient(selected);
+                    }}
+                    className="h-5 w-5 shrink-0 accent-[#4ade9b]"
+                  />
+                  <span>I confirm the tube is physically connected — assign to Pump {pumpNo}</span>
+                </label>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedIngredientId(null);
+                  setTubeConfirmed(false);
                 }}
-                className="h-[18px] w-[18px] accent-[#4ade9b]"
-              />
-              <span>
-                I confirm the tube is physically connected — assign {selected.name} to Pump {pumpNo}.
-              </span>
-            </label>
-            {duplicatePump && (
-              <p className="mt-2 flex items-start gap-2 text-[12px] text-amber-200">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                Already assigned to Pump {duplicatePump.pumpNo}. Remove it there first.
-              </p>
-            )}
-            {!duplicatePump && (
-              <p className="mt-2 text-[11px] text-text-muted">
-                Ticking the box saves the assignment and returns to the shelves.
-              </p>
-            )}
+                className="btn-secondary mt-3 h-11 w-full text-[13px]"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         )}
       </div>

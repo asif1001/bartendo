@@ -46,6 +46,23 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ---------- community recipes: shared by any signed-in user ----------------
+    match /communityRecipes/{recipeId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.source == 'community'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.category in ['cocktail', 'mocktail']
+        && request.resource.data.ingredients is list
+        && request.resource.data.ingredients.size() >= 2
+        && request.resource.data.ingredients.size() <= 8
+        && noInlineImages(request.resource.data);
+      allow update, delete: if signedIn() && resource.data.ownerUid == request.auth.uid
+        && noInlineImages(request.resource.data);
+    }
+
     // ---------- private user data ----------------------------------------------
     match /users/{uid} {
       allow read, write: if ownsUser(uid);
