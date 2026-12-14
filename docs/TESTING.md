@@ -10,7 +10,7 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | A2 | Firmware compile (unchanged, esp32 core 3.3.12) | ✅ passes (previous session) |
 | A3 | App loads in local mode, no console errors | ✅ |
 | A4 | Matching: no assignment → empty state “No drinks available yet.” | ✅ |
-| A5 | Matching: assign Rum + Water → only “Rum Water” shown | ✅ |
+| A5 | Matching: assign white rum, lime juice, mint syrup, soda water → only fully matching workbook drinks (Classic Mojito) | ✅ logic (catalogue validated: 39 recipes / 127 ingredients) |
 | A6 | Matching engine unit rule (2–8 unique ids, active, every id assigned) | ✅ implemented in `services/matching.ts` |
 | A7 | Assign flow: search → select → confirm tube → assign → priming invalidated | ✅ |
 | A8 | Duplicate ingredient prevented in Shelves + Recipes | ✅ code |

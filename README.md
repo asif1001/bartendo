@@ -53,10 +53,12 @@ Without `VITE_FIREBASE_*` env vars the app runs in **Local mode** (no sign-in, a
 
 ## Default catalogue / images
 
-- Bundled seed: the project's previously curated catalogue restored from git history (`src/data/legacy/*`, `public/drinks/*.jpg` — 71 photos, credited to TheCocktailDB), converted to the new three-size schema (`src/data/seed.ts`) with capacities enforced. Only recipes passing validation (2–8 unique ingredients) are included.
-- Architecture supports thousands; Firestore `defaultRecipes`/`defaultIngredients` override the seed once present.
-- Bulk import utility: `scripts/import-recipes.mjs` (validates + imports approved datasets; never invents content; `--dry-run` supported).
-- Ingredient photos are not bundled (no licensed source in repo) → graceful coloured-initial placeholders; users can add photos which upload to their private Storage folder.
+- **Source of truth:** `data/8_Pump_Bartender_Recipe_Database.xlsx` — **127 ingredients** (124 from the Ingredient Library + 3 added to cover recipe-sheet references: Apple liqueur, Berry syrup, Cucumber juice) and **39 drinks** (24 cocktails with **Light / Standard / Hard** variants, 15 mocktails with a single Standard serve).
+- Generated deterministically by `scripts/build-default-catalogue.mjs` (`npm i --no-save xlsx && node scripts/build-default-catalogue.mjs`) into `src/data/defaultCatalogue.json` (app seed) and `docs/default-catalogue-import.json` (admin import file).
+- Short names in the recipe sheets are normalised to canonical library names: Fresh lime juice → Lime juice, Blue curaçao → Blue curaçao (alcoholic), Tequila → Tequila blanco, Whiskey → Whisky / bourbon, Gin → London dry gin, Orange curaçao → Cointreau / orange liqueur, Orgeat syrup → Orgeat (almond) syrup, Egg white (optional) → Egg white / pasteurised egg white.
+- Workbook cocktails keep their intended **Light / Standard / Hard** amounts (spirit 75% / 100% / 125%, other ingredients unchanged) and the app labels the selector accordingly. Personal recipes created in Make Recipe keep the **Small 118 / Medium 177 / Large 296 mL** glass sizes with capacity validation. Mocktails show a single Standard serve.
+- 17 drinks reuse the project's existing photos in `public/drinks/`; the rest use the category placeholder. Ingredient photos are not bundled → coloured-initial placeholders; users can add their own photos (uploaded to their private Storage folder).
+- Once Firestore `defaultRecipes` / `defaultIngredients` contain documents they override the bundled seed (cache key `…:v2`); import with `scripts/import-recipes.mjs docs/default-catalogue-import.json`. Personal recipes are never overwritten.
 
 ## Project layout
 
@@ -125,7 +127,9 @@ running, red blink = fault.
 
 ## Licence / credits
 
-MIT. Default recipes and drink photos restored from this project's earlier
-catalogue — curated locally + extracted from
-[TheCocktailDB](https://www.thecocktaildb.com/); drink photos © TheCocktailDB
-contributors. Only use appropriately licensed content for new datasets.
+MIT. Default recipes and ingredients: the approved
+`data/8_Pump_Bartender_Recipe_Database.xlsx` workbook (see
+`scripts/build-default-catalogue.mjs`). Drink photos in `public/drinks/` were
+restored from this project's earlier catalogue (TheCocktailDB-derived, ©
+TheCocktailDB contributors). Only use appropriately licensed content for new
+datasets.

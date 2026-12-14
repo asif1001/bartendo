@@ -57,6 +57,15 @@ export interface Recipe {
   version: number;
   createdAt?: string;
   updatedAt?: string;
+  /**
+   * How the three amount columns are presented:
+   *  - undefined / 'glass' : Small / Medium / Large glass sizes (118/177/296 mL caps)
+   *  - 'strength'          : Light / Standard / Hard spirit strength (default cocktails)
+   *  - 'single'            : one Standard serve (default mocktails)
+   */
+  variantKind?: 'glass' | 'strength' | 'single';
+  /** Original workbook Recipe ID (e.g. C001 / M001) for default recipes. */
+  sourceRecipeId?: string;
 }
 
 /** Glass capacities from the specification (mL). */

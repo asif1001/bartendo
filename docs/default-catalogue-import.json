@@ -1,0 +1,2713 @@
+{
+  "ingredients": [
+    {
+      "ingredientId": "vodka",
+      "name": "Vodka",
+      "normalizedName": "vodka",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "london-dry-gin",
+      "name": "London dry gin",
+      "normalizedName": "london dry gin",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "white-rum",
+      "name": "White rum",
+      "normalizedName": "white rum",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "dark-rum",
+      "name": "Dark rum",
+      "normalizedName": "dark rum",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "aged-rum",
+      "name": "Aged rum",
+      "normalizedName": "aged rum",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "tequila-blanco",
+      "name": "Tequila blanco",
+      "normalizedName": "tequila blanco",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "tequila-reposado",
+      "name": "Tequila reposado",
+      "normalizedName": "tequila reposado",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "whisky-bourbon",
+      "name": "Whisky / bourbon",
+      "normalizedName": "whisky / bourbon",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "scotch-whisky",
+      "name": "Scotch whisky",
+      "normalizedName": "scotch whisky",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "brandy-cognac",
+      "name": "Brandy / Cognac",
+      "normalizedName": "brandy / cognac",
+      "category": "spirit",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "triple-sec",
+      "name": "Triple sec",
+      "normalizedName": "triple sec",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cointreau-orange-liqueur",
+      "name": "Cointreau / orange liqueur",
+      "normalizedName": "cointreau / orange liqueur",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "blue-curacao-alcoholic",
+      "name": "Blue curaçao (alcoholic)",
+      "normalizedName": "blue curaçao (alcoholic)",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "coffee-liqueur",
+      "name": "Coffee liqueur",
+      "normalizedName": "coffee liqueur",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "peach-schnapps",
+      "name": "Peach schnapps",
+      "normalizedName": "peach schnapps",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "amaretto",
+      "name": "Amaretto",
+      "normalizedName": "amaretto",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "melon-liqueur",
+      "name": "Melon liqueur",
+      "normalizedName": "melon liqueur",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "raspberry-liqueur",
+      "name": "Raspberry liqueur",
+      "normalizedName": "raspberry liqueur",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "elderflower-liqueur",
+      "name": "Elderflower liqueur",
+      "normalizedName": "elderflower liqueur",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "coconut-rum-liqueur",
+      "name": "Coconut rum liqueur",
+      "normalizedName": "coconut rum liqueur",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "irish-cream-liqueur",
+      "name": "Irish cream liqueur",
+      "normalizedName": "irish cream liqueur",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "aperol",
+      "name": "Aperol",
+      "normalizedName": "aperol",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "campari",
+      "name": "Campari",
+      "normalizedName": "campari",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "sweet-vermouth",
+      "name": "Sweet vermouth",
+      "normalizedName": "sweet vermouth",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "dry-vermouth",
+      "name": "Dry vermouth",
+      "normalizedName": "dry vermouth",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "orange-juice",
+      "name": "Orange juice",
+      "normalizedName": "orange juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "pineapple-juice",
+      "name": "Pineapple juice",
+      "normalizedName": "pineapple juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cranberry-juice",
+      "name": "Cranberry juice",
+      "normalizedName": "cranberry juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "apple-juice",
+      "name": "Apple juice",
+      "normalizedName": "apple juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "grapefruit-juice",
+      "name": "Grapefruit juice",
+      "normalizedName": "grapefruit juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "lemon-juice",
+      "name": "Lemon juice",
+      "normalizedName": "lemon juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "lime-juice",
+      "name": "Lime juice",
+      "normalizedName": "lime juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "tomato-juice",
+      "name": "Tomato juice",
+      "normalizedName": "tomato juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "mango-puree",
+      "name": "Mango puree",
+      "normalizedName": "mango puree",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "passion-fruit-puree",
+      "name": "Passion fruit puree",
+      "normalizedName": "passion fruit puree",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "strawberry-puree",
+      "name": "Strawberry puree",
+      "normalizedName": "strawberry puree",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "raspberry-puree",
+      "name": "Raspberry puree",
+      "normalizedName": "raspberry puree",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "watermelon-juice",
+      "name": "Watermelon juice",
+      "normalizedName": "watermelon juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "peach-puree",
+      "name": "Peach puree",
+      "normalizedName": "peach puree",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "guava-juice",
+      "name": "Guava juice",
+      "normalizedName": "guava juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "pomegranate-juice",
+      "name": "Pomegranate juice",
+      "normalizedName": "pomegranate juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "simple-syrup",
+      "name": "Simple syrup",
+      "normalizedName": "simple syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "sugar-syrup",
+      "name": "Sugar syrup",
+      "normalizedName": "sugar syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "grenadine",
+      "name": "Grenadine",
+      "normalizedName": "grenadine",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "agave-syrup",
+      "name": "Agave syrup",
+      "normalizedName": "agave syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "honey-syrup",
+      "name": "Honey syrup",
+      "normalizedName": "honey syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "mint-syrup",
+      "name": "Mint syrup",
+      "normalizedName": "mint syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "vanilla-syrup",
+      "name": "Vanilla syrup",
+      "normalizedName": "vanilla syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "caramel-syrup",
+      "name": "Caramel syrup",
+      "normalizedName": "caramel syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "coconut-syrup",
+      "name": "Coconut syrup",
+      "normalizedName": "coconut syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "peach-syrup",
+      "name": "Peach syrup",
+      "normalizedName": "peach syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "strawberry-syrup",
+      "name": "Strawberry syrup",
+      "normalizedName": "strawberry syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "raspberry-syrup",
+      "name": "Raspberry syrup",
+      "normalizedName": "raspberry syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "blue-curacao-syrup-non-alcoholic",
+      "name": "Blue curaçao syrup (non-alcoholic)",
+      "normalizedName": "blue curaçao syrup (non-alcoholic)",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "passion-fruit-syrup",
+      "name": "Passion fruit syrup",
+      "normalizedName": "passion fruit syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "orgeat-almond-syrup",
+      "name": "Orgeat (almond) syrup",
+      "normalizedName": "orgeat (almond) syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "ginger-syrup",
+      "name": "Ginger syrup",
+      "normalizedName": "ginger syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "elderflower-syrup",
+      "name": "Elderflower syrup",
+      "normalizedName": "elderflower syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "watermelon-syrup",
+      "name": "Watermelon syrup",
+      "normalizedName": "watermelon syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "soda-water",
+      "name": "Soda water",
+      "normalizedName": "soda water",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "tonic-water",
+      "name": "Tonic water",
+      "normalizedName": "tonic water",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cola",
+      "name": "Cola",
+      "normalizedName": "cola",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "lemon-lime-soda",
+      "name": "Lemon-lime soda",
+      "normalizedName": "lemon-lime soda",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "ginger-beer",
+      "name": "Ginger beer",
+      "normalizedName": "ginger beer",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "ginger-ale",
+      "name": "Ginger ale",
+      "normalizedName": "ginger ale",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "lemonade",
+      "name": "Lemonade",
+      "normalizedName": "lemonade",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "bitter-lemon",
+      "name": "Bitter lemon",
+      "normalizedName": "bitter lemon",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "sparkling-water",
+      "name": "Sparkling water",
+      "normalizedName": "sparkling water",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "iced-tea",
+      "name": "Iced tea",
+      "normalizedName": "iced tea",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "angostura-aromatic-bitters",
+      "name": "Angostura aromatic bitters",
+      "normalizedName": "angostura aromatic bitters",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "orange-bitters",
+      "name": "Orange bitters",
+      "normalizedName": "orange bitters",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "peychauds-bitters",
+      "name": "Peychaud's bitters",
+      "normalizedName": "peychaud's bitters",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "chocolate-bitters",
+      "name": "Chocolate bitters",
+      "normalizedName": "chocolate bitters",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "celery-bitters",
+      "name": "Celery bitters",
+      "normalizedName": "celery bitters",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "worcestershire-sauce",
+      "name": "Worcestershire sauce",
+      "normalizedName": "worcestershire sauce",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "hot-sauce",
+      "name": "Hot sauce",
+      "normalizedName": "hot sauce",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "lemons",
+      "name": "Lemons",
+      "normalizedName": "lemons",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "limes",
+      "name": "Limes",
+      "normalizedName": "limes",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "oranges",
+      "name": "Oranges",
+      "normalizedName": "oranges",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "grapefruit",
+      "name": "Grapefruit",
+      "normalizedName": "grapefruit",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "mint",
+      "name": "Mint",
+      "normalizedName": "mint",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "basil",
+      "name": "Basil",
+      "normalizedName": "basil",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "rosemary",
+      "name": "Rosemary",
+      "normalizedName": "rosemary",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cucumber",
+      "name": "Cucumber",
+      "normalizedName": "cucumber",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "fresh-ginger",
+      "name": "Fresh ginger",
+      "normalizedName": "fresh ginger",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "pineapple",
+      "name": "Pineapple",
+      "normalizedName": "pineapple",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "strawberries",
+      "name": "Strawberries",
+      "normalizedName": "strawberries",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "raspberries",
+      "name": "Raspberries",
+      "normalizedName": "raspberries",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "blueberries",
+      "name": "Blueberries",
+      "normalizedName": "blueberries",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "watermelon",
+      "name": "Watermelon",
+      "normalizedName": "watermelon",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cherries",
+      "name": "Cherries",
+      "normalizedName": "cherries",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cocktail-cherries",
+      "name": "Cocktail cherries",
+      "normalizedName": "cocktail cherries",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "olives",
+      "name": "Olives",
+      "normalizedName": "olives",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "pickled-onions",
+      "name": "Pickled onions",
+      "normalizedName": "pickled onions",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "lemon-wheels",
+      "name": "Lemon wheels",
+      "normalizedName": "lemon wheels",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "lime-wheels",
+      "name": "Lime wheels",
+      "normalizedName": "lime wheels",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "orange-twists",
+      "name": "Orange twists",
+      "normalizedName": "orange twists",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "dehydrated-citrus",
+      "name": "Dehydrated citrus",
+      "normalizedName": "dehydrated citrus",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "salt",
+      "name": "Salt",
+      "normalizedName": "salt",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "flaky-salt",
+      "name": "Flaky salt",
+      "normalizedName": "flaky salt",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "caster-sugar",
+      "name": "Caster sugar",
+      "normalizedName": "caster sugar",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "sugar-for-rims",
+      "name": "Sugar for rims",
+      "normalizedName": "sugar for rims",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "tajin-chilli-lime-seasoning",
+      "name": "Tajín / chilli-lime seasoning",
+      "normalizedName": "tajín / chilli-lime seasoning",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cinnamon",
+      "name": "Cinnamon",
+      "normalizedName": "cinnamon",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "nutmeg",
+      "name": "Nutmeg",
+      "normalizedName": "nutmeg",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "coffee-beans",
+      "name": "Coffee beans",
+      "normalizedName": "coffee beans",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "grated-chocolate",
+      "name": "Grated chocolate",
+      "normalizedName": "grated chocolate",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "desiccated-coconut",
+      "name": "Desiccated coconut",
+      "normalizedName": "desiccated coconut",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "coconut-cream",
+      "name": "Coconut cream",
+      "normalizedName": "coconut cream",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "coconut-milk",
+      "name": "Coconut milk",
+      "normalizedName": "coconut milk",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "heavy-cream",
+      "name": "Heavy cream",
+      "normalizedName": "heavy cream",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "half-and-half",
+      "name": "Half-and-half",
+      "normalizedName": "half-and-half",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "milk",
+      "name": "Milk",
+      "normalizedName": "milk",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "condensed-milk",
+      "name": "Condensed milk",
+      "normalizedName": "condensed milk",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "oat-milk",
+      "name": "Oat milk",
+      "normalizedName": "oat milk",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "almond-milk",
+      "name": "Almond milk",
+      "normalizedName": "almond milk",
+      "category": "mixer",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "egg-white-pasteurised-egg-white",
+      "name": "Egg white / pasteurised egg white",
+      "normalizedName": "egg white / pasteurised egg white",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "aquafaba",
+      "name": "Aquafaba",
+      "normalizedName": "aquafaba",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "espresso",
+      "name": "Espresso",
+      "normalizedName": "espresso",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cold-brew-coffee",
+      "name": "Cold brew coffee",
+      "normalizedName": "cold brew coffee",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "brewed-tea",
+      "name": "Brewed tea",
+      "normalizedName": "brewed tea",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "still-water",
+      "name": "Still water",
+      "normalizedName": "still water",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "ice-cubes",
+      "name": "Ice cubes",
+      "normalizedName": "ice cubes",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "crushed-ice",
+      "name": "Crushed ice",
+      "normalizedName": "crushed ice",
+      "category": "other",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "apple-liqueur",
+      "name": "Apple liqueur",
+      "normalizedName": "apple liqueur",
+      "category": "liqueur",
+      "isAlcoholic": true,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "berry-syrup",
+      "name": "Berry syrup",
+      "normalizedName": "berry syrup",
+      "category": "syrup",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    },
+    {
+      "ingredientId": "cucumber-juice",
+      "name": "Cucumber juice",
+      "normalizedName": "cucumber juice",
+      "category": "juice",
+      "isAlcoholic": false,
+      "imagePath": null,
+      "source": "default",
+      "isActive": true
+    }
+  ],
+  "recipes": [
+    {
+      "recipeId": "classic-mojito",
+      "name": "Classic Mojito",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/mojito.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "white-rum",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "mint-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 90,
+          "mediumMl": 90,
+          "largeMl": 90
+        }
+      ],
+      "totalSmallMl": 164,
+      "totalMediumMl": 175,
+      "totalLargeMl": 186,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "blue-lagoon",
+      "name": "Blue Lagoon",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/blue-lagoon.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 30,
+          "mediumMl": 40,
+          "largeMl": 50
+        },
+        {
+          "ingredientId": "blue-curacao-alcoholic",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "lemonade",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        }
+      ],
+      "totalSmallMl": 165,
+      "totalMediumMl": 175,
+      "totalLargeMl": 185,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "margarita",
+      "name": "Margarita",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/margarita.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "tequila-blanco",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "triple-sec",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "agave-syrup",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 89,
+      "totalMediumMl": 100,
+      "totalLargeMl": 111,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "cosmopolitan",
+      "name": "Cosmopolitan",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/cosmopolitan.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 30,
+          "mediumMl": 40,
+          "largeMl": 50
+        },
+        {
+          "ingredientId": "triple-sec",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "smallMl": 30,
+          "mediumMl": 30,
+          "largeMl": 30
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        }
+      ],
+      "totalSmallMl": 90,
+      "totalMediumMl": 100,
+      "totalLargeMl": 110,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "sex-on-the-beach",
+      "name": "Sex on the Beach",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/sex-on-the-beach.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 30,
+          "mediumMl": 40,
+          "largeMl": 50
+        },
+        {
+          "ingredientId": "peach-schnapps",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "orange-juice",
+          "smallMl": 50,
+          "mediumMl": 50,
+          "largeMl": 50
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "smallMl": 40,
+          "mediumMl": 40,
+          "largeMl": 40
+        }
+      ],
+      "totalSmallMl": 140,
+      "totalMediumMl": 150,
+      "totalLargeMl": 160,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "pina-colada",
+      "name": "Pina Colada",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/pina-colada.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "white-rum",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "coconut-cream",
+          "smallMl": 30,
+          "mediumMl": 30,
+          "largeMl": 30
+        },
+        {
+          "ingredientId": "pineapple-juice",
+          "smallMl": 90,
+          "mediumMl": 90,
+          "largeMl": 90
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 164,
+      "totalMediumMl": 175,
+      "totalLargeMl": 186,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "daiquiri",
+      "name": "Daiquiri",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/daiquiri.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "white-rum",
+          "smallMl": 45,
+          "mediumMl": 60,
+          "largeMl": 75
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        }
+      ],
+      "totalSmallMl": 85,
+      "totalMediumMl": 100,
+      "totalLargeMl": 115,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "whiskey-sour",
+      "name": "Whiskey Sour",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/whiskey-sour.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "whisky-bourbon",
+          "smallMl": 38,
+          "mediumMl": 50,
+          "largeMl": 62
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "egg-white-pasteurised-egg-white",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        }
+      ],
+      "totalSmallMl": 98,
+      "totalMediumMl": 110,
+      "totalLargeMl": 122,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "amaretto-sour",
+      "name": "Amaretto Sour",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "amaretto",
+          "smallMl": 45,
+          "mediumMl": 45,
+          "largeMl": 45
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "egg-white-pasteurised-egg-white",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        }
+      ],
+      "totalSmallMl": 105,
+      "totalMediumMl": 105,
+      "totalLargeMl": 105,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "tequila-sunrise",
+      "name": "Tequila Sunrise",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/tequila-sunrise.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "tequila-blanco",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "orange-juice",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        },
+        {
+          "ingredientId": "grenadine",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        }
+      ],
+      "totalSmallMl": 149,
+      "totalMediumMl": 160,
+      "totalLargeMl": 171,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "bay-breeze",
+      "name": "Bay Breeze",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        },
+        {
+          "ingredientId": "pineapple-juice",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        }
+      ],
+      "totalSmallMl": 154,
+      "totalMediumMl": 165,
+      "totalLargeMl": 176,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "screwdriver",
+      "name": "Screwdriver",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/screwdriver.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "orange-juice",
+          "smallMl": 120,
+          "mediumMl": 120,
+          "largeMl": 120
+        }
+      ],
+      "totalSmallMl": 154,
+      "totalMediumMl": 165,
+      "totalLargeMl": 176,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "gin-fizz",
+      "name": "Gin Fizz",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/gin-fizz.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "london-dry-gin",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        }
+      ],
+      "totalSmallMl": 134,
+      "totalMediumMl": 145,
+      "totalLargeMl": 156,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "tom-collins",
+      "name": "Tom Collins",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/tom-collins.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "london-dry-gin",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 90,
+          "mediumMl": 90,
+          "largeMl": 90
+        }
+      ],
+      "totalSmallMl": 164,
+      "totalMediumMl": 175,
+      "totalLargeMl": 186,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "dark-n-stormy",
+      "name": "Dark 'n' Stormy",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/dark-and-stormy.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "dark-rum",
+          "smallMl": 38,
+          "mediumMl": 50,
+          "largeMl": 62
+        },
+        {
+          "ingredientId": "ginger-beer",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        }
+      ],
+      "totalSmallMl": 153,
+      "totalMediumMl": 165,
+      "totalLargeMl": 177,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "cuba-libre",
+      "name": "Cuba Libre",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/cuba-libre.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "white-rum",
+          "smallMl": 38,
+          "mediumMl": 50,
+          "largeMl": 62
+        },
+        {
+          "ingredientId": "cola",
+          "smallMl": 120,
+          "mediumMl": 120,
+          "largeMl": 120
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 168,
+      "totalMediumMl": 180,
+      "totalLargeMl": 192,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "long-island-iced-tea",
+      "name": "Long Island Iced Tea",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/long-island-iced-tea.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 11,
+          "mediumMl": 15,
+          "largeMl": 19
+        },
+        {
+          "ingredientId": "london-dry-gin",
+          "smallMl": 11,
+          "mediumMl": 15,
+          "largeMl": 19
+        },
+        {
+          "ingredientId": "white-rum",
+          "smallMl": 11,
+          "mediumMl": 15,
+          "largeMl": 19
+        },
+        {
+          "ingredientId": "tequila-blanco",
+          "smallMl": 11,
+          "mediumMl": 15,
+          "largeMl": 19
+        },
+        {
+          "ingredientId": "triple-sec",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        }
+      ],
+      "totalSmallMl": 84,
+      "totalMediumMl": 100,
+      "totalLargeMl": 116,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "espresso-martini",
+      "name": "Espresso Martini",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "coffee-liqueur",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "espresso",
+          "smallMl": 30,
+          "mediumMl": 30,
+          "largeMl": 30
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 99,
+      "totalMediumMl": 110,
+      "totalLargeMl": 121,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "appletini",
+      "name": "Appletini",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "apple-liqueur",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 84,
+      "totalMediumMl": 95,
+      "totalLargeMl": 106,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "melon-ball",
+      "name": "Melon Ball",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 30,
+          "mediumMl": 40,
+          "largeMl": 50
+        },
+        {
+          "ingredientId": "melon-liqueur",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "orange-juice",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        }
+      ],
+      "totalSmallMl": 150,
+      "totalMediumMl": 160,
+      "totalLargeMl": 170,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "lemon-drop",
+      "name": "Lemon Drop",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "triple-sec",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 84,
+      "totalMediumMl": 95,
+      "totalLargeMl": 106,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "paloma",
+      "name": "Paloma",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/paloma.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "tequila-blanco",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "grapefruit-juice",
+          "smallMl": 90,
+          "mediumMl": 90,
+          "largeMl": 90
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        }
+      ],
+      "totalSmallMl": 199,
+      "totalMediumMl": 210,
+      "totalLargeMl": 221,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "mai-tai",
+      "name": "Mai Tai",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": "drinks/mai-tai.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "white-rum",
+          "smallMl": 22,
+          "mediumMl": 30,
+          "largeMl": 38
+        },
+        {
+          "ingredientId": "dark-rum",
+          "smallMl": 22,
+          "mediumMl": 30,
+          "largeMl": 38
+        },
+        {
+          "ingredientId": "cointreau-orange-liqueur",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 25,
+          "mediumMl": 25,
+          "largeMl": 25
+        },
+        {
+          "ingredientId": "orgeat-almond-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        }
+      ],
+      "totalSmallMl": 99,
+      "totalMediumMl": 115,
+      "totalLargeMl": 131,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "french-martini",
+      "name": "French Martini",
+      "category": "cocktail",
+      "description": "Shake or build over ice.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "vodka",
+          "smallMl": 34,
+          "mediumMl": 45,
+          "largeMl": 56
+        },
+        {
+          "ingredientId": "raspberry-liqueur",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "pineapple-juice",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        }
+      ],
+      "totalSmallMl": 109,
+      "totalMediumMl": 120,
+      "totalLargeMl": 131,
+      "variantKind": "strength",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "virgin-mojito",
+      "name": "Virgin Mojito",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "mint-syrup",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 120,
+          "mediumMl": 120,
+          "largeMl": 120
+        }
+      ],
+      "totalSmallMl": 160,
+      "totalMediumMl": 160,
+      "totalLargeMl": 160,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "shirley-temple",
+      "name": "Shirley Temple",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "lemon-lime-soda",
+          "smallMl": 150,
+          "mediumMl": 150,
+          "largeMl": 150
+        },
+        {
+          "ingredientId": "grenadine",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 175,
+      "totalMediumMl": 175,
+      "totalLargeMl": 175,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "nojito-berry",
+      "name": "Nojito Berry",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "berry-syrup",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 120,
+          "mediumMl": 120,
+          "largeMl": 120
+        }
+      ],
+      "totalSmallMl": 160,
+      "totalMediumMl": 160,
+      "totalLargeMl": 160,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "pineapple-cooler",
+      "name": "Pineapple Cooler",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "pineapple-juice",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        }
+      ],
+      "totalSmallMl": 190,
+      "totalMediumMl": 190,
+      "totalLargeMl": 190,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "sunrise-mocktail",
+      "name": "Sunrise Mocktail",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "smallMl": 90,
+          "mediumMl": 90,
+          "largeMl": 90
+        },
+        {
+          "ingredientId": "pineapple-juice",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        },
+        {
+          "ingredientId": "grenadine",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        }
+      ],
+      "totalSmallMl": 165,
+      "totalMediumMl": 165,
+      "totalLargeMl": 165,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "cinderella",
+      "name": "Cinderella",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        },
+        {
+          "ingredientId": "pineapple-juice",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "grenadine",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 150,
+      "totalMediumMl": 150,
+      "totalLargeMl": 150,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "virgin-pina-colada",
+      "name": "Virgin Pina Colada",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "coconut-cream",
+          "smallMl": 30,
+          "mediumMl": 30,
+          "largeMl": 30
+        },
+        {
+          "ingredientId": "pineapple-juice",
+          "smallMl": 120,
+          "mediumMl": 120,
+          "largeMl": 120
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 160,
+      "totalMediumMl": 160,
+      "totalLargeMl": 160,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "watermelon-mint-cooler",
+      "name": "Watermelon Mint Cooler",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "watermelon-juice",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "mint-syrup",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 80,
+          "mediumMl": 80,
+          "largeMl": 80
+        }
+      ],
+      "totalSmallMl": 220,
+      "totalMediumMl": 220,
+      "totalLargeMl": 220,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "passion-fruit-fizz",
+      "name": "Passion Fruit Fizz",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "passion-fruit-puree",
+          "smallMl": 30,
+          "mediumMl": 30,
+          "largeMl": 30
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 90,
+          "mediumMl": 90,
+          "largeMl": 90
+        }
+      ],
+      "totalSmallMl": 155,
+      "totalMediumMl": 155,
+      "totalLargeMl": 155,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "mango-mule",
+      "name": "Mango Mule",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "mango-puree",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "ginger-beer",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        }
+      ],
+      "totalSmallMl": 180,
+      "totalMediumMl": 180,
+      "totalLargeMl": 180,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "cranberry-spritzer",
+      "name": "Cranberry Spritzer",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        }
+      ],
+      "totalSmallMl": 215,
+      "totalMediumMl": 215,
+      "totalLargeMl": 215,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "apple-ginger-fizz",
+      "name": "Apple Ginger Fizz",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "apple-juice",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        },
+        {
+          "ingredientId": "ginger-beer",
+          "smallMl": 80,
+          "mediumMl": 80,
+          "largeMl": 80
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 10,
+          "mediumMl": 10,
+          "largeMl": 10
+        }
+      ],
+      "totalSmallMl": 205,
+      "totalMediumMl": 205,
+      "totalLargeMl": 205,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "blue-citrus-cooler",
+      "name": "Blue Citrus Cooler",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "blue-curacao-syrup-non-alcoholic",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "lemon-lime-soda",
+          "smallMl": 120,
+          "mediumMl": 120,
+          "largeMl": 120
+        }
+      ],
+      "totalSmallMl": 160,
+      "totalMediumMl": 160,
+      "totalLargeMl": 160,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "peach-iced-tea-fizz",
+      "name": "Peach Iced Tea Fizz",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "peach-syrup",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "iced-tea",
+          "smallMl": 120,
+          "mediumMl": 120,
+          "largeMl": 120
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        }
+      ],
+      "totalSmallMl": 215,
+      "totalMediumMl": 215,
+      "totalLargeMl": 215,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    },
+    {
+      "recipeId": "cucumber-lime-cooler",
+      "name": "Cucumber Lime Cooler",
+      "category": "mocktail",
+      "description": "Build over ice; stir or shake as appropriate.",
+      "imagePath": null,
+      "ingredients": [
+        {
+          "ingredientId": "cucumber-juice",
+          "smallMl": 60,
+          "mediumMl": 60,
+          "largeMl": 60
+        },
+        {
+          "ingredientId": "lime-juice",
+          "smallMl": 20,
+          "mediumMl": 20,
+          "largeMl": 20
+        },
+        {
+          "ingredientId": "simple-syrup",
+          "smallMl": 15,
+          "mediumMl": 15,
+          "largeMl": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "smallMl": 100,
+          "mediumMl": 100,
+          "largeMl": 100
+        }
+      ],
+      "totalSmallMl": 195,
+      "totalMediumMl": 195,
+      "totalLargeMl": 195,
+      "variantKind": "single",
+      "isActive": true,
+      "version": 1
+    }
+  ]
+}

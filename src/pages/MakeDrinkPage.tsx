@@ -78,14 +78,34 @@ export function MakeDrinkPage() {
 
   /* ----------------------------- detail view ---------------------------- */
   if (selected) {
-    const total = size === 'small' ? selected.totalSmallMl : size === 'medium' ? selected.totalMediumMl : selected.totalLargeMl;
-    const capacity = GLASS_CAPACITY[size];
+    const variantKind = selected.variantKind ?? 'glass';
+    const sizeOptions: Array<{ key: GlassSize; label: string; ml: number }> =
+      variantKind === 'strength'
+        ? [
+            { key: 'small', label: 'Light', ml: selected.totalSmallMl },
+            { key: 'medium', label: 'Standard', ml: selected.totalMediumMl },
+            { key: 'large', label: 'Hard', ml: selected.totalLargeMl },
+          ]
+        : variantKind === 'single'
+          ? [{ key: 'medium', label: 'Standard', ml: selected.totalMediumMl }]
+          : SIZES.map((s) => ({
+              key: s,
+              label: GLASS_LABEL[s],
+              ml: s === 'small' ? selected.totalSmallMl : s === 'medium' ? selected.totalMediumMl : selected.totalLargeMl,
+            }));
+    const activeSize = sizeOptions.some((o) => o.key === size) ? size : 'medium';
+    const total = activeSize === 'small' ? selected.totalSmallMl : activeSize === 'medium' ? selected.totalMediumMl : selected.totalLargeMl;
+    const capacity = GLASS_CAPACITY[activeSize];
+    const sizeHeading = variantKind === 'strength' ? 'Strength' : variantKind === 'single' ? 'Serve' : 'Glass Size';
     const isFav = data.favourites.includes(selected.id);
-    const plan = buildPourItems(selected, size, data.pumps);
+    const plan = buildPourItems(selected, activeSize, data.pumps);
     const requiredPumps = plan.items.map((i) => data.pumps.find((p) => p.pumpNo === i.pumpNo)!);
     const needsPriming = requiredPumps.filter((p) => p && !p.isPrimed);
     const needsCleaning = requiredPumps.filter((p) => p && p.requiresCleaning);
-    const overCapacity = total > capacity;
+    // Glass capacities apply to glass-sized recipes (personal recipes and
+    // classic glass recipes). Workbook strength recipes are authored for their
+    // own serve sizes (light/standard/hard), so they are not capacity-clamped.
+    const overCapacity = variantKind === 'glass' && total > capacity;
     const canPour =
       connected &&
       plan.missing.length === 0 &&
@@ -97,7 +117,7 @@ export function MakeDrinkPage() {
 
     const startPour = () => {
       if (!canPour) return;
-      setPour({ recipe: selected, size });
+      setPour({ recipe: selected, size: activeSize });
     };
 
     return (
@@ -134,18 +154,17 @@ export function MakeDrinkPage() {
           </div>
         </div>
 
-        {/* Glass size */}
+        {/* Glass size / strength / serve */}
         <div>
-          <h2 className="mb-2 text-[15px] font-bold">Glass Size</h2>
-          <div className="grid grid-cols-3 gap-2">
-            {SIZES.map((s) => {
-              const vol = s === 'small' ? selected.totalSmallMl : s === 'medium' ? selected.totalMediumMl : selected.totalLargeMl;
-              const active = size === s;
+          <h2 className="mb-2 text-[15px] font-bold">{sizeHeading}</h2>
+          <div className={cn('grid gap-2', sizeOptions.length === 1 ? 'grid-cols-1' : 'grid-cols-3')}>
+            {sizeOptions.map((opt) => {
+              const active = activeSize === opt.key;
               return (
                 <button
-                  key={s}
+                  key={opt.key}
                   type="button"
-                  onClick={() => setSize(s)}
+                  onClick={() => setSize(opt.key)}
                   className={cn(
                     'flex h-[62px] flex-col items-center justify-center rounded-xl border text-[13px] font-bold transition active:scale-95',
                     active
@@ -153,14 +172,19 @@ export function MakeDrinkPage() {
                       : 'border-outline bg-surface text-text',
                   )}
                 >
-                  <span>{GLASS_LABEL[s]}</span>
+                  <span>{opt.label}</span>
                   <span className={cn('text-[11px] font-semibold', active ? 'text-sky-300/80' : 'text-text-muted')}>
-                    {vol} mL
+                    {opt.ml} mL
                   </span>
                 </button>
               );
             })}
           </div>
+          {variantKind === 'strength' && (
+            <p className="mt-1.5 text-[11px] text-text-muted">
+              Light / Standard / Hard adjusts only the spirit quantity — mixers stay the same.
+            </p>
+          )}
         </div>
 
         {/* Ingredients */}
@@ -169,7 +193,7 @@ export function MakeDrinkPage() {
           <div className="overflow-hidden rounded-2xl border border-outline-soft bg-surface">
             {selected.ingredients.map((row) => {
               const ing = ingredientMap.get(row.ingredientId);
-              const ml = size === 'small' ? row.smallMl : size === 'medium' ? row.mediumMl : row.largeMl;
+              const ml = activeSize === 'small' ? row.smallMl : activeSize === 'medium' ? row.mediumMl : row.largeMl;
               return (
                 <div
                   key={row.ingredientId}
@@ -196,7 +220,7 @@ export function MakeDrinkPage() {
         {!canPour && (
           <div className="space-y-2">
             {overCapacity && (
-              <IssueRow text={`Recipe volume (${total} mL) exceeds the ${GLASS_LABEL[size]} glass (${capacity} mL).`} />
+              <IssueRow text={`Recipe volume (${total} mL) exceeds the ${GLASS_LABEL[activeSize]} glass (${capacity} mL).`} />
             )}
             {!connected && (
               <IssueRow
@@ -240,7 +264,7 @@ export function MakeDrinkPage() {
 
         <p className="flex items-start gap-2 px-1 text-[12px] text-text-muted">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-          Place the correct empty {GLASS_LABEL[size]} glass under the dispensing outlet before pouring.
+          Place the correct empty {variantKind === 'glass' ? `${GLASS_LABEL[activeSize]} ` : ''}glass under the dispensing outlet before pouring.
         </p>
 
         <button
