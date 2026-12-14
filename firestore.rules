@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// Smart Bartender — Firestore Security Rules
+// Deploy with:  firebase deploy --only firestore:rules
+// Admin access to the default (public) catalogue uses the custom claim
+// `admin: true` — set it with the Firebase Admin SDK (see docs/FIREBASE_SETUP.md).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function ownsUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Never allow base64 image blobs inside Firestore documents.
+    function noInlineImages(data) {
+      return !('image' in data) || data.image == null ||
+        (data.image is string && !data.image.matches('^data:'));
+    }
+
+    function validUserRecord(uid) {
+      return request.resource.data.ownerUid == uid
+        && noInlineImages(request.resource.data);
+    }
+
+    // ---------- global (default) catalogue: read for users, write admin only ----
+    match /defaultRecipes/{recipeId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /defaultIngredients/{ingredientId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /appConfig/{configId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------- private user data ----------------------------------------------
+    match /users/{uid} {
+      allow read, write: if ownsUser(uid);
+
+      match /recipes/{recipeId} {
+        allow read, delete: if ownsUser(uid);
+        allow create, update: if ownsUser(uid) && validUserRecord(uid);
+      }
+
+      match /ingredients/{ingredientId} {
+        allow read, delete: if ownsUser(uid);
+        allow create, update: if ownsUser(uid) && validUserRecord(uid);
+      }
+
+      match /favourites/{recipeId} {
+        allow read, write: if ownsUser(uid);
+      }
+
+      match /preferences/{preferenceId} {
+        allow read, write: if ownsUser(uid)
+          && !('apiKey' in request.resource.data);
+      }
+
+      match /history/{historyId} {
+        allow read, write: if ownsUser(uid);
+      }
+
+      match /shelfProfiles/{profileId} {
+        allow read, write: if ownsUser(uid);
+      }
+
+      match /devices/{deviceId} {
+        allow read, write: if ownsUser(uid);
+
+        match /pumps/{pumpId} {
+          allow read, write: if ownsUser(uid);
+        }
+      }
+    }
+
+    // Everything else is denied by default.
+  }
+}

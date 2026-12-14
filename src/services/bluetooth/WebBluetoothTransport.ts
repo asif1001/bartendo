@@ -139,6 +139,21 @@ export class WebBluetoothTransport implements BluetoothTransport {
     }
   }
 
+  async read(): Promise<string> {
+    if (!this.cached) {
+      throw new BluetoothError('not-connected', 'Not connected to the ESP32.');
+    }
+    try {
+      const value = await this.cached.characteristic.readValue();
+      return new TextDecoder().decode(value);
+    } catch (error) {
+      throw new BluetoothError(
+        'disconnected',
+        error instanceof Error ? error.message : 'Read failed.',
+      );
+    }
+  }
+
   isConnected(): boolean {
     return this.cached !== null && this.cached.device.gatt?.connected === true;
   }

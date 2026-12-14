@@ -1,0 +1,767 @@
+import { useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Camera,
+  Check,
+  Image as ImageIcon,
+  Pencil,
+  Plus,
+  Save,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useApp } from '../AppContext';
+import type { Ingredient, Recipe, RecipeCategory, RecipeIngredient } from '../types/models';
+import {
+  GLASS_CAPACITY,
+  MAX_RECIPE_INGREDIENTS,
+  MIN_RECIPE_INGREDIENTS,
+  normalizeName,
+  recipeTotal,
+  withTotals,
+  GLASS_LABEL,
+} from '../types/models';
+import { Photo, IngredientPhoto } from '../components/Photo';
+import { compressImageFile } from '../utils/image';
+import { generateRecipeDraft } from '../services/ai';
+import { cn } from '../utils/format';
+
+type Screen = 'editor' | 'search' | 'ingredient' | 'list';
+
+const INGREDIENT_COLOURS = ['#f97316', '#84cc16', '#eab308', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#d97706', '#14b8a6'];
+
+function blankIngredient(): Ingredient {
+  return {
+    id: '',
+    name: '',
+    normalizedName: '',
+    category: 'other',
+    isAlcoholic: false,
+    colour: INGREDIENT_COLOURS[Math.floor(Math.random() * INGREDIENT_COLOURS.length)],
+    source: 'personal',
+    isActive: true,
+    defaultSmallMl: 30,
+    defaultMediumMl: 45,
+    defaultLargeMl: 60,
+  };
+}
+
+export function MakeRecipePage() {
+  const { data, notify } = useApp();
+  const [screen, setScreen] = useState<Screen>('editor');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState<RecipeCategory>('mocktail');
+  const [description, setDescription] = useState('');
+  const [rows, setRows] = useState<RecipeIngredient[]>([]);
+  const [coverImage, setCoverImage] = useState<string | undefined>(undefined);
+  const [coverDataUrl, setCoverDataUrl] = useState<string | undefined>(undefined);
+  const [aiBusy, setAiBusy] = useState(false);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
+
+  // ingredient search / editor
+  const [ingQuery, setIngQuery] = useState('');
+  const [ingDraft, setIngDraft] = useState<Ingredient>(blankIngredient);
+  const [ingImageDataUrl, setIngImageDataUrl] = useState<string | undefined>(undefined);
+  const ingFileRef = useRef<HTMLInputElement | null>(null);
+  const ingCameraRef = useRef<HTMLInputElement | null>(null);
+
+  const ingredientMap = useMemo(
+    () => new Map(data.allIngredients.map((i) => [i.id, i])),
+    [data.allIngredients],
+  );
+
+  const resetEditor = () => {
+    setEditingId(null);
+    setName('');
+    setCategory('mocktail');
+    setDescription('');
+    setRows([]);
+    setCoverImage(undefined);
+    setCoverDataUrl(undefined);
+  };
+
+  const loadRecipe = (recipe: Recipe) => {
+    setEditingId(recipe.id);
+    setName(recipe.name);
+    setCategory(recipe.category);
+    setDescription(recipe.description);
+    setRows(recipe.ingredients.map((r) => ({ ...r })));
+    setCoverImage(recipe.image);
+    setCoverDataUrl(undefined);
+    setScreen('editor');
+  };
+
+  const totals = useMemo(
+    () => ({
+      small: recipeTotal({ ingredients: rows }, 'small'),
+      medium: recipeTotal({ ingredients: rows }, 'medium'),
+      large: recipeTotal({ ingredients: rows }, 'large'),
+    }),
+    [rows],
+  );
+  const totalsOver = (['small', 'medium', 'large'] as const).filter((s) => totals[s] > GLASS_CAPACITY[s]);
+
+  const setRow = (ingredientId: string, key: 'smallMl' | 'mediumMl' | 'largeMl', raw: string) => {
+    const value = raw === '' ? 0 : Number(raw);
+    setRows((prev) =>
+      prev.map((r) =>
+        r.ingredientId === ingredientId
+          ? { ...r, [key]: Number.isFinite(value) ? Math.max(0, value) : 0 }
+          : r,
+      ),
+    );
+  };
+
+  const removeRow = (ingredientId: string) =>
+    setRows((prev) => prev.filter((r) => r.ingredientId !== ingredientId));
+
+  const addIngredientToRecipe = (ing: Ingredient) => {
+    if (rows.length >= MAX_RECIPE_INGREDIENTS) {
+      notify('error', `A recipe can have at most ${MAX_RECIPE_INGREDIENTS} ingredients.`);
+      return;
+    }
+    if (rows.some((r) => r.ingredientId === ing.id)) {
+      notify('info', `${ing.name} is already in this recipe.`);
+      return;
+    }
+    setRows((prev) => [
+      ...prev,
+      {
+        ingredientId: ing.id,
+        smallMl: ing.defaultSmallMl,
+        mediumMl: ing.defaultMediumMl,
+        largeMl: ing.defaultLargeMl,
+      },
+    ]);
+    setScreen('editor');
+    notify('success', `${ing.name} added to the recipe.`);
+  };
+
+  const validate = (): string | null => {
+    if (!name.trim()) return 'Recipe name is required.';
+    if (rows.length < MIN_RECIPE_INGREDIENTS)
+      return `Add at least ${MIN_RECIPE_INGREDIENTS} ingredients.`;
+    if (rows.length > MAX_RECIPE_INGREDIENTS)
+      return `Maximum ${MAX_RECIPE_INGREDIENTS} ingredients allowed.`;
+    if (new Set(rows.map((r) => r.ingredientId)).size !== rows.length)
+      return 'Duplicate ingredients are not allowed.';
+    for (const row of rows) {
+      for (const key of ['smallMl', 'mediumMl', 'largeMl'] as const) {
+        const v = row[key];
+        if (!Number.isFinite(v) || v <= 0) {
+          return `Enter a positive amount for ${ingredientMap.get(row.ingredientId)?.name ?? 'every ingredient'} in every glass size.`;
+        }
+      }
+    }
+    if (totalsOver.length > 0) {
+      return `Total exceeds the ${totalsOver.map((s) => `${GLASS_LABEL[s]} (${GLASS_CAPACITY[s]} mL)`).join(', ')} glass capacity.`;
+    }
+    return null;
+  };
+
+  const saveRecipe = async () => {
+    const error = validate();
+    if (error) {
+      notify('error', error);
+      return;
+    }
+    const id = editingId ?? `personal-${Date.now()}`;
+    const record: Recipe = withTotals({
+      id,
+      name: name.trim().slice(0, 60),
+      category,
+      description: description.trim().slice(0, 160),
+      source: 'personal',
+      image: coverImage,
+      ingredients: rows,
+      isActive: true,
+      version: 1,
+      createdAt: editingId ? data.personalRecipes.find((r) => r.id === editingId)?.createdAt : new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    await data.saveRecipe(record, coverDataUrl);
+    notify('success', `${record.name} saved. It appears in Make Drink when all ingredients are assigned.`);
+    resetEditor();
+  };
+
+  const runAiDraft = async () => {
+    const ai = data.preferences.ai;
+    if (!ai.createRecipes) {
+      notify('info', 'AI recipe creation is turned off in Settings → AI API.');
+      return;
+    }
+    if (!ai.apiKey.trim()) {
+      notify('error', 'Add an AI API key in Settings → AI API first.');
+      return;
+    }
+    setAiBusy(true);
+    try {
+      const draft = await generateRecipeDraft(ai, data.allIngredients, 'cocktail or mocktail');
+      setEditingId(null);
+      setName(draft.name);
+      setCategory(draft.category);
+      setDescription(draft.description);
+      setRows(draft.ingredients);
+      setCoverImage(undefined);
+      setCoverDataUrl(undefined);
+      notify('info', 'AI draft loaded — review the ingredients and tap Save Recipe.');
+    } catch (e) {
+      notify('error', e instanceof Error ? e.message : 'AI generation failed.');
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
+  /* ============================== ingredient search ====================== */
+  if (screen === 'search') {
+    const q = normalizeName(ingQuery);
+    const matches = data.allIngredients
+      .filter((i) => !q || i.normalizedName.includes(q) || normalizeName(i.name).includes(q))
+      .sort((a, b) => {
+        // exact / prefix matches first
+        const ap = q && a.normalizedName.startsWith(q) ? 0 : 1;
+        const bp = q && b.normalizedName.startsWith(q) ? 0 : 1;
+        return ap - bp || a.name.localeCompare(b.name);
+      });
+    return (
+      <div className="animate-rise space-y-4 pb-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setScreen('editor')}
+            aria-label="Back to recipe"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline bg-surface transition active:scale-95"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">Add ingredient</h1>
+        </div>
+
+        <div>
+          <p className="mb-1.5 text-[13px] font-semibold">Search ingredient name</p>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <input
+              value={ingQuery}
+              onChange={(e) => setIngQuery(e.target.value)}
+              placeholder="e.g. Lime"
+              aria-label="Search ingredient name"
+              className="h-12 w-full rounded-xl border border-outline bg-surface pr-10 pl-11 text-[15px] outline-none focus:border-sky-400/60"
+            />
+            {ingQuery && (
+              <button
+                type="button"
+                onClick={() => setIngQuery('')}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-surface-2 p-1 text-text-muted"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <h2 className="mb-2 text-[15px] font-bold">Suggested matches</h2>
+          <div className="space-y-2">
+            {matches.map((ing) => {
+              const used = rows.some((r) => r.ingredientId === ing.id);
+              return (
+                <button
+                  key={ing.id}
+                  type="button"
+                  disabled={used}
+                  onClick={() => addIngredientToRecipe(ing)}
+                  className={cn(
+                    'flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition active:scale-[0.99] disabled:opacity-50',
+                    'border-outline-soft bg-surface',
+                  )}
+                >
+                  <IngredientPhoto ingredient={ing} className="h-14 w-14 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-bold">{ing.name}</span>
+                    <span className="block text-[11px] text-text-muted">
+                      {ing.category}
+                      {used ? ' · already added' : ''}
+                    </span>
+                  </span>
+                  {used ? (
+                    <Check className="h-4 w-4 shrink-0 text-sky-400" />
+                  ) : (
+                    <Plus className="h-4 w-4 shrink-0 text-text-muted" />
+                  )}
+                </button>
+              );
+            })}
+            {matches.length === 0 && (
+              <p className="rounded-2xl border border-outline-soft bg-surface p-4 text-center text-[13px] text-text-muted">
+                No existing ingredient matches “{ingQuery}”. Create it below.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            const draft = blankIngredient();
+            if (ingQuery.trim()) draft.name = ingQuery.trim();
+            setIngDraft(draft);
+            setIngImageDataUrl(undefined);
+            setScreen('ingredient');
+          }}
+          className="btn-secondary h-12 w-full text-[14px]"
+        >
+          <Plus className="h-4 w-4 text-sky-400" />
+          {ingQuery.trim() ? `Create new ingredient “${ingQuery.trim().slice(0, 24)}”` : 'Create new ingredient'}
+        </button>
+      </div>
+    );
+  }
+
+  /* ============================== ingredient edit ======================== */
+  if (screen === 'ingredient') {
+    const isExisting = ingDraft.id !== '';
+    const preview: Ingredient = {
+      ...ingDraft,
+      name: ingDraft.name || 'New ingredient',
+      image: ingImageDataUrl ?? ingDraft.image,
+    };
+    const pickIngImage = (file: File | undefined) => {
+      if (!file) return;
+      compressImageFile(file, 400, 0.75)
+        .then((url) => setIngImageDataUrl(url))
+        .catch(() => notify('error', 'Could not process that photo.'));
+    };
+    const saveIngredient = async () => {
+      const clean = ingDraft.name.trim().replace(/\s+/g, ' ');
+      if (!clean) {
+        notify('error', 'Ingredient name is required.');
+        return;
+      }
+      const normalized = normalizeName(clean);
+      const duplicate = data.allIngredients.find(
+        (i) => i.id !== ingDraft.id && i.normalizedName === normalized,
+      );
+      if (duplicate) {
+        notify('error', `“${duplicate.name}” already exists — reuse it instead of creating a duplicate.`);
+        return;
+      }
+      for (const key of ['defaultSmallMl', 'defaultMediumMl', 'defaultLargeMl'] as const) {
+        if (!Number.isFinite(ingDraft[key]) || ingDraft[key] <= 0) {
+          notify('error', 'Enter positive amounts for Small, Medium and Large.');
+          return;
+        }
+      }
+      const slug = normalized.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ingredient';
+      const id =
+        ingDraft.id ||
+        (data.allIngredients.some((i) => i.id === `personal-${slug}`)
+          ? `personal-${slug}-${Date.now().toString(36)}`
+          : `personal-${slug}`);
+      const saved: Ingredient = {
+        ...ingDraft,
+        id,
+        name: clean,
+        normalizedName: normalized,
+        source: 'personal',
+        isActive: true,
+      };
+      await data.saveIngredient(saved, ingImageDataUrl);
+      notify('success', `${clean} saved to your personal ingredients.`);
+      setIngDraft(blankIngredient());
+      setIngImageDataUrl(undefined);
+      setScreen('search');
+    };
+    const removeIngredient = () => {
+      data.deleteIngredient(ingDraft.id);
+      setRows((prev) => prev.filter((r) => r.ingredientId !== ingDraft.id));
+      notify('info', `${ingDraft.name} removed from your personal ingredients.`);
+      setIngDraft(blankIngredient());
+      setScreen('search');
+    };
+    return (
+      <div className="animate-rise space-y-4 pb-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setScreen('search')}
+            aria-label="Back to ingredient search"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline bg-surface transition active:scale-95"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">
+            {isExisting ? 'Edit ingredient' : 'Add ingredient'}
+          </h1>
+        </div>
+
+        <div>
+          <p className="mb-1.5 text-[13px] font-semibold">Ingredient name</p>
+          <input
+            value={ingDraft.name}
+            onChange={(e) => setIngDraft((prev) => ({ ...prev, name: e.target.value.slice(0, 40) }))}
+            placeholder="e.g. Lime juice"
+            className="h-12 w-full rounded-xl border border-outline bg-surface px-4 text-[15px] outline-none focus:border-sky-400/60"
+          />
+        </div>
+
+        <div className="flex gap-3">
+          <div className="h-32 w-32 shrink-0 overflow-hidden rounded-2xl border border-outline-soft">
+            <Photo src={preview.image} alt={preview.name} className="h-full w-full" tint={preview.colour} fallback="🧃" />
+          </div>
+          <div className="flex flex-1 flex-col justify-center gap-2">
+            <button type="button" onClick={() => ingCameraRef.current?.click()} className="btn-secondary h-11 text-[12px]">
+              <Camera className="h-4 w-4 text-sky-400" /> Take photo
+            </button>
+            <button type="button" onClick={() => ingFileRef.current?.click()} className="btn-secondary h-11 text-[12px]">
+              <ImageIcon className="h-4 w-4 text-sky-400" /> Choose photo
+            </button>
+          </div>
+        </div>
+        <input
+          ref={ingCameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            pickIngImage(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        <input
+          ref={ingFileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            pickIngImage(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+
+        <div>
+          <h2 className="mb-2 text-[15px] font-bold">Amount per glass</h2>
+          <div className="space-y-2.5">
+            {(
+              [
+                ['Small', 'defaultSmallMl'],
+                ['Medium', 'defaultMediumMl'],
+                ['Large', 'defaultLargeMl'],
+              ] as const
+            ).map(([label, key]) => (
+              <div key={key} className="flex items-center justify-between gap-3">
+                <span className="text-[14px] font-semibold">{label}</span>
+                <div className="flex w-40 items-center rounded-xl border border-outline bg-surface px-3">
+                  <input
+                    type="number"
+                    min={1}
+                    value={ingDraft[key] || ''}
+                    onChange={(e) =>
+                      setIngDraft((prev) => ({
+                        ...prev,
+                        [key]: Math.max(0, Math.round(Number(e.target.value) || 0)),
+                      }))
+                    }
+                    aria-label={`${label} mL`}
+                    className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-bold outline-none"
+                  />
+                  <span className="text-[12px] font-bold text-text-muted">mL</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <button type="button" onClick={() => void saveIngredient()} className="btn-primary h-13 w-full py-3 text-[15px]">
+          <Save className="h-4 w-4" /> Save changes
+        </button>
+        {isExisting && ingDraft.source === 'personal' && (
+          <button type="button" onClick={removeIngredient} className="btn-danger h-12 w-full text-[14px]">
+            <Trash2 className="h-4 w-4" /> Remove ingredient
+          </button>
+        )}
+        {isExisting && ingDraft.source === 'default' && (
+          <p className="text-center text-[11px] text-text-muted">
+            Default ingredients are shared and cannot be removed from this device.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  /* ================================ my recipes list ====================== */
+  if (screen === 'list') {
+    return (
+      <div className="animate-rise space-y-4 pb-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setScreen('editor')}
+            aria-label="Back to Make Recipe"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline bg-surface transition active:scale-95"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">My Recipes</h1>
+          <span className="ml-auto rounded-full border border-outline bg-surface px-3 py-1 text-[11px] font-bold text-text-muted">
+            {data.personalRecipes.length} personal
+          </span>
+        </div>
+        {data.personalRecipes.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-outline bg-surface/60 p-8 text-center">
+            <p className="text-[14px] font-bold">No personal recipes yet</p>
+            <p className="mt-1 text-[12px] text-text-muted">Create one with the recipe builder.</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {data.personalRecipes.map((recipe) => (
+              <div key={recipe.id} className="flex items-center gap-3 rounded-2xl border border-outline-soft bg-surface p-2.5">
+                <Photo src={recipe.image} alt={recipe.name} className="h-14 w-14 shrink-0 rounded-xl" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-bold">{recipe.name}</p>
+                  <p className="text-[11px] text-text-muted">
+                    {recipe.category} · {recipe.ingredients.length} ingredients · {recipe.totalMediumMl} mL
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => loadRecipe(recipe)}
+                  aria-label={`Edit ${recipe.name}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-outline bg-surface-2 text-sky-300"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    data.deleteRecipe(recipe.id);
+                    notify('info', `${recipe.name} deleted.`);
+                  }}
+                  aria-label={`Delete ${recipe.name}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-rose-400/30 bg-rose-500/10 text-rose-300"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  /* ================================== editor ============================= */
+  const ai = data.preferences.ai;
+  return (
+    <div className="animate-rise space-y-4 pb-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">
+          {editingId ? 'Edit Recipe' : 'Make Recipe'}
+        </h1>
+        <button
+          type="button"
+          onClick={() => setScreen('list')}
+          className="flex h-10 items-center gap-1.5 rounded-xl border border-outline bg-surface px-3 text-[12px] font-bold text-text-muted transition active:scale-95"
+        >
+          <BookOpen className="h-4 w-4" /> My Recipes
+        </button>
+      </div>
+
+      <div>
+        <label className="mb-1.5 block text-[13px] font-semibold" htmlFor="recipe-name">
+          Recipe name
+        </label>
+        <input
+          id="recipe-name"
+          value={name}
+          onChange={(e) => setName(e.target.value.slice(0, 60))}
+          placeholder="Tropical Sunset"
+          className="h-12 w-full rounded-xl border border-outline bg-surface px-4 text-[15px] outline-none focus:border-sky-400/60"
+        />
+      </div>
+
+      <div className="flex gap-2 rounded-2xl border border-outline bg-surface p-1">
+        {(['cocktail', 'mocktail'] as const).map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setCategory(c)}
+            className={cn(
+              'segment capitalize',
+              category === c ? 'bg-sky-400 text-[#04241a] shadow' : 'text-text-muted hover:text-text',
+            )}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <div>
+        <label className="mb-1.5 block text-[13px] font-semibold" htmlFor="recipe-desc">
+          Description
+        </label>
+        <input
+          id="recipe-desc"
+          value={description}
+          onChange={(e) => setDescription(e.target.value.slice(0, 160))}
+          placeholder="A bright citrus blend."
+          className="h-12 w-full rounded-xl border border-outline bg-surface px-4 text-[14px] outline-none focus:border-sky-400/60"
+        />
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => coverInputRef.current?.click()}
+          className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-dashed border-outline"
+        >
+          <Photo src={coverImage} alt="Recipe cover" className="h-full w-full" fallback="📷" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-bold">Cover photo <span className="font-normal text-text-muted">(optional)</span></p>
+          <p className="text-[11px] text-text-muted">Tap to upload — compressed automatically, max 800 px.</p>
+        </div>
+        {coverImage && (
+          <button
+            type="button"
+            onClick={() => {
+              setCoverImage(undefined);
+              setCoverDataUrl(undefined);
+            }}
+            className="text-[11px] font-bold text-rose-300"
+          >
+            Remove
+          </button>
+        )}
+        <input
+          ref={coverInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            compressImageFile(file, 800, 0.78)
+              .then((url) => {
+                setCoverDataUrl(url);
+                setCoverImage(url);
+              })
+              .catch(() => notify('error', 'Could not process that image.'));
+          }}
+        />
+      </div>
+
+      {/* Ingredients table */}
+      <div>
+        <div className="mb-2 flex items-baseline justify-between">
+          <h2 className="text-[16px] font-extrabold">Ingredients</h2>
+          <span className="text-[12px] font-semibold text-text-muted">
+            {rows.length} of {MAX_RECIPE_INGREDIENTS}
+          </span>
+        </div>
+        {rows.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-outline bg-surface/50 p-5 text-center text-[12px] text-text-muted">
+            No ingredients yet — add 2 to 8 ingredients with amounts for each glass size.
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-outline-soft bg-surface">
+            <div className="grid grid-cols-[1fr_58px_58px_58px_28px] gap-1 border-b border-outline-soft bg-surface-2 px-2.5 py-2 text-[10px] font-bold tracking-wide text-text-muted uppercase">
+              <span>Ingredient</span>
+              <span className="text-center">Small</span>
+              <span className="text-center">Medium</span>
+              <span className="text-center">Large</span>
+              <span />
+            </div>
+            {rows.map((row) => {
+              const ing = ingredientMap.get(row.ingredientId);
+              return (
+                <div
+                  key={row.ingredientId}
+                  className="grid grid-cols-[1fr_58px_58px_58px_28px] items-center gap-1 border-b border-outline-soft px-2.5 py-2 last:border-b-0"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <IngredientPhoto ingredient={ing} className="h-9 w-9 shrink-0" />
+                    <span className="min-w-0 truncate text-[12px] font-semibold">{ing?.name ?? row.ingredientId}</span>
+                  </div>
+                  {(['smallMl', 'mediumMl', 'largeMl'] as const).map((key) => (
+                    <input
+                      key={key}
+                      type="number"
+                      min={1}
+                      inputMode="numeric"
+                      value={row[key] || ''}
+                      onChange={(e) => setRow(row.ingredientId, key, e.target.value)}
+                      aria-label={`${ing?.name ?? row.ingredientId} ${key}`}
+                      className="h-9 w-full rounded-lg border border-outline bg-surface-2 text-center text-[12px] font-bold outline-none focus:border-sky-400/60"
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => removeRow(row.ingredientId)}
+                    aria-label={`Remove ${ing?.name ?? 'ingredient'}`}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg text-text-muted transition hover:text-rose-300"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+            <div className="grid grid-cols-[1fr_58px_58px_58px_28px] gap-1 bg-surface-2 px-2.5 py-2.5 text-[12px] font-extrabold">
+              <span>Total</span>
+              {(['small', 'medium', 'large'] as const).map((s) => (
+                <span key={s} className={cn('text-center text-[11px]', totals[s] > GLASS_CAPACITY[s] ? 'text-rose-400' : 'text-sky-300')}>
+                  {totals[s]}
+                </span>
+              ))}
+              <span />
+            </div>
+          </div>
+        )}
+        {totalsOver.length > 0 && (
+          <p className="mt-1.5 text-[11px] font-semibold text-rose-400">
+            {totalsOver.map((s) => `${GLASS_LABEL[s]} exceeds ${GLASS_CAPACITY[s]} mL`).join(' · ')}
+          </p>
+        )}
+        <button
+          type="button"
+          disabled={rows.length >= MAX_RECIPE_INGREDIENTS}
+          onClick={() => {
+            setIngQuery('');
+            setScreen('search');
+          }}
+          className="mt-2.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-400/5 text-[13px] font-bold text-sky-300 transition active:scale-[0.99] disabled:opacity-40"
+        >
+          <Plus className="h-4 w-4" /> Add ingredient
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        <button type="button" onClick={() => void saveRecipe()} className="btn-primary h-13 w-full py-3 text-[15px]">
+          <Save className="h-4 w-4" /> Save Recipe
+        </button>
+        {ai.createRecipes && (
+          <button
+            type="button"
+            onClick={() => void runAiDraft()}
+            disabled={aiBusy}
+            className="btn-secondary h-11 w-full text-[12px]"
+          >
+            <Sparkles className="h-4 w-4 text-sky-400" />
+            {aiBusy ? 'Asking the AI…' : 'AI recipe draft (review before saving)'}
+          </button>
+        )}
+      </div>
+      <p className="text-center text-[11px] text-text-muted">
+        Recipes are saved independently of pump assignments. They appear in Make Drink once every
+        required ingredient is assigned in Shelves.
+      </p>
+    </div>
+  );
+}

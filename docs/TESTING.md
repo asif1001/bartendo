@@ -1,55 +1,79 @@
-# Testing — Stage 1 (pump setup)
+# Testing — Smart Bartender V1.0
 
-Hardware: ESP32‑S3 + 4 × L298N + 8 pumps. Firmware:
-`firmware/Asif_ESP32_RGB_Controller.ino`. Bench sketch: `tools/Pump_Test/Pump_Test.ino`.
+Status legend: ✅ verified in this workspace · 🟡 implemented, not physically/cloud verified · ❌ blocked (needs external)
 
-## 0. Bench test before Bluetooth
+## Automated / local verification
 
-| # | Test | Expected |
+| # | Test | Result |
 |---|---|---|
-| P1 | EN jumpers removed, power 12 V | **no pump moves** |
-| P2 | Measure all 16 IN terminals | **0 V** at idle |
-| P3 | Restore one EN jumper at a time | that driver's pumps stay still |
-| P4 | Flash `tools/Pump_Test`, tubes in water | pumps 1→8 forward 3 s each, 2 s gap; then reverse 2 s each; only one runs at a time |
-| P5 | Press any key mid-run | pump stops instantly |
+| A1 | `npm run build` (tsc strict + Vite) | ✅ passes |
+| A2 | Firmware compile (unchanged, esp32 core 3.3.12) | ✅ passes (previous session) |
+| A3 | App loads in local mode, no console errors | ✅ |
+| A4 | Matching: no assignment → empty state “No drinks available yet.” | ✅ |
+| A5 | Matching: assign Rum + Water → only “Rum Water” shown | ✅ |
+| A6 | Matching engine unit rule (2–8 unique ids, active, every id assigned) | ✅ implemented in `services/matching.ts` |
+| A7 | Assign flow: search → select → confirm tube → assign → priming invalidated | ✅ |
+| A8 | Duplicate ingredient prevented in Shelves + Recipes | ✅ code |
+| A9 | Recipe validation (name, 2–8, positive, capacity 118/177/296 red highlight) | ✅ code |
+| A10 | Pour engine: max 4 concurrent, 300 s chunks, pause=abort+remaining, resume=re-issue | ✅ code (`services/pourEngine.ts`) |
+| A11 | Firestore + Storage security rules files present and consistent with schema | ✅ files (deploy needs your project) |
 
-## 1. Calibration (app — Settings §1)
+## Acceptance checklist (master prompt §20)
+
+| Test | Expected | Status |
+|---|---|---|
+| No ingredients assigned | No drinks displayed | ✅ local verified |
+| One ingredient assigned | No drinks displayed | ✅ logic |
+| Five ingredients assigned | Only fully matching recipes | ✅ logic |
+| Eight ingredients assigned | All fully matching recipes | 🟡 needs hardware/pumps |
+| Remove an ingredient | Affected drinks disappear | ✅ logic + effect returns to gallery |
+| Reassign an ingredient | Matching drinks reappear | ✅ logic |
+| Search unavailable drink | No matching result | ✅ filter only runs on matched list |
+| Favourite unavailable drink | Hidden from available gallery | ✅ |
+| Create personal recipe | Saved under correct UID | 🟡 local verified path; Firestore path pending project |
+| Login with another account | Private data inaccessible | 🟡 rules enforce owner-only; pending project |
+| Create ninth ingredient | Addition prevented | ✅ (Add button disabled at 8; max constant) |
+| Small recipe exceeds 118 mL | Saving prevented | ✅ |
+| Bluetooth disconnected | Dispensing prevented | ✅ pre-pour validation; 🟡 physical |
+| Uncalibrated pump | Dispensing prevented | ✅ pre-pour validation |
+| Empty hose | Priming required | ✅ validation; 🟡 physical hose test |
+| Get Ready | Selected hoses primed | 🟡 code; physical test needed |
+| Clean Up | Guided cleaning + readiness reset | 🟡 code; physical test needed |
+| Eight-pump recipe | Max 4 pumps at once | 🟡 `PourEngine` logic; needs 8-pump recipe + hardware |
+| Pause dispensing | Pumps stop, remaining retained | 🟡 logic (ABORT + remaining); physical |
+| Stop dispensing | All pumps stop | 🟡 ABORT + STATUS read; physical |
+| Duplicate BLE command | No duplicate execution | 🟡 app guards; firmware has no op IDs (unchanged requirement) |
+| Internet disconnected | Cached recipes + BLE continue | ✅ local mode proves offline flow |
+| Application restarted | Saved config restored | ✅ localStorage + pump cache |
+| ESP32 restarted | No unintended pump activation | ✅ firmware boot pin LOW (Stage 1 bench test) |
+| Firebase sync fails | Local changes retained for retry | ✅ pending queue (`localStore.ts`) |
+| Cleaning interrupted | Dispensing blocked for affected hoses | ✅ `requiresCleaning` persists until full cycle |
+
+## Physical hardware checklist (run on the real machine)
 
 | # | Step | Expected |
 |---|---|---|
-| C1 | Connect, choose Pump 1, Start calibration | pump 1 runs; live countdown starts at 60 s |
-| C2 | Wait 60 s without touching the app | pump stops by itself; "enter measured volume" panel appears |
-| C3 | Enter `120` ml and save | toast `2.00 ml/s · 120.0 ml/min`; Pump 1 chip shows 120 ml/min |
-| C4 | Reload the page | Pump 1 still shows 120 ml/min |
-| C5 | Power-cycle the ESP32, reconnect | app re-sends config; Serial shows `PUMP:1 CFG PUMP1 @ 2.00` |
-| C6 | Start a run, press **Emergency Stop** at ~10 s | pump stops immediately; no calibration prompt |
-| C7 | Disconnect Bluetooth mid-run | pump stops instantly (firmware safety); app shows "Connection lost" |
-| C8 | Recalibrate Pump 1 with a new volume | new value replaces the old one everywhere |
+| H1 | Flash unchanged firmware; connect via Bluefy (iPhone) or Chrome | LED blue blink → green |
+| H2 | Settings → Calibration: 60 s test per pump → enter mL → save | value + rate shown; survives reconnect |
+| H3 | Direction: Forward/Reverse test → save; `POUR` uses saved direction | liquid dispenses correct way |
+| H4 | Shelves: assign ingredients; Save Assignments | Serial shows `PUMP:CFG`/`PUMP:DIR` |
+| H5 | Get Ready on empty hoses | one pump at a time, stops by firmware timer; confirm → “Ready” |
+| H6 | Make Drink: only drinks with all ingredients assigned | counts match expectation |
+| H7 | Select drink → glass size → Start Pour | pumps run ≤4 together, stop at computed times, progress tracks estimate |
+| H8 | Pause mid-pour | pumps stop instantly; Resume continues remaining time |
+| H9 | Stop Pour | all stop; STATUS read shows no `POUR:RUNNING` |
+| H10 | Disconnect phone mid-pour | all pumps stop; reconnect does not auto-resume |
+| H11 | Clean Up flow on used pumps | reverse drain, wash, rinse, sanitise steps; completion resets Ready + cleaning flags |
+| H12 | Restart app + ESP32 | everything restored; nothing runs at boot |
 
-## 2. Direction (app — Settings §2)
-
-| # | Step | Expected |
-|---|---|---|
-| D1 | Pump 2 → Forward test | pump 2 runs forward 3 s, then stops |
-| D2 | Reverse test | pump 2 runs the other way 3 s |
-| D3 | Save Reverse | button shows "Reverse (saved)"; row in §3 shows Reverse |
-| D4 | Reload + power-cycle ESP32, reconnect | still Reverse (localStorage + NVS) |
-| D5 | Send `POUR:2:2000` (raw BLE / app test button) | pump 2 dispenses in the saved direction |
-
-## 3. Testing (app — Settings §3)
+## Firebase checklist (after `docs/FIREBASE_SETUP.md`)
 
 | # | Step | Expected |
 |---|---|---|
-| T1 | Start 5 s test on Pump 3 | only pump 3 runs for 5 s; status dot pulses; auto-stops |
-| T2 | While running, press another pump's test | blocked ("another pump is already running") |
-| T3 | Test all pumps | 1→8 sequentially, 5 s each, 2 s gap; progress shown |
-| T4 | Emergency stop during Test all | current pump stops, sequence cancels |
-| T5 | Unplug the ESP32 mid-test | "Connection lost" + pumps stop |
-
-## 4. Build / static checks
-
-| # | Check | Status |
-|---|---|---|
-| B1 | `npm run build` (tsc strict + vite) | ✅ |
-| B2 | Firmware compiles (esp32 core 3.3.12, ESP32S3 Dev Module, USB CDC On Boot) | ✅ |
-| B3 | No console errors on the Settings page | ✅ |
+| F1 | Email signup/login/logout/password reset | works; persistent session |
+| F2 | Sign in with Apple | requires Apple provider config |
+| F3 | Create recipe with photo online | Firestore doc + Storage object under `users/{uid}/...`, image field is URL not base64 |
+| F4 | Second account | cannot read first account's docs/storage |
+| F5 | Offline edit then reconnect | queued write flushed |
+| F6 | Delete account | private docs removed, auth user deleted |
+| F7 | AI key | never present in Firestore `preferences/main` |

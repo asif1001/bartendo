@@ -78,6 +78,8 @@ export interface BluetoothTransport {
   disconnect(): Promise<void>;
   /** Write UTF-8 text to the configured characteristic. Serialise writes at call site. */
   write(text: string): Promise<void>;
+  /** Read the characteristic's current UTF-8 value (STATUS response), when supported. */
+  read?(): Promise<string>;
   /** True when a device is currently connected through this transport instance. */
   isConnected(): boolean;
   /** Device id of the active connection (null while disconnected). */

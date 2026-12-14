@@ -7,10 +7,10 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * - `webDir` points at the Vite production build output.
  */
 const config: CapacitorConfig = {
-  appId: 'com.asif.rgbcontroller',
-  appName: 'ASIF RGB Control',
+  appId: 'com.asif.smartbartender',
+  appName: 'Smart Bartender',
   webDir: 'dist',
-  backgroundColor: '#020617',
+  backgroundColor: '#071224',
   android: {
     allowMixedContent: false,
     webContentsDebuggingEnabled: false,

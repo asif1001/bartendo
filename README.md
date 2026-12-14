@@ -1,161 +1,131 @@
-# Bartendo — Stage 1: Pump Setup
+# Smart Bartender — Mobile Application V1.0
 
-Bluetooth (BLE) **pump calibration, direction configuration and testing console**
-for the ESP32‑S3 bartender machine (8 peristaltic pumps on 4 × L298N drivers).
+Cross-platform BLE bartender app for the **ESP32-S3** 8-peristaltic-pump machine
+(4 × L298N) — React 19 + TypeScript + Tailwind v4 PWA (Capacitor shells for iOS /
+Android), with optional Firebase Auth + Firestore + Storage sync and offline-first
+operation.
 
-> **Scope:** Stage 1 only. The app contains exactly one screen — *Settings* —
-> with three sections: **Pump calibration**, **Pump direction** and **Pump
-> testing**. There are no drinks, recipes, inventory or dispensing workflows yet.
-> Stage 2 starts only after all eight pumps are calibrated, configured and tested.
+> **Firmware is unchanged.** The ESP32 sketch in `firmware/` still speaks the
+> existing protocol (`PUMP:CFG`, `PUMP:DIR`, `PUMP:ON/OFF` incl. optional ms,
+> `POUR`, `POUR:ABORT`, `STATUS`). All new workflows are implemented on top of it
+> in the app (details below).
 
-| Layer | Choice |
-|---|---|
-| UI | React 19 + TypeScript + Tailwind CSS v4 (mobile-first, dark "bar gold" theme) |
-| Build | Vite 7 + `vite-plugin-pwa` (installable, offline shell) |
-| BLE (web) | Web Bluetooth (`navigator.bluetooth`) |
-| BLE (native shells) | Capacitor 8 + `@capacitor-community/bluetooth-le` |
-| Firmware | ESP32‑S3 BLE (Bluedroid) + Preferences (NVS) + Adafruit NeoPixel |
+## Application workflow
 
----
+**Assign ingredients → Get Ready → automatically discover available drinks →
+select drink → select glass → Start Pour → Clean Up.**
 
-## What Stage 1 does
+### Modules
 
-### 1. Pump calibration (per pump, 1–8)
-- Choose **Pump 1…8**.
-- **Start calibration** runs that pump for **exactly 60 s**; the firmware timer
-  stops it even if the app freezes.
-- Live countdown + pump status while it runs.
-- Enter the measured volume in **ml** → the app computes **ml/s** and **ml/min**,
-  saves it for that pump and pushes it to the ESP32's flash.
-- Recalibrate any pump at any time by selecting it and running again.
-
-### 2. Direction configuration (per pump)
-- Choose the pump, press **Forward test** or **Reverse test** (3 s each) and watch
-  which way the liquid moves.
-- Save **Forward** or **Reverse** as the dispensing direction for that pump.
-- The saved direction is persisted in the ESP32's NVS and used by every future
-  timed run (`POUR`).
-
-### 3. Pump testing
-- Each pump row shows: number, calibration status, flow rate (ml/min), saved
-  direction, a live status dot and a **Start/Stop 5 s test** button.
-- **Test all pumps** runs 1 → 8 sequentially, 5 s each with a 2 s gap.
-
-### Safety
-- Only **one pump** can run at a time (enforced in the UI *and* the firmware —
-  `PUMP:ON` stops any other pump first).
-- **Emergency Stop** sends `POUR:ABORT` and halts everything immediately.
-- **BLE disconnect stops every pump instantly** in firmware (manual or timed).
-- Manual runs are hard-capped at 120 s; timed runs at 600 s.
-
-### Persistence
-- Phone/browser: calibration + direction in `localStorage`.
-- ESP32: same values in NVS (`Preferences`, namespace `barcfg`) via
-  `PUMP:CFG` / `PUMP:DIR`, restored on boot.
-- On every connection the app re-sends the saved configuration, so both sides
-  always agree. Everything survives app restarts and power cycles.
-
----
-
-## Hardware
-
-ESP32‑S3 (WROOM DevKit) → 4 × L298N → 8 peristaltic pumps, **EN jumper caps
-installed** (direction/stop via IN pins only).
-
-| Pump | IN A (forward) | IN B (reverse) |
+| Tab | Screens | Highlights |
 |---|---|---|
-| 1 | GPIO 4 | GPIO 5 |
-| 2 | GPIO 6 | GPIO 7 |
-| 3 | GPIO 15 | GPIO 16 |
-| 4 | GPIO 17 | GPIO 18 |
-| 5 | GPIO 13 | GPIO 14 |
-| 6 | GPIO 12 | GPIO 11 |
-| 7 | GPIO 8 | GPIO 9 |
-| 8 | GPIO 10 | GPIO 21 |
+| **Make Drink** (default) | Gallery → Drink details → Live pouring | Only **fully matchable** recipes are ever shown (every ingredient assigned to an enabled pump, 2–8 unique ingredients, ingredient-id based). Search/category filters work inside the matched set. Glass sizes Small 118 / Medium 177 / Large 296 mL with per-size quantities. Pre-pour validation (connection, assignment, calibration, priming, cleaning, capacity). Live estimated pour with animated glass, % progress, per-ingredient bars, **Pause/Resume**, red **Stop Pour** (with STATUS confirmation), “Your drink is ready!” then auto-return. |
+| **Shelves** | 4-level wooden shelf + Assign + Edit + **Get Ready** + **Clean Up** popups | Two pumps per level (1–2, 3–4, 5–6, 7–8). Assignment search from the personal + default ingredient library, tube-connection confirmation, duplicate prevention, priming invalidation on change, cleaning requirement preserved. **Get Ready** primes selected pumps one at a time in dispensing direction for each pump's priming duration; pumps are only marked ready after the user confirms liquid reached the outlet. **Clean Up** is a 6-stage guided cycle (preparation → reverse drain → wash → rinse → sanitize/drain → completion) with pause/stop; completion resets priming and cleaning flags. |
+| **Make Recipe** | Recipe editor + Ingredient search + Add/Edit ingredient + My Recipes panel | Works without ESP32. Recipe name, Cocktail/Mocktail, description, cover photo, 2–8 ingredients with Small/Medium/Large mL, automatic totals, capacity limits highlighted in red, duplicate/negative validation. Ingredient search with normalised names (case/whitespace insensitive), “Create new ingredient”, camera/gallery photo, per-glass default amounts, personal ingredients immediately available in Shelves. Personal recipes editable/deletable from the My Recipes panel. Optional **AI recipe draft** (review + explicit save only). |
+| **Settings** | Dashboard, Calibration, AI API, Bluetooth Scan, Pump Sequence, Account | ESP32 status, Light/Dark/Auto appearance, Emergency Stop, per-pump **60-second calibration** (measured mL → mL/s + mL/min, persisted in app + ESP32 NVS + Firestore device profile), direction configuration, test rotation, prime, priming/reverse-drain durations, **pump sequence testing** (adjustable seconds per pump, sequential, pause/resume/stop, live countdown), **AI API** settings (provider/model/key with show-hide, test connection, model list loading, suggest/create toggles; key kept on device only, never in Firestore), Bluetooth scan/connect, account management (sign out, delete account + private cloud data). |
 
-⚠️ **Never** use GPIO **38–42** (ESP32‑S3 JTAG pins with internal pull-ups — a
-pump wired there runs by itself as soon as the EN jumper is fitted), nor 0, 3,
-45, 46 (strapping), 19/20 (USB), 33–37 (PSRAM), 43/44 (UART).
+### App ↔ firmware mapping (firmware untouched)
 
-Power: 12 V to the drivers, **common ground** with the ESP32, ESP32 on its own
-USB supply. Full wiring/power details: [`docs/WIRING.md`](docs/WIRING.md).
+| App operation | Existing BLE commands used |
+|---|---|
+| Calibrate / rotation / prime / single test / pour | `POUR:<n>:<ms>` (firmware timer stops the pump; uses the pump's saved dispensing direction) |
+| Dispense direction config | `PUMP:DIR:<n>:F|B` (persisted in NVS) |
+| Calibration save | `PUMP:CFG:<n>:PUMP<n>:<ml/s>` (persisted in NVS) |
+| Pump stop / Pause / Emergency Stop | `POUR:ABORT` (stops every pump immediately) |
+| Status confirmation after stop | `STATUS` written, then characteristic READ parsed |
+| Clean Up reverse drain (opposite direction) | `PUMP:ON:<n>:B|F:<ms>` (firmware-timed) |
 
----
+- **Max 4 pumps simultaneously** — enforced by `PourEngine` (`MAX_CONCURRENT_PUMPS = 4`); recipes with 5–8 ingredients queue their pumps.
+- **Max 5 minutes continuous per pump** — `PourEngine` chunks any longer run into ≤ 300 000 ms firmware-timed runs.
+- **Pause** = `POUR:ABORT` + remember each pump's remaining ms; **Resume** re-issues `POUR` with remaining ms. **Stop** aborts and never auto-restarts.
+- Firmware safety that still applies: one manual pump at a time (`PUMP:ON` stops others), disconnect stops all pumps, 120 s manual cap, 600 s POUR cap, status LED (blue blink advertising / green connected / cyan running / red fault).
+- **Not available without firmware changes** (by explicit requirement): ESP32-sourced operation IDs, BLE status notifications (the app uses timers + explicit `STATUS` reads), hardware-enforced 4-pump limit (app-enforced), firmware-side priming/cleaning state (tracked in the app + synced to the device profile; priming is reset on reconnect/assignment/direction change because the unchanged firmware cannot vouch for physical hose state).
 
-## Firmware
+## Firebase (optional, see `docs/FIREBASE_SETUP.md`)
 
-```bash
-# Arduino IDE
-# Board: ESP32S3 Dev Module · USB CDC On Boot: Enabled
-# Libraries: Adafruit NeoPixel (Library Manager)
-#            esp32 by Espressif Systems (Boards Manager, v3.x — ships the BLE library)
-# Open: firmware/Asif_ESP32_RGB_Controller.ino → Upload
+- **Auth**: email/password sign-up/sign-in, Sign in with Apple, forgot password, persistent login, sign out, delete account.
+- **Firestore**: `defaultRecipes`, `defaultIngredients`, `appConfig` (admin-managed); private `users/{uid}` + `recipes`, `ingredients`, `favourites`, `preferences`, `history`, `devices/{deviceId}/pumps`, `shelfProfiles`.
+- **Storage**: `public/...` catalogue images, `users/{uid}/...` private photos (owner-only, images only, ≤ 5 MB).
+- **App Check**: supported via console + `src/services/firebase.ts` (see setup doc).
+- **Offline-first**: every feature works locally; writes that fail are queued (`smartbartender-v1:sync-queue`) and flushed on the next login/connection. Data is cached per UID; default catalogue falls back to bundled seed data. No live pump progress is uploaded to Firestore — only final operation summaries (history).
+
+Without `VITE_FIREBASE_*` env vars the app runs in **Local mode** (no sign-in, all data on device).
+
+## Default catalogue / images
+
+- Bundled seed: the project's previously curated catalogue restored from git history (`src/data/legacy/*`, `public/drinks/*.jpg` — 71 photos, credited to TheCocktailDB), converted to the new three-size schema (`src/data/seed.ts`) with capacities enforced. Only recipes passing validation (2–8 unique ingredients) are included.
+- Architecture supports thousands; Firestore `defaultRecipes`/`defaultIngredients` override the seed once present.
+- Bulk import utility: `scripts/import-recipes.mjs` (validates + imports approved datasets; never invents content; `--dry-run` supported).
+- Ingredient photos are not bundled (no licensed source in repo) → graceful coloured-initial placeholders; users can add photos which upload to their private Storage folder.
+
+## Project layout
+
 ```
-
-Serial monitor @ **115200**:
-
+src/
+├── App.tsx                      # auth gate, 4-tab shell, BLE manager, appearance, context
+├── AppContext.tsx               # shared app data / BLE / navigation
+├── pages/                       # MakeDrinkPage, PourView, ShelvesPage, MakeRecipePage,
+│                                # SettingsPage, AuthScreen
+├── components/                  # Card, TabBar, Toasts, BluetoothCard, BluetoothIndicator, Photo
+├── hooks/                       # useAuth, useAppData (offline+cloud sync), usePumps, useBluetooth
+├── services/
+│   ├── matching.ts              # getAvailableRecipes (independently testable)
+│   ├── pourEngine.ts            # concurrency scheduler, pause/resume/stop, 300 s chunks
+│   ├── firebase.ts / cloud.ts   # Auth/Firestore/Storage integration + queue
+│   ├── ai.ts                    # optional OpenAI-compatible AI draft + test
+│   ├── localStore.ts            # persisted cache + pending sync queue
+│   └── bluetooth/               # BLE constants, commands, manager, web + native transports
+├── data/seed.ts, data/legacy/   # bundled default catalogue
+└── types/                       # models, pumps, bluetooth, settings
+firmware/Asif_ESP32_RGB_Controller.ino   # UNCHANGED hardware layer
+firestore.rules, storage.rules, firestore.indexes.json, firebase.json
+scripts/import-recipes.mjs       # validated bulk import utility
+docs/                            # FIREBASE_SETUP, BLE_PROTOCOL, WIRING, TESTING, DEPLOYMENT
 ```
-=== Asif ESP32 Bartender (BLE, v2) ===
-[BLE] advertising start queued: OK
-[BLE] Advertising as Asif_ESP32_RGB
-[STATE] ON|RGB:255,0,0|BRIGHTNESS:50|DIR:1:F,2:F,… (connected=0 adv=1)
-```
-
-Status LED (GPIO 48): **blue blink** = advertising · **green** = connected ·
-**cyan pulse** = pump running · **red blink** = fault (abort / rejected command /
-connection lost).
-
-Protocol contract: [`docs/BLE_PROTOCOL.md`](docs/BLE_PROTOCOL.md).
-
----
-
-## Using the app
-
-1. **Connect** — Device panel → **Scan** → `Asif_ESP32_RGB`.
-   *iPhone:* open the site in **Bluefy** (Safari has no Web Bluetooth).
-2. **Calibrate** — section 1 → choose pump → *Start calibration (60 s)* →
-   collect the liquid → type the ml → **Save calibration**.
-3. **Direction** — section 2 → choose pump → Forward/Reverse test → save the
-   direction that dispenses from the nozzle.
-4. **Test** — section 3 → per-pump 5 s tests, or **Test all pumps**.
-5. Any time: **Emergency Stop**.
-
----
 
 ## Development
 
 ```bash
 npm ci
-npm run dev      # http://localhost:5173/bartendo/
-npm run build    # type-check + production build
+npm run dev       # http://localhost:5173/bartendo/
+npm run build     # tsc --noEmit + vite build
 ```
 
-- Web Bluetooth needs **https** (or localhost) and a Chromium browser.
-- Deployed app: `https://asif1001.github.io/bartendo/`
-- Deployment notes: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+Hardware: ESP32-S3 + 4×L298N + 8 pumps — pin map and flashing instructions in
+[`docs/WIRING.md`](docs/WIRING.md) and [`README` firmware section](#firmware).
+Protocol contract: [`docs/BLE_PROTOCOL.md`](docs/BLE_PROTOCOL.md). Firebase:
+[`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md). Tests:
+[`docs/TESTING.md`](docs/TESTING.md).
 
-### Layout
+### Firmware (unchanged)
 
-```
-src/
-├── App.tsx                     # single-screen shell + toasts + BLE manager
-├── pages/SettingsPage.tsx      # the three Stage 1 sections
-├── components/                 # Card, BluetoothCard (scan/connect), Toasts
-├── hooks/                      # useBluetooth, usePumps, useSettings
-├── services/bluetooth/         # manager, transports, command builders
-└── types/                      # pumps, settings, bluetooth transport
-firmware/Asif_ESP32_RGB_Controller.ino
-tools/Pump_Test/Pump_Test.ino   # standalone wiring bench test (no BLE)
-docs/                           # WIRING, BLE_PROTOCOL, TESTING, DEPLOYMENT
-```
+Arduino IDE → board **ESP32S3 Dev Module**, **USB CDC On Boot: Enabled**, libraries
+Adafruit NeoPixel + esp32 core 3.x → open `firmware/Asif_ESP32_RGB_Controller.ino`
+→ Upload. Status LED: blue blink = advertising, green = connected, cyan = pump
+running, red blink = fault.
 
----
+## Implementation status
 
-## Status / next stage
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Audit + migration plan | ✅ |
+| 1 | Design system, 4-tab navigation, appearance, auth, Firestore/Storage integration, local persistence, models | ✅ code complete; auth/cloud need your Firebase project values to go live |
+| 2 | BLE, discovery, calibration, direction, rotation, pump testing, sequence | ✅ (Stage 1 + extended) — physical retest pending |
+| 3 | Ingredient DB, recipe builder, search, photos, validation, default seed, personal save, offline sync | ✅; Firebase sync pending live project |
+| 4 | 4-level shelf, assign/edit, Get Ready, Clean Up | ✅ UI + logic; priming/cleaning physical test pending |
+| 5 | Matching, gallery, details, glass sizes, timing, live pour, pause/resume/stop, completion | ✅ logic; physical pour test pending |
+| 6 | AI API settings, secure local key, test connection, AI recipe draft | ✅ code; needs your provider key |
+| 7 | Testing & optimisation | ⏳ see `docs/TESTING.md` (simulated/UI verified; Firebase + physical hardware tests outstanding) |
 
-- ✅ Stage 1 — calibration, direction, testing, safety, persistence
-- ⏸ Stage 2 — not started (awaiting approval)
+## Honest verifications
 
-## Licence
+- ✅ Verified in browser (local mode): build passes, all four tabs render, matching engine shows only fully-matchable drinks (assigning Rum + Water surfaced only “Rum Water”), assignment flow, recipe editor, settings screens — zero console errors.
+- ✅ Compile-verified: firmware unchanged; app `tsc` + Vite build pass.
+- ❌ **Not verified**: live Firebase project (no credentials), Apple Sign-In (needs Apple Developer account), physical ESP32 workflows for the new pours/priming/cleaning (no hardware attached to this environment), iOS native build via Xcode.
 
-MIT.
+## Licence / credits
+
+MIT. Default recipes and drink photos restored from this project's earlier
+catalogue — curated locally + extracted from
+[TheCocktailDB](https://www.thecocktaildb.com/); drink photos © TheCocktailDB
+contributors. Only use appropriately licensed content for new datasets.

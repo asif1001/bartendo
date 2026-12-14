@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+﻿import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -20,9 +20,9 @@ export default defineConfig({
       includeAssets: ['icons/**'],
       manifest: {
         id: '/',
-        name: 'Bartendo',
-        short_name: 'Bartendo',
-        description: 'Your personal bartender: control the ESP32-S3 pour machine over Bluetooth',
+        name: 'Smart Bartender',
+        short_name: 'Smart Bartender',
+        description: 'Smart Bartender — recipes, shelves and BLE control for your ESP32-S3 bartender machine',
         theme_color: '#070c12',
         background_color: '#070c12',
         display: 'standalone',

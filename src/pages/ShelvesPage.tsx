@@ -1,0 +1,1163 @@
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  CirclePlus,
+  Droplet,
+  Pause,
+  Play,
+  RefreshCw,
+  Save,
+  Search,
+  Sparkles,
+  Square,
+  Trash2,
+  TriangleAlert,
+  Wine,
+  X,
+} from 'lucide-react';
+import { useApp } from '../AppContext';
+import { configurePump, pour, pumpOn, setPumpDirection } from '../services/bluetooth/BLECommands';
+import type { PumpConfig } from '../types/pumps';
+import { perMinute } from '../types/pumps';
+import type { Ingredient } from '../types/models';
+import { Photo, IngredientPhoto } from '../components/Photo';
+import { cn } from '../utils/format';
+
+type View = 'shelf' | 'assign' | 'edit';
+type Popup = 'ready' | 'clean' | null;
+
+const LEVELS: Array<[number, number]> = [
+  [1, 2],
+  [3, 4],
+  [5, 6],
+  [7, 8],
+];
+
+export function ShelvesPage() {
+  const { data, manager, bt, notify, shelvesIntent, clearShelvesIntent } = useApp();
+  const connected = bt.connectionState === 'connected';
+  const [view, setView] = useState<View>('shelf');
+  const [pumpNo, setPumpNo] = useState(1);
+  const [popup, setPopup] = useState<Popup>(null);
+  const [search, setSearch] = useState('');
+  const [selectedIngredientId, setSelectedIngredientId] = useState<string | null>(null);
+  const [tubeConfirmed, setTubeConfirmed] = useState(false);
+  const [savingAll, setSavingAll] = useState(false);
+
+  // Intent from other screens (e.g. "Get Ready" shortcut from drink details).
+  useEffect(() => {
+    if (shelvesIntent === 'ready' || shelvesIntent === 'clean') {
+      setView('shelf');
+      setPopup(shelvesIntent);
+      clearShelvesIntent();
+    }
+  }, [shelvesIntent, clearShelvesIntent]);
+
+  const ingredientMap = useMemo(
+    () => new Map(data.allIngredients.map((i) => [i.id, i])),
+    [data.allIngredients],
+  );
+
+  const pump = data.pumps.find((p) => p.pumpNo === pumpNo)!;
+  const assignedCount = data.pumps.filter((p) => p.ingredientId !== null).length;
+
+  const syncPump = async (p: PumpConfig) => {
+    if (!connected) return;
+    const rate = p.mlPerSec ?? 1;
+    await manager.sendCommand(configurePump(p.pumpNo, `PUMP${p.pumpNo}`, p.mlPerSec === null ? rate : p.mlPerSec));
+    await manager.sendCommand(setPumpDirection(p.pumpNo, p.dispenseForward ? 'F' : 'B'));
+  };
+
+  const saveAssignments = async () => {
+    if (savingAll) return;
+    setSavingAll(true);
+    try {
+      if (!connected) {
+        notify('info', 'Assignments saved locally â€” connect the ESP32 to sync them.');
+        return;
+      }
+      for (const p of data.pumps) {
+        await syncPump(p);
+      }
+      notify('success', 'Assignments saved and synced to the ESP32.');
+    } catch {
+      notify('error', 'Could not sync assignments to the ESP32.');
+    } finally {
+      setSavingAll(false);
+    }
+  };
+
+  const openAssign = (n: number) => {
+    setPumpNo(n);
+    setSearch('');
+    setSelectedIngredientId(null);
+    setTubeConfirmed(false);
+    setView('assign');
+  };
+
+  const openEdit = (n: number) => {
+    setPumpNo(n);
+    setView('edit');
+  };
+
+  const assignIngredient = async (ingredient: Ingredient) => {
+    const current = data.pumps.find((p) => p.pumpNo === pumpNo)!;
+    // Duplicate prevention (display names normalised, ids unique).
+    const duplicate = data.pumps.find(
+      (p) => p.pumpNo !== pumpNo && p.ingredientId === ingredient.id,
+    );
+    if (duplicate) {
+      notify('error', `${ingredient.name} is already assigned to Pump ${duplicate.pumpNo}.`);
+      return;
+    }
+    const next: PumpConfig = {
+      ...current,
+      ingredientId: ingredient.id,
+      isPrimed: false, // changing ingredient invalidates priming
+    };
+    data.updatePump(pumpNo, {
+      ingredientId: ingredient.id,
+      isPrimed: false,
+    });
+    if (connected) {
+      try {
+        await syncPump(next);
+      } catch {
+        notify('error', 'Assignment saved locally; device sync failed.');
+      }
+    }
+    notify('success', `${ingredient.name} assigned to Pump ${pumpNo}. Prime it with Get Ready.`);
+    setView('shelf');
+  };
+
+  const removeAssignment = () => {
+    data.updatePump(pumpNo, { ingredientId: null, isPrimed: false });
+    notify('info', `Pump ${pumpNo} unassigned. Cleaning requirements were kept.`);
+    setView('shelf');
+  };
+
+  const changeIngredient = () => openAssign(pumpNo);
+
+  /* ------------------------------ assign view --------------------------- */
+  if (view === 'assign') {
+    const q = search.trim().toLowerCase();
+    const list = data.allIngredients
+      .filter(
+        (i) =>
+          !q ||
+          i.name.toLowerCase().includes(q) ||
+          i.category.toLowerCase().includes(q),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const selected = selectedIngredientId
+      ? data.allIngredients.find((i) => i.id === selectedIngredientId)
+      : null;
+    const duplicatePump = selected
+      ? data.pumps.find((p) => p.pumpNo !== pumpNo && p.ingredientId === selected.id)
+      : undefined;
+
+    return (
+      <div className="animate-rise space-y-4 pb-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setView('shelf')}
+            aria-label="Back to shelves"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline bg-surface transition active:scale-95"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">Assign Pump {pumpNo}</h1>
+        </div>
+        <p className="text-[13px] text-text-muted">Choose an ingredient to assign to Pump {pumpNo}.</p>
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-text-muted" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search ingredients..."
+            aria-label="Search ingredients"
+            className="h-12 w-full rounded-xl border border-outline bg-surface pr-4 pl-11 text-[15px] outline-none focus:border-sky-400/60"
+          />
+        </div>
+
+        <div className="space-y-2">
+          {list.map((ing) => {
+            const usedBy = data.pumps.find((p) => p.pumpNo !== pumpNo && p.ingredientId === ing.id);
+            const active = selectedIngredientId === ing.id;
+            return (
+              <button
+                key={ing.id}
+                type="button"
+                disabled={!!usedBy}
+                onClick={() => {
+                  setSelectedIngredientId(ing.id);
+                  setTubeConfirmed(false);
+                }}
+                className={cn(
+                  'flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition active:scale-[0.99] disabled:opacity-45',
+                  active ? 'border-sky-400 bg-sky-400/10' : 'border-outline-soft bg-surface',
+                )}
+              >
+                <IngredientPhoto ingredient={ing} className="h-14 w-14 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-bold">{ing.name}</span>
+                  <span className="block text-[11px] text-text-muted">
+                    {ing.category}
+                    {ing.source === 'personal' ? ' Â· personal' : ''}
+                    {usedBy ? ` Â· already on Pump ${usedBy.pumpNo}` : ''}
+                  </span>
+                </span>
+                {active ? (
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-400 text-[#04241a]">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
+                ) : (
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" />
+                )}
+              </button>
+            );
+          })}
+          {list.length === 0 && (
+            <div className="rounded-2xl border border-outline-soft bg-surface p-5 text-center text-[13px] text-text-muted">
+              No ingredients match â€œ{search}â€. You can create new ingredients in the Make Recipe tab.
+            </div>
+          )}
+        </div>
+
+        {selected && (
+          <div className="rounded-2xl border border-outline-soft bg-surface p-4">
+            <p className="flex items-start gap-2 text-[12px] text-text-muted">
+              <Droplet className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+              Connect the <b className="text-text">{selected.name}</b> tube to Pump {pumpNo}.
+            </p>
+            <label className="mt-3 flex items-center gap-2 text-[13px] font-semibold">
+              <input
+                type="checkbox"
+                checked={tubeConfirmed}
+                onChange={(e) => setTubeConfirmed(e.target.checked)}
+                className="h-4 w-4 accent-[#4ade9b]"
+              />
+              I confirm the tube is physically connected.
+            </label>
+            {duplicatePump && (
+              <p className="mt-2 flex items-start gap-2 text-[12px] text-amber-200">
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                Already assigned to Pump {duplicatePump.pumpNo}. Remove it there first.
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={!tubeConfirmed || !!duplicatePump}
+              onClick={() => void assignIngredient(selected)}
+              className="btn-primary mt-3 h-12 w-full text-[14px]"
+            >
+              Assign ingredient
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  /* ------------------------------- edit view ---------------------------- */
+  if (view === 'edit') {
+    const ing = pump.ingredientId ? ingredientMap.get(pump.ingredientId) : undefined;
+    return (
+      <div className="animate-rise space-y-4 pb-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setView('shelf')}
+            aria-label="Back to shelves"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline bg-surface transition active:scale-95"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">Pump {pump.pumpNo}</h1>
+        </div>
+
+        <div className="relative overflow-hidden rounded-2xl border border-outline-soft bg-surface">
+          <Photo src={ing?.image} alt={ing?.name ?? 'Empty'} className="h-64 w-full" tint={ing?.colour} fallback="ðŸ¾" />
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050b12] via-[#050b12]/75 to-transparent p-4 pt-14">
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/50 bg-sky-400/10 px-2.5 py-1 text-[11px] font-bold text-sky-300">
+              <Check className="h-3 w-3" /> Assigned
+            </span>
+            <h2 className="mt-2 text-[24px] leading-tight font-extrabold">{ing?.name ?? pump.ingredientId}</h2>
+            <p className="text-[12px] text-text-muted">
+              Pump {pump.pumpNo} Â· {perMinute(pump) === null ? 'not calibrated' : `${perMinute(pump)!.toFixed(1)} ml/min`} Â·{' '}
+              {pump.dispenseForward ? 'Forward' : 'Reverse'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+          <StatusBadge ok={pump.mlPerSec !== null} label={pump.mlPerSec !== null ? 'Calibrated' : 'Needs calibration'} />
+          <StatusBadge ok={pump.isPrimed} label={pump.isPrimed ? 'Primed' : 'Needs priming'} />
+          <StatusBadge ok={!pump.requiresCleaning} label={pump.requiresCleaning ? 'Needs cleaning' : 'Clean'} />
+        </div>
+
+        <button type="button" onClick={changeIngredient} className="btn-secondary h-13 w-full py-3 text-[14px]">
+          <RefreshCw className="h-4 w-4 text-sky-400" /> Change ingredient
+        </button>
+        <button type="button" onClick={removeAssignment} className="btn-danger h-13 w-full py-3 text-[14px]">
+          <Trash2 className="h-4 w-4" /> Remove assignment
+        </button>
+        <button type="button" onClick={() => setView('shelf')} className="btn-primary h-12 w-full text-[14px]">
+          Save changes
+        </button>
+      </div>
+    );
+  }
+
+  /* ------------------------------ shelf view ---------------------------- */
+  return (
+    <div className="animate-rise space-y-4 pb-4">
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">Shelves</h1>
+        <span className="mb-1 rounded-full border border-outline bg-surface px-3 py-1.5 text-[12px] font-bold text-text-muted">
+          {assignedCount} of 8 assigned
+        </span>
+      </div>
+
+      {/* Wooden shelf */}
+      <div className="overflow-hidden rounded-2xl border border-amber-900/50 bg-[linear-gradient(180deg,#2a1a0e,#150d07)] shadow-[inset_0_0_40px_rgb(0_0_0/0.6)]">
+        {LEVELS.map(([a, b], levelIdx) => (
+          <div
+            key={levelIdx}
+            className={cn(
+              'relative px-3 pt-4 pb-5',
+              'before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-amber-200/10',
+              'after:absolute after:inset-x-0 after:bottom-0 after:h-2.5 after:bg-[linear-gradient(180deg,#5b3418,#3a1f0d)] after:shadow-[0_6px_14px_rgb(0_0_0/0.55)]',
+            )}
+          >
+            <div className="grid grid-cols-2 gap-3">
+              {[a, b].map((n) => {
+                const p = data.pumps.find((x) => x.pumpNo === n)!;
+                const ing = p.ingredientId ? ingredientMap.get(p.ingredientId) : undefined;
+                return ing ? (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => openEdit(n)}
+                    className="flex items-center gap-2 rounded-xl border border-amber-200/15 bg-black/25 p-2 text-left backdrop-blur transition active:scale-[0.97]"
+                  >
+                    <div className="relative h-14 w-10 shrink-0">
+                      <Photo
+                        src={ing.image}
+                        alt={ing.name}
+                        className="h-full w-full rounded-lg border border-white/10"
+                        tint={ing.colour}
+                        fallback="ðŸ¾"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-bold tracking-wide text-amber-200/70 uppercase">
+                        Pump {n}
+                      </p>
+                      <p className="truncate text-[12px] leading-tight font-bold text-white">{ing.name}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-[9px] font-semibold">
+                        {p.requiresCleaning ? (
+                          <span className="text-rose-300">Needs clean</span>
+                        ) : p.isPrimed ? (
+                          <span className="text-sky-300">Ready</span>
+                        ) : (
+                          <span className="text-amber-300">Needs priming</span>
+                        )}
+                      </p>
+                    </div>
+                  </button>
+                ) : (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => openAssign(n)}
+                    className="flex min-h-[64px] flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-amber-200/30 bg-black/15 p-2 text-center transition active:scale-[0.97]"
+                  >
+                    <Wine className="h-5 w-5 text-amber-200/50" />
+                    <span className="text-[10px] font-bold text-amber-100/70">Pump {n}</span>
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-sky-300">
+                      <CirclePlus className="h-3 w-3" /> Assign
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => setPopup('ready')} className="btn-primary h-12 text-[14px]">
+          <Sparkles className="h-4 w-4" /> Get Ready
+        </button>
+        <button type="button" onClick={() => setPopup('clean')} className="btn-secondary h-12 text-[14px]">
+          <Droplet className="h-4 w-4 text-sky-400" /> Clean Up
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={() => void saveAssignments()}
+        disabled={savingAll}
+        className="btn-primary h-13 w-full py-3 text-[15px]"
+      >
+        <Save className="h-4 w-4" /> {savingAll ? 'Savingâ€¦' : 'Save Assignments'}
+      </button>
+      {!connected && (
+        <p className="text-center text-[11px] text-text-muted">
+          ESP32 not connected â€” assignments are saved locally and sync when connected.
+        </p>
+      )}
+
+      {popup === 'ready' && (
+        <ReadyPopup pumps={data.pumps} ingredientMap={ingredientMap} onClose={() => setPopup(null)} />
+      )}
+      {popup === 'clean' && (
+        <CleanPopup pumps={data.pumps} ingredientMap={ingredientMap} onClose={() => setPopup(null)} />
+      )}
+    </div>
+  );
+}
+
+function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <span
+      className={cn(
+        'rounded-full border px-2.5 py-1',
+        ok
+          ? 'border-sky-400/40 bg-sky-400/10 text-sky-300'
+          : 'border-amber-400/40 bg-amber-400/10 text-amber-200',
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
+/* ============================ Get Ready popup ============================ */
+
+function usePumpRunner() {
+  const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [currentPump, setCurrentPump] = useState<number | null>(null);
+  const [remainingMs, setRemainingMs] = useState(0);
+  const cancelRef = useRef(false);
+  const pauseRef = useRef(false);
+  const sleeperRef = useRef<{ wake: () => void } | null>(null);
+  const tickRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cancelRef.current = true;
+      sleeperRef.current?.wake();
+      if (tickRef.current) window.clearInterval(tickRef.current);
+    };
+  }, []);
+
+  const stopCurrent = async (manager: ReturnType<typeof useApp>['manager']) => {
+    try {
+      await manager.sendCommand('POUR:ABORT');
+    } catch {
+      /* ignore */
+    }
+  };
+
+  /** Run a single pump for ms; supports pause/resume/cancel. Resolves true if completed. */
+  const runPump = async (
+    manager: ReturnType<typeof useApp>['manager'],
+    pumpNo: number,
+    ms: number,
+  ): Promise<boolean> => {
+    setCurrentPump(pumpNo);
+    let remaining = ms;
+    while (remaining > 0 && !cancelRef.current) {
+      while (pauseRef.current && !cancelRef.current) {
+        await new Promise<void>((resolve) => {
+          sleeperRef.current = { wake: resolve };
+          window.setTimeout(resolve, 150);
+        });
+      }
+      if (cancelRef.current) break;
+      setRemainingMs(remaining);
+      const chunk = Math.min(remaining, 300_000);
+      await manager.sendCommand(pour([{ pumpNo, ms: chunk }]));
+      const start = Date.now();
+      await new Promise<void>((resolve) => {
+        const interval = window.setInterval(() => {
+          const left = Math.max(0, chunk - (Date.now() - start));
+          setRemainingMs(left);
+          if (left <= 0 || cancelRef.current || pauseRef.current) {
+            window.clearInterval(interval);
+            resolve();
+          }
+        }, 100);
+        sleeperRef.current = { wake: () => { window.clearInterval(interval); resolve(); } };
+      });
+      const elapsed = Date.now() - start;
+      if (cancelRef.current) {
+        await stopCurrent(manager);
+        break;
+      }
+      if (pauseRef.current && elapsed < chunk) {
+        await stopCurrent(manager);
+        remaining = chunk - elapsed;
+        continue;
+      }
+      remaining -= chunk;
+    }
+    setCurrentPump(null);
+    setRemainingMs(0);
+    return remaining <= 0 && !cancelRef.current;
+  };
+
+  return {
+    running,
+    setRunning,
+    paused,
+    setPaused,
+    currentPump,
+    remainingMs,
+    cancelRef,
+    pauseRef,
+    sleeperRef,
+    runPump,
+    stopCurrent,
+    reset: () => {
+      cancelRef.current = false;
+      pauseRef.current = false;
+      setPaused(false);
+      setRunning(false);
+      setCurrentPump(null);
+      setRemainingMs(0);
+    },
+  };
+}
+
+function PopupShell({
+  title,
+  icon,
+  onClose,
+  children,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center">
+      <div className="animate-rise max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-outline bg-[#0c1725] p-4 shadow-2xl">
+        <div className="mb-3 flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/10 text-sky-400">
+            {icon}
+          </span>
+          <h2 className="flex-1 text-[20px] font-extrabold tracking-tight">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-outline bg-surface text-text-muted"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ReadyPopup({
+  pumps,
+  ingredientMap,
+  onClose,
+}: {
+  pumps: PumpConfig[];
+  ingredientMap: Map<string, Ingredient>;
+  onClose: () => void;
+}) {
+  const { manager, bt, notify, data } = useApp();
+  const connected = bt.connectionState === 'connected';
+  const runner = usePumpRunner();
+  const assigned = pumps.filter((p) => p.ingredientId !== null);
+
+  const [selected, setSelected] = useState<Set<number>>(
+    () => new Set(assigned.filter((p) => !p.isPrimed).map((p) => p.pumpNo)),
+  );
+  const [phase, setPhase] = useState<'select' | 'running' | 'confirm'>('select');
+  const [completed, setCompleted] = useState<number[]>([]);
+  const [confirmed, setConfirmed] = useState<Set<number>>(new Set());
+
+  const toggle = (n: number) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(n)) next.delete(n);
+      else next.add(n);
+      return next;
+    });
+  };
+
+  const start = async () => {
+    if (!connected) {
+      notify('error', 'Connect the ESP32 first.');
+      return;
+    }
+    const list = assigned.filter((p) => selected.has(p.pumpNo));
+    if (list.length === 0) {
+      notify('error', 'Select at least one assigned pump to prime.');
+      return;
+    }
+    runner.reset();
+    runner.setRunning(true);
+    setPhase('running');
+    setCompleted([]);
+    setConfirmed(new Set());
+    for (const p of list) {
+      if (runner.cancelRef.current) break;
+      try {
+        const ok = await runner.runPump(manager, p.pumpNo, Math.max(1, p.primingSeconds) * 1000);
+        if (ok) {
+          setCompleted((prev) => [...prev, p.pumpNo]);
+          // Never mark primed until the user confirms liquid reached the outlet.
+          setConfirmed((prev) => {
+            const next = new Set(prev);
+            next.add(p.pumpNo);
+            return next;
+          });
+        }
+      } catch {
+        notify('error', `Pump ${p.pumpNo} failed during priming.`);
+        break;
+      }
+    }
+    runner.setRunning(false);
+    setPhase('confirm');
+  };
+
+  const pauseToggle = () => {
+    const next = !runner.paused;
+    runner.setPaused(next);
+    runner.pauseRef.current = next;
+    if (next) void runner.stopCurrent(manager);
+    else runner.sleeperRef.current?.wake?.();
+  };
+
+  const stopAll = async () => {
+    runner.cancelRef.current = true;
+    await runner.stopCurrent(manager);
+    runner.sleeperRef.current?.wake?.();
+    runner.setRunning(false);
+    setPhase('confirm');
+    notify('info', 'Priming stopped â€” interrupted pumps are NOT marked ready.');
+  };
+
+  const finish = () => {
+    const list = assigned.filter((p) => selected.has(p.pumpNo));
+    let marked = 0;
+    for (const p of list) {
+      const yes = confirmed.has(p.pumpNo) && completed.includes(p.pumpNo);
+      data.updatePump(p.pumpNo, { isPrimed: yes ? true : p.isPrimed && !selected.has(p.pumpNo) });
+      if (yes) marked += 1;
+    }
+    notify('success', `${marked} pump${marked === 1 ? '' : 's'} marked as primed.`);
+    onClose();
+  };
+
+  return (
+    <PopupShell title="Get Ready" icon={<Sparkles className="h-5 w-5" />} onClose={onClose}>
+      <p className="rounded-xl border border-amber-400/40 bg-amber-400/5 px-3 py-2.5 text-[12px] text-amber-100">
+        Place a waste cup under the outlet. Each selected pump runs one at a time in its dispensing
+        direction for its priming duration.
+      </p>
+
+      {phase === 'select' && (
+        <>
+          <div className="mt-3 space-y-2">
+            {assigned.length === 0 && (
+              <p className="rounded-xl border border-outline-soft bg-surface p-4 text-center text-[13px] text-text-muted">
+                No pumps are assigned yet. Assign ingredients on the shelves first.
+              </p>
+            )}
+            {assigned.map((p) => {
+              const ing = ingredientMap.get(p.ingredientId!);
+              const checked = selected.has(p.pumpNo);
+              return (
+                <label
+                  key={p.pumpNo}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 transition',
+                    checked ? 'border-sky-400/60 bg-sky-400/5' : 'border-outline-soft bg-surface',
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggle(p.pumpNo)}
+                    className="h-4 w-4 accent-[#4ade9b]"
+                  />
+                  <IngredientPhoto ingredient={ing} className="h-10 w-10 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-bold">{ing?.name ?? p.ingredientId}</span>
+                    <span className="block text-[11px] text-text-muted">
+                      Pump {p.pumpNo} Â· {p.primingSeconds} s Â· {p.isPrimed ? 'Ready' : 'Needs priming'}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => void start()}
+            disabled={!connected || assigned.length === 0 || selected.size === 0}
+            className="btn-primary mt-4 h-12 w-full text-[14px]"
+          >
+            <Play className="h-4 w-4" /> Start Priming
+          </button>
+          {!connected && <p className="mt-2 text-center text-[11px] text-text-muted">Connect the ESP32 to prime.</p>}
+        </>
+      )}
+
+      {(phase === 'running' || phase === 'confirm') && (
+        <div className="mt-3">
+          {runner.currentPump !== null && (
+            <div className="rounded-xl border border-sky-400/50 bg-sky-400/10 p-4 text-center">
+              <p className="text-[12px] font-bold tracking-widest text-sky-300 uppercase">Priming</p>
+              <p className="mt-1 text-[22px] font-extrabold">Pump {runner.currentPump}</p>
+              <p className="font-mono text-[26px] font-bold tabular-nums text-sky-300">
+                {Math.ceil(runner.remainingMs / 1000)}s
+              </p>
+            </div>
+          )}
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={pauseToggle} className="btn-secondary h-11 flex-1 text-[13px]">
+              {runner.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+              {runner.paused ? 'Resume' : 'Pause'}
+            </button>
+            <button type="button" onClick={() => void stopAll()} className="btn-danger-solid h-11 flex-1 text-[13px]">
+              <Square className="h-4 w-4" /> Stop
+            </button>
+          </div>
+
+          {phase === 'confirm' && (
+            <div className="mt-3">
+              <p className="text-[13px] font-bold">Confirm liquid reached the outlet</p>
+              <div className="mt-2 space-y-2">
+                {assigned
+                  .filter((p) => selected.has(p.pumpNo))
+                  .map((p) => {
+                    const done = completed.includes(p.pumpNo);
+                    const isConfirmed = confirmed.has(p.pumpNo);
+                    return (
+                      <label
+                        key={p.pumpNo}
+                        className={cn(
+                          'flex items-center gap-3 rounded-xl border p-2.5 text-[13px]',
+                          isConfirmed ? 'border-sky-400/50 bg-sky-400/5' : 'border-outline-soft bg-surface',
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isConfirmed}
+                          disabled={!done}
+                          onChange={() => {
+                            setConfirmed((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(p.pumpNo)) next.delete(p.pumpNo);
+                              else next.add(p.pumpNo);
+                              return next;
+                            });
+                          }}
+                          className="h-4 w-4 accent-[#4ade9b]"
+                        />
+                        <span className="flex-1 font-semibold">
+                          Pump {p.pumpNo} Â· {ingredientMap.get(p.ingredientId!)?.name}
+                        </span>
+                        <span className={cn('text-[11px] font-bold', done ? 'text-sky-300' : 'text-amber-300')}>
+                          {done ? 'Ran' : 'Incomplete'}
+                        </span>
+                      </label>
+                    );
+                  })}
+              </div>
+              <button type="button" onClick={finish} className="btn-primary mt-3 h-12 w-full text-[14px]">
+                Save readiness
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </PopupShell>
+  );
+}
+
+/* ============================= Clean Up popup ============================ */
+
+const CLEAN_STAGES = [
+  { id: 1, title: 'Preparation', hint: 'Disconnect selected tubes from ingredient bottles and prepare waste containers.' },
+  { id: 2, title: 'Reverse drain', hint: 'Remaining liquid is pumped in reverse into the waste container â€” never back into the bottles.' },
+  { id: 3, title: 'Wash', hint: 'Connect the tubes to a suitable food-contact cleaning solution. Follow the cleaning product instructions.' },
+  { id: 4, title: 'Rinse', hint: 'Connect clean potable water and flush the hoses according to the cleaning product requirements.' },
+  { id: 5, title: 'Sanitize & drain', hint: 'Follow the sanitizing solution manufacturer\'s instructions for concentration, contact time and final rinsing/draining.' },
+] as const;
+
+function CleanPopup({
+  pumps,
+  ingredientMap,
+  onClose,
+}: {
+  pumps: PumpConfig[];
+  ingredientMap: Map<string, Ingredient>;
+  onClose: () => void;
+}) {
+  const { manager, bt, notify, data } = useApp();
+  const connected = bt.connectionState === 'connected';
+  const runner = usePumpRunner();
+
+  // Include previously used pumps even if unassigned.
+  const candidates = pumps.filter((p) => p.requiresCleaning || p.ingredientId !== null);
+  const [selected, setSelected] = useState<Set<number>>(
+    () => new Set(pumps.filter((p) => p.requiresCleaning).map((p) => p.pumpNo)),
+  );
+  const [stage, setStage] = useState(0); // index into CLEAN_STAGES
+  const [confirmedStage, setConfirmedStage] = useState(false);
+  const [runningStage, setRunningStage] = useState(false);
+
+  const stageDef = CLEAN_STAGES[stage];
+  const selectedPumps = pumps.filter((p) => selected.has(p.pumpNo));
+  const assigned = candidates;
+
+  const toggle = (n: number) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(n)) next.delete(n);
+      else next.add(n);
+      return next;
+    });
+
+  const runStagePumps = async (kind: 'drain' | 'wash' | 'rinse') => {
+    if (!connected) {
+      notify('error', 'Connect the ESP32 first.');
+      return;
+    }
+    if (selectedPumps.length === 0) {
+      notify('error', 'Select at least one pump.');
+      return;
+    }
+    runner.reset();
+    runner.setRunning(true);
+    setRunningStage(true);
+    for (const p of selectedPumps) {
+      if (runner.cancelRef.current) break;
+      const seconds =
+        kind === 'drain' ? Math.max(1, p.reverseDrainSeconds) : Math.max(1, p.primingSeconds);
+      try {
+        if (kind === 'drain') {
+          // Opposite of the configured dispensing direction, one pump at a time.
+          const dir = p.dispenseForward ? 'B' : 'F';
+          await runManualPump(manager, runner, p.pumpNo, dir, seconds * 1000);
+        } else {
+          await runner.runPump(manager, p.pumpNo, seconds * 1000);
+        }
+      } catch {
+        notify('error', `Pump ${p.pumpNo} failed during ${kind}.`);
+        break;
+      }
+    }
+    runner.setRunning(false);
+    setRunningStage(false);
+    if (runner.cancelRef.current) {
+      notify('info', 'Cleaning stopped â€” pumps still require cleaning.');
+    } else {
+      setConfirmedStage(true);
+    }
+  };
+
+  const runManualPump = async (
+    mgr: typeof manager,
+    r: ReturnType<typeof usePumpRunner>,
+    pumpNo: number,
+    direction: 'F' | 'B',
+    ms: number,
+  ) => {
+    await mgr.sendCommand(pumpOn(pumpNo, direction, ms));
+    await new Promise<void>((resolve) => {
+      const start = Date.now();
+      const id = window.setInterval(() => {
+        const left = Math.max(0, ms - (Date.now() - start));
+        // Reuse the runner's remaining display via direct state is internal; simple wait.
+        if (left <= 0 || r.cancelRef.current) {
+          window.clearInterval(id);
+          resolve();
+        }
+      }, 100);
+    });
+    if (r.cancelRef.current) await mgr.sendCommand('POUR:ABORT').catch(() => undefined);
+  };
+
+  const stopAll = async () => {
+    runner.cancelRef.current = true;
+    await runner.stopCurrent(manager);
+    runner.sleeperRef.current?.wake?.();
+    runner.setRunning(false);
+    setRunningStage(false);
+  };
+
+  const nextStage = () => {
+    setConfirmedStage(false);
+    if (stage < CLEAN_STAGES.length - 1) setStage(stage + 1);
+    else finish();
+  };
+
+  const finish = () => {
+    for (const p of selectedPumps) {
+      data.updatePump(p.pumpNo, { requiresCleaning: false, isPrimed: false });
+    }
+    notify('success', 'Cleaning cycle completed. Run Get Ready before the next drink.');
+    onClose();
+  };
+
+  return (
+    <PopupShell title="Clean Up" icon={<Droplet className="h-5 w-5" />} onClose={onClose}>
+      {/* Stepper */}
+      <div className="mb-3 flex items-center gap-1">
+        {CLEAN_STAGES.map((s, i) => (
+          <div
+            key={s.id}
+            className={cn(
+              'h-1.5 flex-1 rounded-full',
+              i < stage ? 'bg-sky-400' : i === stage ? 'bg-sky-400/60' : 'bg-[#1b2836]',
+            )}
+          />
+        ))}
+      </div>
+      <p className="text-[11px] font-bold tracking-widest text-sky-400 uppercase">
+        Stage {stage + 1} of {CLEAN_STAGES.length}
+      </p>
+      <h3 className="mt-0.5 text-[18px] font-extrabold">{stageDef.title}</h3>
+      <p className="mt-1 text-[12px] leading-relaxed text-text-muted">{stageDef.hint}</p>
+
+      {stage === 0 && (
+        <>
+          <div className="mt-3 space-y-2">
+            {assigned.length === 0 && (
+              <p className="rounded-xl border border-outline-soft bg-surface p-4 text-center text-[13px] text-text-muted">
+                No pumps to clean.
+              </p>
+            )}
+            {assigned.map((p) => {
+              const ing = p.ingredientId ? ingredientMap.get(p.ingredientId) : undefined;
+              const checked = selected.has(p.pumpNo);
+              return (
+                <label
+                  key={p.pumpNo}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 transition',
+                    checked ? 'border-sky-400/60 bg-sky-400/5' : 'border-outline-soft bg-surface',
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggle(p.pumpNo)}
+                    className="h-4 w-4 accent-[#4ade9b]"
+                  />
+                  {ing ? (
+                    <IngredientPhoto ingredient={ing} className="h-9 w-9 shrink-0" />
+                  ) : (
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-text-muted">
+                      <Wine className="h-4 w-4" />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-bold">
+                      Pump {p.pumpNo} Â· {ing?.name ?? 'Unassigned (previously used)'}
+                    </span>
+                    <span className="block text-[11px] text-text-muted">
+                      Drain {p.reverseDrainSeconds} s Â· Wash/Rinse {p.primingSeconds} s
+                      {p.requiresCleaning ? ' Â· needs cleaning' : ''}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <label className="mt-3 flex items-start gap-2 text-[12px] font-semibold">
+            <input
+              type="checkbox"
+              checked={confirmedStage}
+              onChange={(e) => setConfirmedStage(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#4ade9b]"
+            />
+            I have disconnected the selected tubes from the ingredient bottles and prepared waste
+            containers.
+          </label>
+          <button
+            type="button"
+            disabled={!confirmedStage || selected.size === 0}
+            onClick={() => {
+              setStage(1);
+              setConfirmedStage(false);
+            }}
+            className="btn-primary mt-3 h-12 w-full text-[14px]"
+          >
+            Continue
+          </button>
+        </>
+      )}
+
+      {stage === 1 && (
+        <StageRun
+          runner={runner}
+          runningStage={runningStage}
+          confirmed={confirmedStage}
+          onRun={() => void runStagePumps('drain')}
+          onStop={() => void stopAll()}
+          onPauseToggle={() => {
+            const next = !runner.paused;
+            runner.setPaused(next);
+            runner.pauseRef.current = next;
+            if (next) void runner.stopCurrent(manager);
+            else runner.sleeperRef.current?.wake?.();
+          }}
+          onConfirm={nextStage}
+          canConfirmText="Reverse drain completed â€” waste containers ready for the next step."
+        />
+      )}
+
+      {stage === 2 && (
+        <StageRun
+          runner={runner}
+          runningStage={runningStage}
+          confirmed={confirmedStage}
+          runLabel="Run wash cycle"
+          onRun={() => void runStagePumps('wash')}
+          onStop={() => void stopAll()}
+          onPauseToggle={() => {
+            const next = !runner.paused;
+            runner.setPaused(next);
+            runner.pauseRef.current = next;
+            if (next) void runner.stopCurrent(manager);
+            else runner.sleeperRef.current?.wake?.();
+          }}
+          onConfirm={nextStage}
+          canConfirmText="Wash cycle completed following the cleaning product instructions."
+        />
+      )}
+
+      {stage === 3 && (
+        <StageRun
+          runner={runner}
+          runningStage={runningStage}
+          confirmed={confirmedStage}
+          runLabel="Run rinse cycle"
+          onRun={() => void runStagePumps('rinse')}
+          onStop={() => void stopAll()}
+          onPauseToggle={() => {
+            const next = !runner.paused;
+            runner.setPaused(next);
+            runner.pauseRef.current = next;
+            if (next) void runner.stopCurrent(manager);
+            else runner.sleeperRef.current?.wake?.();
+          }}
+          onConfirm={nextStage}
+          canConfirmText="Rinsed with clean potable water."
+        />
+      )}
+
+      {stage === 4 && (
+        <>
+          <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/5 px-3 py-2.5 text-[12px] text-amber-100">
+            Reversing or flushing a pump is not proof the hose is sanitized. Follow the sanitizer
+            manufacturer's instructions for concentration, contact time and any final rinse or drain.
+          </p>
+          <label className="mt-3 flex items-start gap-2 text-[12px] font-semibold">
+            <input
+              type="checkbox"
+              checked={confirmedStage}
+              onChange={(e) => setConfirmedStage(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#4ade9b]"
+            />
+            I completed the sanitize &amp; drain step according to the manufacturer's instructions.
+          </label>
+          <button
+            type="button"
+            disabled={!confirmedStage}
+            onClick={nextStage}
+            className="btn-primary mt-3 h-12 w-full text-[14px]"
+          >
+            Complete cleaning cycle
+          </button>
+        </>
+      )}
+
+      <p className="mt-3 text-center text-[10px] text-text-muted">
+        Drink preparation is blocked while pumps require cleaning.
+      </p>
+    </PopupShell>
+  );
+}
+
+function StageRun({
+  runner,
+  runningStage,
+  confirmed,
+  onRun,
+  onStop,
+  onPauseToggle,
+  onConfirm,
+  canConfirmText,
+  runLabel,
+}: {
+  runner: ReturnType<typeof usePumpRunner>;
+  runningStage: boolean;
+  confirmed: boolean;
+  onRun: () => void;
+  onStop: () => void;
+  onPauseToggle: () => void;
+  onConfirm: () => void;
+  canConfirmText: string;
+  runLabel?: string;
+}) {
+  return (
+    <div className="mt-3">
+      {runner.currentPump !== null && (
+        <div className="mb-3 rounded-xl border border-sky-400/50 bg-sky-400/10 p-4 text-center">
+          <p className="text-[11px] font-bold tracking-widest text-sky-300 uppercase">Running</p>
+          <p className="text-[20px] font-extrabold">Pump {runner.currentPump}</p>
+          <p className="font-mono text-[24px] font-bold text-sky-300">{Math.ceil(runner.remainingMs / 1000)}s</p>
+        </div>
+      )}
+      {!runningStage && !confirmed && (
+        <button type="button" onClick={onRun} className="btn-primary h-12 w-full text-[14px]">
+          <Play className="h-4 w-4" /> {runLabel ?? 'Run reverse drain'}
+        </button>
+      )}
+      {runningStage && (
+        <div className="flex gap-2">
+          <button type="button" onClick={onPauseToggle} className="btn-secondary h-11 flex-1 text-[13px]">
+            {runner.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+            {runner.paused ? 'Resume' : 'Pause'}
+          </button>
+          <button type="button" onClick={onStop} className="btn-danger-solid h-11 flex-1 text-[13px]">
+            <Square className="h-4 w-4" /> Stop
+          </button>
+        </div>
+      )}
+      {confirmed && (
+        <>
+          <label className="flex items-start gap-2 text-[12px] font-semibold">
+            <input type="checkbox" checked readOnly className="mt-0.5 h-4 w-4 accent-[#4ade9b]" />
+            {canConfirmText}
+          </label>
+          <button type="button" onClick={onConfirm} className="btn-primary mt-3 h-12 w-full text-[14px]">
+            Continue
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

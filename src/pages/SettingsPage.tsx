@@ -2,64 +2,69 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertOctagon,
   ArrowLeft,
-  ArrowLeftRight,
   Bluetooth,
+  BrainCircuit,
   Check,
   ChevronRight,
   Cpu,
+  Eye,
+  EyeOff,
   Gauge,
   ListChecks,
+  LogOut,
+  Pause,
   Play,
+  Plug,
+  RotateCw,
   Save,
   Square,
+  SunMoon,
   Timer,
+  Trash2,
   TriangleAlert,
+  UserRound,
   Wifi,
 } from 'lucide-react';
-import type { BluetoothManager, BluetoothState } from '../services/bluetooth/BluetoothManager';
+import { useApp, type SettingsView } from '../AppContext';
 import {
   abortPour,
   configurePump,
   pour,
   pumpOff,
-  pumpOn,
   setPumpDirection,
 } from '../services/bluetooth/BLECommands';
-import type { PumpConfig, PumpDirection } from '../types/pumps';
+import type { PumpConfig } from '../types/pumps';
 import { PUMP_COUNT, perMinute } from '../types/pumps';
+import type { AiProvider, AppearanceMode } from '../types/models';
+import { fetchModels, testAiConnection } from '../services/ai';
 import { Card } from '../components/Card';
 import { BluetoothCard } from '../components/BluetoothCard';
 import { cn } from '../utils/format';
 
-type Notify = (type: 'success' | 'error' | 'info', message: string) => void;
-
-export type SettingsView = 'home' | 'calibration' | 'direction' | 'sequence' | 'bluetooth';
-
 interface SettingsPageProps {
-  manager: BluetoothManager;
-  state: BluetoothState;
-  lastDevice: { id: string; name: string } | null;
-  notify: Notify;
-  pumps: PumpConfig[];
-  getPump: (pumpNo: number) => PumpConfig;
-  updatePump: (pumpNo: number, patch: Partial<Omit<PumpConfig, 'pumpNo'>>) => void;
   view: SettingsView;
   onViewChange: (view: SettingsView) => void;
+  onSignOut: () => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
+  lastDevice: { id: string; name: string } | null;
 }
 
 type ActiveRun =
   | { kind: 'calibration'; pumpNo: number; totalMs: number; endAt: number }
-  | { kind: 'direction'; pumpNo: number; totalMs: number; endAt: number; direction: PumpDirection }
-  | { kind: 'test'; pumpNo: number; totalMs: number; endAt: number };
+  | { kind: 'rotation'; pumpNo: number; totalMs: number; endAt: number; label: string }
+  | { kind: 'sequence'; pumpNo: number; totalMs: number; endAt: number };
 
 type TileStatus = 'idle' | 'waiting' | 'running' | 'done';
 
 const CALIBRATION_MS = 60_000;
-const TEST_MS = 5_000;
-const TEST_GAP_MS = 2_000;
-const DIRECTION_TEST_MS = 3_000;
-
+const ROTATION_TEST_MS = 3_000;
 const PUMP_NUMBERS = Array.from({ length: PUMP_COUNT }, (_, i) => i + 1);
+
+const AI_PROVIDERS: Array<{ id: AiProvider; label: string; models: string[] }> = [
+  { id: 'openai', label: 'OpenAI', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1'] },
+  { id: 'openrouter', label: 'OpenRouter', models: ['openai/gpt-4o-mini', 'anthropic/claude-3.5-sonnet', 'google/gemini-2.0-flash-001'] },
+  { id: 'custom', label: 'Custom (OpenAI-compatible)', models: [] },
+];
 
 function idleTiles(): TileStatus[] {
   return Array.from({ length: PUMP_COUNT }, () => 'idle');
@@ -152,12 +157,7 @@ function PumpChips({
             )}
           >
             <span>Pump {n}</span>
-            <span
-              className={cn(
-                'text-[10px] font-semibold',
-                active ? 'text-[#04241a]/75' : 'text-text-muted',
-              )}
-            >
+            <span className={cn('text-[10px] font-semibold', active ? 'text-[#04241a]/75' : 'text-text-muted')}>
               {cfg?.mlPerSec == null ? 'no data' : `${(cfg.mlPerSec * 60).toFixed(0)} ml/m`}
             </span>
           </button>
@@ -169,59 +169,66 @@ function PumpChips({
 
 /* --------------------------------- screen -------------------------------- */
 
-/** Stage 1 — Settings hub: calibration, direction, sequence testing, Bluetooth. */
-export function SettingsPage({
-  manager,
-  state,
-  lastDevice,
-  notify,
-  pumps,
-  getPump,
-  updatePump,
-  view,
-  onViewChange,
-}: SettingsPageProps) {
-  const connected = state.connectionState === 'connected';
+export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, lastDevice }: SettingsPageProps) {
+  const { data, manager, bt, notify, user } = useApp();
+  const connected = bt.connectionState === 'connected';
+  const pumps = data.pumps;
 
   const [selectedPump, setSelectedPump] = useState(1);
   const [measuredMl, setMeasuredMl] = useState('');
   const [pendingCalibration, setPendingCalibration] = useState<{ pumpNo: number; seconds: number } | null>(null);
   const [active, setActive] = useState<ActiveRun | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [testingAll, setTestingAll] = useState(false);
+
+  // sequence testing
+  const [sequenceSec, setSequenceSec] = useState(5);
   const [tiles, setTiles] = useState<TileStatus[]>(idleTiles);
+  const [seqRunning, setSeqRunning] = useState(false);
+  const [seqPaused, setSeqPaused] = useState(false);
+  const [seqRemainingMs, setSeqRemainingMs] = useState(0);
+  const [seqPump, setSeqPump] = useState<number | null>(null);
+  const seqCancelRef = useRef(false);
+  const seqPauseRef = useRef(false);
 
-  const cancelRef = useRef(false);
-  const sleeperRef = useRef<{ wake: () => void } | null>(null);
+  // AI form
+  const ai = data.preferences.ai;
+  const [aiProvider, setAiProvider] = useState<AiProvider>(ai.provider);
+  const [aiModel, setAiModel] = useState(ai.model);
+  const [aiKey, setAiKey] = useState(ai.apiKey);
+  const [aiBaseUrl, setAiBaseUrl] = useState(ai.baseUrl);
+  const [aiSuggest, setAiSuggest] = useState(ai.suggestDrinks);
+  const [aiCreate, setAiCreate] = useState(ai.createRecipes);
+  const [showKey, setShowKey] = useState(false);
+  const [aiTesting, setAiTesting] = useState(false);
+  const [aiModels, setAiModels] = useState<string[]>([]);
+
   const connectedRef = useRef(false);
+  const wasBusyRef = useRef(false);
 
-  /* ------------------------------ clock ------------------------------ */
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(id);
   }, []);
 
   const remainingMs = active ? Math.max(0, active.endAt - now) : 0;
+  const busy = !!active || seqRunning;
+  const activeRotationLabel = active && active.kind === 'rotation' ? active.label : null;
+
+  useEffect(() => {
+    wasBusyRef.current = busy;
+  }, [busy]);
 
   /* ---------------------- auto-finish timed runs --------------------- */
-  const finishActive = () => {
+  useEffect(() => {
+    if (!active || now < active.endAt) return;
     const run = active;
     setActive(null);
-    if (!run) return;
     if (run.kind === 'calibration') {
       setPendingCalibration({ pumpNo: run.pumpNo, seconds: Math.round(run.totalMs / 1000) });
       notify('info', `Pump ${run.pumpNo} finished — enter the ml you collected.`);
-    } else if (run.kind === 'direction') {
-      void manager.sendCommand(pumpOff(run.pumpNo)).catch(() => undefined);
-      notify('info', `Direction test finished on pump ${run.pumpNo}.`);
-    } else if (run.kind === 'test' && !testingAll) {
-      setTiles((prev) => prev.map((s, i) => (i === run.pumpNo - 1 ? 'done' : s)));
+    } else if (run.kind === 'rotation') {
+      notify('info', `${run.label} finished on pump ${run.pumpNo}.`);
     }
-  };
-
-  useEffect(() => {
-    if (!active || now < active.endAt) return;
-    finishActive();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, active]);
 
@@ -230,11 +237,10 @@ export function SettingsPage({
     const wasConnected = connectedRef.current;
     connectedRef.current = connected;
     if (wasConnected && !connected) {
-      cancelRef.current = true;
-      sleeperRef.current?.wake();
-      sleeperRef.current = null;
+      seqCancelRef.current = true;
       setActive(null);
-      setTestingAll(false);
+      setSeqRunning(false);
+      setSeqPaused(false);
       setTiles(idleTiles());
       notify('error', 'Connection lost — the ESP32 stopped all pumps.');
     }
@@ -242,21 +248,41 @@ export function SettingsPage({
   }, [connected]);
 
   /* --------- push saved config to the board on every connect -------- */
+  const pumpsRef = useRef(pumps);
+  pumpsRef.current = pumps;
   useEffect(() => {
     if (!connected) return;
     const sync = async () => {
       try {
-        for (const pump of pumps) {
+        for (const pump of pumpsRef.current) {
           if (pump.mlPerSec !== null) {
-            await manager.sendCommand(
-              configurePump(pump.pumpNo, `PUMP${pump.pumpNo}`, pump.mlPerSec),
-            );
+            await manager.sendCommand(configurePump(pump.pumpNo, `PUMP${pump.pumpNo}`, pump.mlPerSec));
           }
-          await manager.sendCommand(
-            setPumpDirection(pump.pumpNo, pump.dispenseForward ? 'F' : 'B'),
-          );
+          await manager.sendCommand(setPumpDirection(pump.pumpNo, pump.dispenseForward ? 'F' : 'B'));
         }
-        notify('info', 'Saved pump configuration restored on the ESP32.');
+        notify('info', 'Saved pump calibration restored on the ESP32.');
+        // Explicit reconciliation: show what the machine reports, never overwrite silently.
+        const status = await manager.readStatus();
+        if (status) {
+          const dirMatch = status.match(/\|DIR:([^|]+)/);
+          if (dirMatch) {
+            const deviceDirs = new Map<number, boolean>();
+            for (const part of dirMatch[1].split(',')) {
+              const [n, d] = part.split(':');
+              if (n && d) deviceDirs.set(Number(n), d === 'F');
+            }
+            const mismatch = pumpsRef.current.filter((p) => {
+              const dev = deviceDirs.get(p.pumpNo);
+              return dev !== undefined && dev !== p.dispenseForward;
+            });
+            if (mismatch.length > 0) {
+              notify('info', `Device direction differs for pump ${mismatch.map((p) => p.pumpNo).join(', ')} — re-saved from this device.`);
+              for (const p of mismatch) {
+                await manager.sendCommand(setPumpDirection(p.pumpNo, p.dispenseForward ? 'F' : 'B'));
+              }
+            }
+          }
+        }
       } catch {
         notify('error', 'Could not restore the pump configuration on the ESP32.');
       }
@@ -266,8 +292,6 @@ export function SettingsPage({
   }, [connected]);
 
   /* --------------------------- helpers ------------------------------ */
-  const busy = !!active || testingAll;
-
   const guard = (): boolean => {
     if (!connected) {
       notify('error', 'Connect to the ESP32 first.');
@@ -280,16 +304,23 @@ export function SettingsPage({
     return true;
   };
 
-  const sleep = (ms: number) =>
-    new Promise<void>((resolve) => {
-      const timer = window.setTimeout(resolve, ms);
-      sleeperRef.current = {
-        wake: () => {
-          window.clearTimeout(timer);
-          resolve();
-        },
-      };
-    });
+  const stopEverything = async (message = 'Emergency stop — all pumps halted.') => {
+    seqCancelRef.current = true;
+    setActive(null);
+    setSeqRunning(false);
+    setSeqPaused(false);
+    setTiles(idleTiles());
+    if (!connected) {
+      notify('error', 'Not connected — switch off the 12 V supply if a pump is running.');
+      return;
+    }
+    try {
+      await manager.sendCommand(abortPour());
+      notify('info', message);
+    } catch {
+      notify('error', 'Emergency stop could not be sent — switch off the 12 V supply.');
+    }
+  };
 
   /* ------------------------- calibration ---------------------------- */
   const startCalibration = async () => {
@@ -299,16 +330,34 @@ export function SettingsPage({
       await manager.sendCommand(pour([{ pumpNo, ms: CALIBRATION_MS }]));
       setPendingCalibration(null);
       setMeasuredMl('');
-      setActive({
-        kind: 'calibration',
-        pumpNo,
-        totalMs: CALIBRATION_MS,
-        endAt: Date.now() + CALIBRATION_MS,
-      });
+      setActive({ kind: 'calibration', pumpNo, totalMs: CALIBRATION_MS, endAt: Date.now() + CALIBRATION_MS });
       notify('info', `Pump ${pumpNo} running for 60 s — collect the liquid in a measuring cup.`);
     } catch {
       notify('error', 'Could not start the calibration run.');
     }
+  };
+
+  const runRotation = async (label: string, ms: number) => {
+    if (!guard()) return;
+    const pumpNo = selectedPump;
+    try {
+      await manager.sendCommand(pour([{ pumpNo, ms }]));
+      setActive({ kind: 'rotation', pumpNo, totalMs: ms, endAt: Date.now() + ms, label });
+      notify('info', `Pump ${pumpNo}: ${label} for ${Math.round(ms / 1000)} s (${pumps.find((p) => p.pumpNo === pumpNo)?.dispenseForward ? 'Forward' : 'Reverse'}).`);
+    } catch {
+      notify('error', 'Could not start the pump test.');
+    }
+  };
+
+  const stopActive = async () => {
+    if (!connected) return;
+    try {
+      await manager.sendCommand(abortPour());
+      if (active?.kind === 'rotation') await manager.sendCommand(pumpOff(active.pumpNo));
+    } catch {
+      /* ignore */
+    }
+    setActive(null);
   };
 
   const saveCalibration = async () => {
@@ -326,235 +375,295 @@ export function SettingsPage({
       return;
     }
     const mlPerSec = Math.min(100, Math.max(0.1, Math.round((ml / pendingCalibration.seconds) * 1000) / 1000));
-    updatePump(pendingCalibration.pumpNo, {
-      mlPerSec,
-      calibratedAt: new Date().toISOString(),
-    });
+    data.updatePump(pendingCalibration.pumpNo, { mlPerSec, calibratedAt: new Date().toISOString() });
     setPendingCalibration(null);
     setMeasuredMl('');
     try {
       if (connected) {
-        await manager.sendCommand(
-          configurePump(pendingCalibration.pumpNo, `PUMP${pendingCalibration.pumpNo}`, mlPerSec),
-        );
+        await manager.sendCommand(configurePump(pendingCalibration.pumpNo, `PUMP${pendingCalibration.pumpNo}`, mlPerSec));
       }
-      notify(
-        'success',
-        `Pump ${pendingCalibration.pumpNo}: ${mlPerSec.toFixed(2)} ml/s · ${(mlPerSec * 60).toFixed(1)} ml/min saved.`,
-      );
+      notify('success', `Pump ${pendingCalibration.pumpNo}: ${(mlPerSec * 60).toFixed(1)} ml/min saved (app + ESP32 flash + cloud).`);
     } catch {
       notify('error', 'Saved locally, but the ESP32 rejected the flow rate.');
     }
   };
 
-  /* --------------------------- direction ---------------------------- */
-  const startDirectionTest = async (direction: PumpDirection) => {
-    if (!guard()) return;
-    const pumpNo = selectedPump;
-    try {
-      await manager.sendCommand(pumpOn(pumpNo, direction, DIRECTION_TEST_MS));
-      setActive({
-        kind: 'direction',
-        pumpNo,
-        totalMs: DIRECTION_TEST_MS,
-        endAt: Date.now() + DIRECTION_TEST_MS,
-        direction,
-      });
-      notify('info', `Pump ${pumpNo} running ${direction === 'F' ? 'forward' : 'reverse'} for 3 s.`);
-    } catch {
-      notify('error', 'Could not start the direction test.');
-    }
-  };
-
-  const configureDirection = async (direction: PumpDirection) => {
-    const forward = direction === 'F';
-    updatePump(selectedPump, { dispenseForward: forward });
+  const configureDirection = async (forward: boolean) => {
+    const p = pumps.find((x) => x.pumpNo === selectedPump)!;
+    data.updatePump(selectedPump, { dispenseForward: forward, isPrimed: false });
     try {
       if (connected) {
-        await manager.sendCommand(setPumpDirection(selectedPump, direction));
-        notify('success', `Pump ${selectedPump} will dispense ${forward ? 'forward' : 'reverse'}.`);
+        await manager.sendCommand(setPumpDirection(selectedPump, forward ? 'F' : 'B'));
+        notify('success', `Pump ${selectedPump} will dispense ${forward ? 'forward' : 'reverse'}. Priming reset.`);
       } else {
         notify('info', `Pump ${selectedPump} direction saved locally — it will sync on connect.`);
       }
+      void p;
     } catch {
       notify('error', 'The ESP32 rejected the direction change.');
     }
   };
 
-  /* ----------------------------- testing ---------------------------- */
-  const startSingleTest = async (pumpNo: number) => {
-    if (!guard()) return;
-    try {
-      await manager.sendCommand(pour([{ pumpNo, ms: TEST_MS }]));
-      setTiles(idleTiles().map((_, i) => (i === pumpNo - 1 ? 'running' : 'idle')));
-      setActive({ kind: 'test', pumpNo, totalMs: TEST_MS, endAt: Date.now() + TEST_MS });
-    } catch {
-      notify('error', 'Could not start the pump test.');
-    }
+  const setPumpTiming = (key: 'primingSeconds' | 'reverseDrainSeconds', raw: string) => {
+    const v = Math.max(1, Math.min(120, Math.round(Number(raw) || 0)));
+    data.updatePump(selectedPump, { [key]: v });
   };
 
-  const testAll = async () => {
+  /* ------------------------- sequence runner ------------------------ */
+  const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+  const runSequence = async (pumpList: number[], durationMs: number) => {
     if (!guard()) return;
-    setTestingAll(true);
-    setTiles(Array.from({ length: PUMP_COUNT }, () => 'waiting'));
-    cancelRef.current = false;
+    seqCancelRef.current = false;
+    seqPauseRef.current = false;
+    setSeqPaused(false);
+    setSeqRunning(true);
+    const init = idleTiles();
+    for (const n of pumpList) init[n - 1] = 'waiting';
+    setTiles(init);
+    const totalStart = durationMs;
     try {
-      for (const pumpNo of PUMP_NUMBERS) {
-        if (cancelRef.current) break;
-        await manager.sendCommand(pour([{ pumpNo, ms: TEST_MS }]));
-        setTiles((prev) => prev.map((s, i) => (i === pumpNo - 1 ? 'running' : s)));
-        setActive({ kind: 'test', pumpNo, totalMs: TEST_MS, endAt: Date.now() + TEST_MS });
-        await sleep(TEST_MS + 300);
+      for (const pumpNo of pumpList) {
+        if (seqCancelRef.current) break;
+        let remaining = durationMs;
+        let started = false;
+        while (remaining > 0 && !seqCancelRef.current) {
+          // wait while paused before starting a chunk
+          while (seqPauseRef.current && !seqCancelRef.current) {
+            await sleep(100);
+          }
+          const chunk = Math.min(remaining, 300_000);
+          try {
+            await manager.sendCommand(pour([{ pumpNo, ms: chunk }]));
+          } catch {
+            break;
+          }
+          if (!started) {
+            setTiles((prev) => prev.map((s, i) => (i === pumpNo - 1 ? 'running' : s)));
+            setSeqPump(pumpNo);
+            started = true;
+          }
+          const start = Date.now();
+          let pausedHere = false;
+          while (!seqCancelRef.current) {
+            const elapsed = Date.now() - start;
+            const left = Math.max(0, chunk - elapsed);
+            setSeqRemainingMs(left);
+            if (left <= 0) break;
+            if (seqPauseRef.current) {
+              pausedHere = true;
+              break;
+            }
+            await sleep(100);
+          }
+          if (seqCancelRef.current) {
+            await manager.sendCommand(abortPour()).catch(() => undefined);
+            break;
+          }
+          if (pausedHere) {
+            const elapsed = Date.now() - start;
+            await manager.sendCommand(abortPour()).catch(() => undefined);
+            remaining = Math.max(0, chunk - elapsed);
+            setSeqPauseRefFalseAfterStop();
+            // wait here while paused
+            while (seqPauseRef.current && !seqCancelRef.current) await sleep(100);
+            continue;
+          }
+          remaining -= chunk;
+        }
+        if (seqCancelRef.current) break;
         setTiles((prev) => prev.map((s, i) => (i === pumpNo - 1 ? 'done' : s)));
-        setActive(null);
-        if (cancelRef.current) break;
-        await sleep(TEST_GAP_MS);
+        setSeqPump(null);
+        // 2-second transition gap (skippable on cancel)
+        const gapStart = Date.now();
+        while (Date.now() - gapStart < 2000 && !seqCancelRef.current) {
+          await sleep(100);
+          if (seqPauseRef.current) {
+            while (seqPauseRef.current && !seqCancelRef.current) await sleep(100);
+          }
+        }
       }
-      if (!cancelRef.current) notify('success', 'Sequence complete — all 8 pumps checked.');
-    } catch {
-      notify('error', 'Sequence stopped: a command failed.');
+      if (!seqCancelRef.current) notify('success', 'Sequence complete.');
     } finally {
-      setTestingAll(false);
-      setActive(null);
+      setSeqRunning(false);
+      setSeqPaused(false);
+      setSeqPump(null);
+      setSeqRemainingMs(0);
+      void totalStart;
     }
   };
 
-  const stopEverything = async (message = 'Emergency stop — all pumps halted.') => {
-    cancelRef.current = true;
-    sleeperRef.current?.wake();
-    sleeperRef.current = null;
-    setActive(null);
-    setTestingAll(false);
-    setTiles(idleTiles());
-    if (!connected) {
-      notify('error', 'Not connected — switch off the 12 V supply if a pump is running.');
-      return;
-    }
+  const setSeqPauseRefFalseAfterStop = () => {
+    /* pause flag intentionally stays true until the user resumes */
+  };
+
+  const toggleSeqPause = () => {
+    const next = !seqPauseRef.current;
+    seqPauseRef.current = next;
+    setSeqPaused(next);
+    if (next) void manager.sendCommand(abortPour()).catch(() => undefined);
+  };
+
+  const stopSequence = async () => {
+    seqCancelRef.current = true;
+    seqPauseRef.current = false;
+    setSeqPaused(false);
     try {
-      await manager.sendCommand(abortPour());
-      notify('info', message);
+      if (connected) await manager.sendCommand(abortPour());
     } catch {
-      notify('error', 'Emergency stop could not be sent — switch off the 12 V supply.');
+      /* ignore */
+    }
+    setSeqPump(null);
+    setSeqRemainingMs(0);
+  };
+
+  /* --------------------------- AI handlers --------------------------- */
+  const saveAi = () => {
+    data.updatePreferences({
+      ai: {
+        provider: aiProvider,
+        model: aiModel.trim(),
+        apiKey: aiKey.trim(),
+        baseUrl: aiBaseUrl.trim(),
+        suggestDrinks: aiSuggest,
+        createRecipes: aiCreate,
+      },
+    });
+    notify('success', 'AI settings saved on this device (API key never synced to Firestore).');
+  };
+
+  const runAiTest = async () => {
+    setAiTesting(true);
+    const res = await testAiConnection({
+      provider: aiProvider,
+      model: aiModel,
+      apiKey: aiKey,
+      baseUrl: aiBaseUrl,
+      suggestDrinks: aiSuggest,
+      createRecipes: aiCreate,
+    });
+    setAiTesting(false);
+    notify(res.ok ? 'success' : 'error', res.message);
+  };
+
+  const loadModels = async () => {
+    try {
+      const models = await fetchModels({
+        provider: aiProvider,
+        model: aiModel,
+        apiKey: aiKey,
+        baseUrl: aiBaseUrl,
+        suggestDrinks: aiSuggest,
+        createRecipes: aiCreate,
+      });
+      setAiModels(models);
+      notify(models.length > 0 ? 'info' : 'error', models.length > 0 ? `${models.length} models loaded.` : 'No models returned.');
+    } catch {
+      notify('error', 'Could not load models — keep the model name as text.');
     }
   };
 
-  /* --------------------------- derived ------------------------------ */
-  const calibratedCount = useMemo(
-    () => pumps.filter((p) => p.mlPerSec !== null).length,
-    [pumps],
-  );
-  const selectedConfig = getPump(selectedPump);
+  const calibratedCount = useMemo(() => pumps.filter((p) => p.mlPerSec !== null).length, [pumps]);
+  const selectedConfig = pumps.find((p) => p.pumpNo === selectedPump) ?? pumps[0];
   const calPendingForSelected = pendingCalibration?.pumpNo === selectedPump;
-  const liveRun = active;
+  const providerModels = aiModels.length > 0 ? aiModels : AI_PROVIDERS.find((p) => p.id === aiProvider)?.models ?? [];
 
   /* ================================ HOME ============================== */
   if (view === 'home') {
     return (
-      <div className="animate-rise space-y-4">
+      <div className="animate-rise space-y-4 pb-2">
         <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">Settings</h1>
 
-        {/* Connection status */}
         <button
           type="button"
           onClick={() => onViewChange('bluetooth')}
           className="flex w-full items-center gap-3 rounded-2xl border border-outline-soft bg-surface p-4 text-left transition active:scale-[0.99]"
         >
-          <span
-            className={cn(
-              'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-              connected ? 'bg-sky-400/15 text-sky-400' : 'bg-surface-2 text-text-muted',
-            )}
-          >
+          <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', connected ? 'bg-sky-400/15 text-sky-400' : 'bg-surface-2 text-text-muted')}>
             <Cpu className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-bold">
-              {connected ? 'ESP32 Connected' : 'ESP32 Disconnected'}
-            </span>
+            <span className="block text-[16px] font-bold">{connected ? 'ESP32 Connected' : 'ESP32 Disconnected'}</span>
             <span className="block truncate text-[12px] text-text-muted">
-              {connected
-                ? `${state.connectedDevice?.name ?? 'Asif_ESP32_RGB'} · ${calibratedCount} of 8 pumps calibrated`
-                : 'Tap to scan and connect to Asif_ESP32_RGB'}
+              {connected ? `${bt.connectedDevice?.name ?? 'Asif_ESP32_RGB'} · ${calibratedCount} of 8 pumps calibrated` : 'Tap to scan and connect to Asif_ESP32_RGB'}
             </span>
           </span>
           {connected ? (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-400 text-[#04241a]">
-              <Check className="h-4 w-4" strokeWidth={3} />
-            </span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-400 text-[#04241a]"><Check className="h-4 w-4" strokeWidth={3} /></span>
           ) : (
             <ChevronRight className="h-5 w-5 shrink-0 text-text-muted" />
           )}
         </button>
 
-        {/* Emergency stop — always available */}
-        <button
-          type="button"
-          onClick={() => void stopEverything()}
-          className="btn-danger h-12 w-full text-[14px]"
-        >
-          <AlertOctagon className="h-5 w-5" />
-          EMERGENCY STOP
-        </button>
-
-        {/* Hub tiles */}
-        <div className="grid grid-cols-2 gap-3">
-          <HubTile
-            icon={<Gauge className="h-7 w-7 text-sky-400" />}
-            title="Calibration"
-            subtitle={`${calibratedCount} of 8 saved`}
-            onClick={() => onViewChange('calibration')}
-          />
-          <HubTile
-            icon={<ArrowLeftRight className="h-7 w-7 text-sky-400" />}
-            title="Pump Direction"
-            subtitle="Set forward / reverse"
-            onClick={() => onViewChange('direction')}
-          />
-          <HubTile
-            icon={<ListChecks className="h-7 w-7 text-sky-400" />}
-            title="Test Pumps"
-            subtitle={busy && liveRun ? `Pump ${liveRun.pumpNo} running…` : '5 s each, in sequence'}
-            onClick={() => onViewChange('sequence')}
-            highlight={!!liveRun || testingAll}
-          />
-          <HubTile
-            icon={<Bluetooth className="h-7 w-7 text-sky-400" />}
-            title="Bluetooth Scan"
-            subtitle={connected ? 'Connected' : 'Scan & connect'}
-            onClick={() => onViewChange('bluetooth')}
-          />
-        </div>
-
-        {/* Saved configuration */}
+        {/* Appearance */}
         <Card>
           <p className="mb-2 flex items-center gap-2 text-[12px] font-bold tracking-[0.12em] text-text-muted uppercase">
-            <Save className="h-4 w-4 text-sky-400" />
-            Saved configuration
+            <SunMoon className="h-4 w-4 text-sky-400" /> Appearance
+          </p>
+          <div className="flex gap-1 rounded-2xl border border-outline bg-surface-2 p-1">
+            {(['light', 'dark', 'auto'] as AppearanceMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => data.updatePreferences({ appearance: mode })}
+                className={cn(
+                  'segment capitalize',
+                  data.preferences.appearance === mode ? 'bg-sky-400 text-[#04241a] shadow' : 'text-text-muted hover:text-text',
+                )}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+        </Card>
+
+        <button type="button" onClick={() => void stopEverything()} className="btn-danger h-12 w-full text-[14px]">
+          <AlertOctagon className="h-5 w-5" /> EMERGENCY STOP
+        </button>
+
+        <div className="grid grid-cols-2 gap-3">
+          <HubTile icon={<Gauge className="h-7 w-7 text-sky-400" />} title="Calibration" subtitle={`${calibratedCount} of 8 saved`} onClick={() => onViewChange('calibration')} />
+          <HubTile icon={<BrainCircuit className="h-7 w-7 text-sky-400" />} title="AI API" subtitle={ai.apiKey ? `${ai.provider} · ${ai.model || 'model'}` : 'Optional — not configured'} onClick={() => onViewChange('ai')} />
+          <HubTile icon={<Bluetooth className="h-7 w-7 text-sky-400" />} title="Bluetooth Scan" subtitle={connected ? 'Connected' : 'Scan & connect'} onClick={() => onViewChange('bluetooth')} />
+          <HubTile icon={<ListChecks className="h-7 w-7 text-sky-400" />} title="Test Pumps" subtitle={seqRunning ? 'Sequence running…' : '5 s each, in sequence'} onClick={() => onViewChange('sequence')} highlight={seqRunning} />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onViewChange('account')}
+          className="flex w-full items-center gap-3 rounded-2xl border border-outline-soft bg-surface p-4 text-left transition active:scale-[0.99]"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-sky-400">
+            <UserRound className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-bold">Account</span>
+            <span className="block truncate text-[12px] text-text-muted">
+              {user?.isLocal ? 'Local mode (Firebase not configured)' : user?.email ?? 'Signed in'}
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-text-muted" />
+        </button>
+
+        <Card>
+          <p className="mb-2 flex items-center gap-2 text-[12px] font-bold tracking-[0.12em] text-text-muted uppercase">
+            <Save className="h-4 w-4 text-sky-400" /> Saved pump configuration
           </p>
           <div className="divide-y divide-outline-soft">
             {pumps.map((pump) => (
-              <div key={pump.pumpNo} className="flex items-center justify-between py-2 text-[13px]">
+              <div key={pump.pumpNo} className="flex items-center justify-between py-2 text-[12px]">
                 <span className="flex items-center gap-2 font-semibold">
-                  <span
-                    className={cn(
-                      'h-2 w-2 rounded-full',
-                      pump.mlPerSec === null ? 'bg-amber-400' : 'bg-sky-400',
-                    )}
-                  />
+                  <span className={cn('h-2 w-2 rounded-full', pump.mlPerSec === null ? 'bg-amber-400' : 'bg-sky-400')} />
                   Pump {pump.pumpNo}
                 </span>
                 <span className="text-text-muted">
-                  {pump.mlPerSec === null
-                    ? 'not calibrated'
-                    : `${(pump.mlPerSec * 60).toFixed(1)} ml/min`}{' '}
-                  · {pump.dispenseForward ? 'Forward' : 'Reverse'}
+                  {perMinute(pump) === null ? 'not calibrated' : `${perMinute(pump)!.toFixed(1)} ml/min`} · {pump.dispenseForward ? 'Forward' : 'Reverse'}
                 </span>
               </div>
             ))}
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-text-muted">
-            Stored on this device and in the ESP32's flash (NVS). Settings survive app restarts and
-            power cycles and re-sync automatically on every connection.
+            Stored on this device, in the ESP32 flash (NVS) and — when signed in with Firebase — in your private device profile.
           </p>
         </Card>
       </div>
@@ -564,12 +673,160 @@ export function SettingsPage({
   /* ============================= BLUETOOTH ============================ */
   if (view === 'bluetooth') {
     return (
-      <div className="animate-rise space-y-4">
+      <div className="animate-rise space-y-4 pb-4">
         <ScreenHeader title="Bluetooth Scan" onBack={() => onViewChange('home')} />
+        <p className="-mt-1 px-1 text-[13px] text-text-muted">Find and connect to your Bartendo device (ESP32).</p>
+        <BluetoothCard manager={manager} state={bt} lastDevice={lastDevice} notify={notify} />
+      </div>
+    );
+  }
+
+  /* ============================== ACCOUNT ============================= */
+  if (view === 'account') {
+    return (
+      <div className="animate-rise space-y-4 pb-4">
+        <ScreenHeader title="Account" onBack={() => onViewChange('home')} />
+        <Card>
+          <p className="text-[15px] font-bold">{user?.displayName ?? (user?.isLocal ? 'Local mode' : 'Your account')}</p>
+          <p className="mt-0.5 text-[13px] text-text-muted">
+            {user?.isLocal ? 'Firebase is not configured. All data is stored locally on this device.' : user?.email ?? '—'}
+          </p>
+          {user && !user.isLocal && (
+            <p className="mt-2 text-[11px] text-text-muted">UID: <span className="font-mono">{user.uid}</span></p>
+          )}
+        </Card>
+        {user && !user.isLocal && (
+          <>
+            <button
+              type="button"
+              onClick={() => void onSignOut()}
+              className="btn-secondary h-12 w-full text-[14px]"
+            >
+              <LogOut className="h-4 w-4" /> Sign out
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Delete your account and all private cloud data (recipes, ingredients, photos, device profiles)? This cannot be undone.')) {
+                  void onDeleteAccount();
+                }
+              }}
+              className="btn-danger h-12 w-full text-[14px]"
+            >
+              <Trash2 className="h-4 w-4" /> Delete account & private data
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  /* =============================== AI API ============================= */
+  if (view === 'ai') {
+    return (
+      <div className="animate-rise space-y-4 pb-4">
+        <ScreenHeader title="AI API" onBack={() => onViewChange('home')} />
         <p className="-mt-1 px-1 text-[13px] text-text-muted">
-          Find and connect to your Bartendo device (ESP32).
+          Configure the optional AI provider for recipe drafts. AI never activates pumps and never
+          saves recipes without your review.
         </p>
-        <BluetoothCard manager={manager} state={state} lastDevice={lastDevice} notify={notify} />
+
+        <Card>
+          <p className="mb-1.5 text-[13px] font-semibold">Provider</p>
+          <select
+            value={aiProvider}
+            onChange={(e) => {
+              const next = e.target.value as AiProvider;
+              setAiProvider(next);
+              setAiModels([]);
+              const def = AI_PROVIDERS.find((p) => p.id === next);
+              if (def && def.models.length > 0 && !def.models.includes(aiModel)) setAiModel(def.models[0]);
+            }}
+            className="h-12 w-full rounded-xl border border-outline bg-surface-2 px-3 text-[14px] font-semibold outline-none focus:border-sky-400/60"
+          >
+            {AI_PROVIDERS.map((p) => (
+              <option key={p.id} value={p.id}>{p.label}</option>
+            ))}
+          </select>
+
+          {aiProvider === 'custom' && (
+            <>
+              <p className="mt-3 mb-1.5 text-[13px] font-semibold">Base URL</p>
+              <input
+                value={aiBaseUrl}
+                onChange={(e) => setAiBaseUrl(e.target.value)}
+                placeholder="https://api.example.com/v1"
+                className="h-12 w-full rounded-xl border border-outline bg-surface-2 px-3 text-[14px] outline-none focus:border-sky-400/60"
+              />
+            </>
+          )}
+
+          <p className="mt-3 mb-1.5 text-[13px] font-semibold">Model</p>
+          <div className="flex gap-2">
+            <input
+              value={aiModel}
+              onChange={(e) => setAiModel(e.target.value)}
+              list="ai-models"
+              placeholder="gpt-4o-mini"
+              className="h-12 min-w-0 flex-1 rounded-xl border border-outline bg-surface-2 px-3 text-[14px] outline-none focus:border-sky-400/60"
+            />
+            <datalist id="ai-models">
+              {providerModels.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <button type="button" onClick={() => void loadModels()} className="btn-secondary h-12 px-3 text-[12px]">
+              Load models
+            </button>
+          </div>
+
+          <p className="mt-3 mb-1.5 text-[13px] font-semibold">API key</p>
+          <div className="flex items-center gap-2 rounded-xl border border-outline bg-surface-2 px-3">
+            <input
+              type={showKey ? 'text' : 'password'}
+              value={aiKey}
+              onChange={(e) => setAiKey(e.target.value)}
+              placeholder="sk-…"
+              autoComplete="off"
+              className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
+            />
+            <button type="button" onClick={() => setShowKey((v) => !v)} aria-label={showKey ? 'Hide API key' : 'Show API key'} className="p-1 text-text-muted">
+              {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          <p className="mt-1.5 text-[11px] text-text-muted">
+            Stored only on this device. Never written to Firestore or shared.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => void runAiTest()}
+            disabled={aiTesting || !aiKey.trim()}
+            className="btn-secondary mt-3 h-12 w-full text-[13px]"
+          >
+            <Plug className="h-4 w-4 text-sky-400" /> {aiTesting ? 'Testing…' : 'Test connection'}
+          </button>
+        </Card>
+
+        <Card>
+          <ToggleRow
+            title="Suggest drinks"
+            subtitle="AI can suggest drinks from assigned ingredients in Make Recipe."
+            checked={aiSuggest}
+            onChange={setAiSuggest}
+          />
+          <div className="h-px bg-outline-soft" />
+          <ToggleRow
+            title="Create recipes"
+            subtitle="Generate recipe drafts (quantities for all three glass sizes) for your review."
+            checked={aiCreate}
+            onChange={setAiCreate}
+          />
+        </Card>
+
+        <button type="button" onClick={saveAi} className="btn-primary h-13 w-full py-3 text-[15px]">
+          <Check className="h-4 w-4" /> Save settings
+        </button>
       </div>
     );
   }
@@ -577,7 +834,7 @@ export function SettingsPage({
   /* ============================ CALIBRATION =========================== */
   if (view === 'calibration') {
     return (
-      <div className="animate-rise space-y-4">
+      <div className="animate-rise space-y-4 pb-4">
         <ScreenHeader title="Calibration" onBack={() => onViewChange('home')} />
 
         <Card>
@@ -585,65 +842,86 @@ export function SettingsPage({
           <PumpChips selected={selectedPump} onSelect={setSelectedPump} pumps={pumps} />
         </Card>
 
-        <Card className="!p-5">
-          {liveRun?.kind === 'calibration' ? (
+        {active && active.pumpNo === selectedPump && active.kind !== 'calibration' ? (
+          <Card className="!p-5">
             <div className="flex flex-col items-center">
-              <p className="text-[12px] font-bold tracking-widest text-sky-400 uppercase">
-                Active test
-              </p>
-              <p className="mt-1 mb-3 text-[22px] font-extrabold">Pump {liveRun.pumpNo} running</p>
-              <CountdownRing
-                remainingMs={remainingMs}
-                totalMs={liveRun.totalMs}
-                caption="60 seconds · do not remove the measuring cup"
-              />
-              <button
-                type="button"
-                onClick={() => void stopEverything('Calibration run stopped.')}
-                className="btn-danger-solid mt-4 h-12 w-full text-[14px]"
-              >
+              <p className="text-[12px] font-bold tracking-widest text-sky-400 uppercase">{activeRotationLabel ?? 'Test'}</p>
+              <p className="mt-1 mb-3 text-[22px] font-extrabold">Pump {active.pumpNo} running</p>
+              <CountdownRing remainingMs={remainingMs} totalMs={active.totalMs} />
+              <button type="button" onClick={() => void stopActive()} className="btn-danger-solid mt-4 h-12 w-full text-[14px]">
                 <Square className="h-4 w-4" /> Stop test
               </button>
             </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[15px] font-bold">Pump {selectedPump}</p>
-                  <p className="text-[12px] text-text-muted">
-                    {selectedConfig.mlPerSec === null
-                      ? 'Not calibrated yet'
-                      : `Saved: ${selectedConfig.mlPerSec.toFixed(2)} ml/s · ${(selectedConfig.mlPerSec * 60).toFixed(1)} ml/min`}
-                  </p>
-                </div>
-                <span className="rounded-full border border-outline bg-surface-2 px-3 py-1 text-[11px] font-semibold text-text-muted">
-                  {selectedConfig.dispenseForward ? 'Forward' : 'Reverse'}
-                </span>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between rounded-xl border border-outline bg-surface-2 px-4 py-3">
-                <span className="flex items-center gap-2 text-[13px] font-semibold text-text-muted">
-                  <Timer className="h-4 w-4 text-sky-400" /> 60-second test
-                </span>
-                <span className="font-mono text-[15px] font-bold text-text">01:00</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => void startCalibration()}
-                disabled={!connected || busy}
-                className="btn-primary mt-3 h-12 w-full text-[14px]"
-              >
-                <Play className="h-4 w-4" /> Start 60-second test
+          </Card>
+        ) : active?.kind === 'calibration' ? (
+          <Card className="!p-5">
+            <div className="flex flex-col items-center">
+              <p className="text-[12px] font-bold tracking-widest text-sky-400 uppercase">Active test</p>
+              <p className="mt-1 mb-3 text-[22px] font-extrabold">Pump {active.pumpNo} running</p>
+              <CountdownRing remainingMs={remainingMs} totalMs={active.totalMs} caption="60 seconds · do not remove the measuring cup" />
+              <button type="button" onClick={() => void stopEverything('Calibration run stopped.')} className="btn-danger-solid mt-4 h-12 w-full text-[14px]">
+                <Square className="h-4 w-4" /> Stop test
               </button>
-              {!connected && (
-                <p className="mt-2 text-center text-[11px] text-text-muted">
-                  Connect the ESP32 from Settings → Bluetooth to enable tests.
+            </div>
+          </Card>
+        ) : (
+          <Card>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[15px] font-bold">Pump {selectedPump}</p>
+                <p className="text-[12px] text-text-muted">
+                  {selectedConfig?.mlPerSec == null
+                    ? 'Not calibrated yet'
+                    : `Saved: ${selectedConfig.mlPerSec.toFixed(2)} ml/s · ${(selectedConfig.mlPerSec * 60).toFixed(1)} ml/min`}
                 </p>
-              )}
-            </>
-          )}
-        </Card>
+              </div>
+              <span className="rounded-full border border-outline bg-surface-2 px-3 py-1 text-[11px] font-semibold text-text-muted">
+                {selectedConfig?.dispenseForward ? 'Forward' : 'Reverse'}
+              </span>
+            </div>
+
+            {/* Direction */}
+            <p className="mt-4 mb-2 text-[11px] font-bold tracking-widest text-text-muted uppercase">Pump direction</p>
+            <div className="flex gap-2 rounded-2xl border border-outline bg-surface-2 p-1">
+              {[true, false].map((forward) => (
+                <button
+                  key={String(forward)}
+                  type="button"
+                  onClick={() => void configureDirection(forward)}
+                  className={cn(
+                    'segment',
+                    (selectedConfig?.dispenseForward ?? true) === forward
+                      ? 'bg-sky-400 text-[#04241a] shadow'
+                      : 'text-text-muted hover:text-text',
+                  )}
+                >
+                  {forward ? 'Forward' : 'Reverse'}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => void runRotation('Test rotation', ROTATION_TEST_MS)} disabled={!connected || busy} className="btn-secondary h-11 text-[13px]">
+                <RotateCw className="h-4 w-4 text-sky-400" /> Test rotation
+              </button>
+              <button type="button" onClick={() => void runRotation('Prime', Math.max(1, selectedConfig?.primingSeconds ?? 5) * 1000)} disabled={!connected || busy} className="btn-secondary h-11 text-[13px]">
+                <RotateCw className="h-4 w-4 text-amber-300" /> Prime
+              </button>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-outline bg-surface-2 px-4 py-3">
+              <span className="flex items-center gap-2 text-[13px] font-semibold text-text-muted">
+                <Timer className="h-4 w-4 text-sky-400" /> 60-second test
+              </span>
+              <span className="font-mono text-[15px] font-bold text-text">01:00</span>
+            </div>
+
+            <button type="button" onClick={() => void startCalibration()} disabled={!connected || busy} className="btn-primary mt-3 h-12 w-full text-[14px]">
+              <Play className="h-4 w-4" /> Start Calibration Test (60 s)
+            </button>
+            {!connected && <p className="mt-2 text-center text-[11px] text-text-muted">Connect the ESP32 to enable tests.</p>}
+          </Card>
+        )}
 
         <Card>
           <p className="mb-2 text-[14px] font-bold">Measured volume</p>
@@ -663,8 +941,7 @@ export function SettingsPage({
             {calPendingForSelected ? (
               (() => {
                 const ml = Number.parseFloat(measuredMl.replace(',', '.'));
-                if (!Number.isFinite(ml) || ml <= 0)
-                  return 'Enter the volume you collected during the 60-second test.';
+                if (!Number.isFinite(ml) || ml <= 0) return 'Enter the volume you collected during the 60-second test.';
                 const perSec = ml / 60;
                 return `Calculated: ${perSec.toFixed(2)} ml/s · ${(perSec * 60).toFixed(1)} ml/min`;
               })()
@@ -674,313 +951,248 @@ export function SettingsPage({
               'Run the 60-second test above, then enter the collected volume.'
             )}
           </p>
-          <button
-            type="button"
-            onClick={() => void saveCalibration()}
-            disabled={!calPendingForSelected}
-            className="btn-secondary mt-3 h-12 w-full text-[14px]"
-          >
+          <button type="button" onClick={() => void saveCalibration()} disabled={!calPendingForSelected} className="btn-secondary mt-3 h-12 w-full text-[14px]">
             <Save className="h-4 w-4" /> Save calibration
           </button>
         </Card>
-      </div>
-    );
-  }
-
-  /* ============================= DIRECTION ============================ */
-  if (view === 'direction') {
-    return (
-      <div className="animate-rise space-y-4">
-        <ScreenHeader title="Pump Direction" onBack={() => onViewChange('home')} />
 
         <Card>
-          <p className="mb-3 text-[14px] font-bold">Select pump</p>
-          <PumpChips selected={selectedPump} onSelect={setSelectedPump} pumps={pumps} />
-        </Card>
-
-        <Card>
-          <p className="mb-3 text-[14px] font-bold">Dispensing direction · Pump {selectedPump}</p>
-          <div className="flex gap-2 rounded-2xl border border-outline bg-surface-2 p-1">
-            {(['F', 'B'] as const).map((dir) => {
-              const selected = (dir === 'F') === selectedConfig.dispenseForward;
-              return (
-                <button
-                  key={dir}
-                  type="button"
-                  onClick={() => void configureDirection(dir)}
-                  className={cn(
-                    'segment',
-                    selected
-                      ? 'bg-sky-400 text-[#04241a] shadow'
-                      : 'text-text-muted hover:text-text',
-                  )}
-                >
-                  {dir === 'F' ? 'Forward' : 'Reverse'}
-                </button>
-              );
-            })}
+          <p className="mb-3 text-[14px] font-bold">Hose timings · Pump {selectedPump}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-semibold text-text-muted">Priming duration</span>
+              <div className="flex items-center rounded-xl border border-outline bg-surface-2 px-3">
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={selectedConfig?.primingSeconds ?? 5}
+                  onChange={(e) => setPumpTiming('primingSeconds', e.target.value)}
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-bold outline-none"
+                />
+                <span className="text-[12px] text-text-muted">s</span>
+              </div>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-semibold text-text-muted">Reverse drain</span>
+              <div className="flex items-center rounded-xl border border-outline bg-surface-2 px-3">
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={selectedConfig?.reverseDrainSeconds ?? 5}
+                  onChange={(e) => setPumpTiming('reverseDrainSeconds', e.target.value)}
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-bold outline-none"
+                />
+                <span className="text-[12px] text-text-muted">s</span>
+              </div>
+            </label>
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
-            Every future timed run uses this direction. Saved to the app and the ESP32's flash.
+            Calibration is saved in the app, posted to the ESP32 flash (NVS) and, when signed in,
+            to your Firebase device profile. If the ESP32 reports a different direction on connect,
+            the app re-sends this device's setting explicitly.
           </p>
-        </Card>
-
-        <Card>
-          <p className="mb-3 text-[14px] font-bold">Test rotation</p>
-          {liveRun?.kind === 'direction' ? (
-            <div className="flex flex-col items-center">
-              <p className="text-[12px] font-bold tracking-widest text-sky-400 uppercase">
-                Active test
-              </p>
-              <p className="mt-1 mb-3 text-[20px] font-extrabold">
-                Pump {liveRun.pumpNo} · {liveRun.direction === 'F' ? 'Forward' : 'Reverse'}
-              </p>
-              <CountdownRing remainingMs={remainingMs} totalMs={liveRun.totalMs} />
-              <button
-                type="button"
-                onClick={() => void stopEverything('Direction test stopped.')}
-                className="btn-danger-solid mt-4 h-12 w-full text-[14px]"
-              >
-                <Square className="h-4 w-4" /> Stop test
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => void startDirectionTest('F')}
-                  disabled={!connected || busy}
-                  className="btn-secondary h-12 text-[13px]"
-                >
-                  <Play className="h-4 w-4 text-sky-400" /> Forward test
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void startDirectionTest('B')}
-                  disabled={!connected || busy}
-                  className="btn-secondary h-12 text-[13px]"
-                >
-                  <Play className="h-4 w-4 text-amber-300" /> Reverse test
-                </button>
-              </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
-                Each test runs Pump {selectedPump} for 3 seconds and stops by firmware timer. Watch
-                which way the liquid moves, then select that direction above.
-              </p>
-              {!connected && (
-                <p className="mt-2 text-center text-[11px] text-text-muted">
-                  Connect the ESP32 to run tests.
-                </p>
-              )}
-            </>
-          )}
         </Card>
       </div>
     );
   }
 
   /* ============================= SEQUENCE ============================= */
-  const tileLabel = (s: TileStatus, n: number): string => {
-    if (active?.pumpNo === n && active.kind === 'test') return 'Running';
-    if (s === 'waiting') return 'Waiting';
-    if (s === 'done') return 'Done';
-    if (s === 'running') return 'Running';
-    return 'Idle';
-  };
-
+  const totalSec = sequenceSec * PUMP_COUNT + 2 * (PUMP_COUNT - 1);
   return (
-    <div className="animate-rise space-y-4">
+    <div className="animate-rise space-y-4 pb-4">
       <ScreenHeader title="Pump Sequence" onBack={() => onViewChange('home')} />
 
       <Card className="!p-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[12px] font-bold tracking-widest text-text-muted uppercase">
-              Sequence status
-            </p>
-            <p className="mt-0.5 text-[15px] font-bold">{testingAll || active ? 'Running' : 'Idle'}</p>
+            <p className="text-[12px] font-bold tracking-widest text-text-muted uppercase">Sequence status</p>
+            <p className="mt-0.5 text-[15px] font-bold">{seqRunning ? (seqPaused ? 'Paused' : 'Running') : 'Idle'}</p>
           </div>
           <span
             className={cn(
               'flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold',
-              testingAll || active
-                ? 'border-sky-400/50 bg-sky-400/10 text-sky-300'
-                : 'border-outline bg-surface-2 text-text-muted',
+              seqRunning ? 'border-sky-400/50 bg-sky-400/10 text-sky-300' : 'border-outline bg-surface-2 text-text-muted',
             )}
           >
-            <span
-              className={cn(
-                'h-1.5 w-1.5 rounded-full',
-                testingAll || active ? 'animate-pulse bg-sky-400' : 'bg-text-muted',
-              )}
-            />
-            {testingAll || active ? 'Active' : 'Idle'}
+            <span className={cn('h-1.5 w-1.5 rounded-full', seqRunning ? 'animate-pulse bg-sky-400' : 'bg-text-muted')} />
+            {seqRunning ? (seqPaused ? 'Paused' : 'Active') : 'Idle'}
           </span>
         </div>
 
-        {/* Active countdown */}
-        {active?.kind === 'test' ? (
+        {seqRunning && seqPump !== null ? (
           <div className="mt-4 flex flex-col items-center">
             <p className="text-[12px] font-bold tracking-widest text-sky-400 uppercase">Active test</p>
-            <p className="mt-1 mb-2 text-[22px] font-extrabold">Pump {active.pumpNo} running</p>
-            <CountdownRing remainingMs={remainingMs} totalMs={active.totalMs} caption="5 seconds per pump" />
-            <button
-              type="button"
-              onClick={() => void stopEverything('Test stopped.')}
-              className="btn-danger-solid mt-4 h-12 w-full text-[14px]"
-            >
-              <Square className="h-4 w-4" /> Stop test
-            </button>
+            <p className="mt-1 mb-2 text-[22px] font-extrabold">Pump {seqPump} {seqPaused ? 'paused' : 'running'}</p>
+            <CountdownRing remainingMs={seqRemainingMs} totalMs={sequenceSec * 1000} caption={`${sequenceSec} seconds per pump`} />
+            <div className="mt-4 grid w-full grid-cols-2 gap-3">
+              <button type="button" onClick={toggleSeqPause} className="btn-secondary h-13 py-3 text-[14px]">
+                {seqPaused ? <Play className="h-4 w-4 text-sky-400" /> : <Pause className="h-4 w-4 text-sky-400" />}
+                {seqPaused ? 'Resume' : 'Pause'}
+              </button>
+              <button type="button" onClick={() => void stopSequence()} className="btn-danger-solid h-13 py-3 text-[14px]">
+                <Square className="h-4 w-4" /> Stop test
+              </button>
+            </div>
           </div>
         ) : (
           <>
             <p className="mt-4 mb-2 text-[14px] font-bold">Pumps (run in order)</p>
             <div className="grid grid-cols-4 gap-2">
               {pumps.map((pump) => {
-                const status = tileLabel(tiles[pump.pumpNo - 1] ?? 'idle', pump.pumpNo);
-                const selected = selectedPump === pump.pumpNo;
-                const running = status === 'Running';
-                const done = status === 'Done';
+                const status = tiles[pump.pumpNo - 1] ?? 'idle';
+                const running = seqRunning && seqPump === pump.pumpNo;
+                const waiting = seqRunning && status === 'waiting';
                 return (
-                  <button
+                  <div
                     key={pump.pumpNo}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setSelectedPump(pump.pumpNo)}
                     className={cn(
-                      'flex h-[70px] flex-col items-center justify-center rounded-xl border px-1 transition active:scale-95 disabled:opacity-90',
+                      'flex h-[56px] flex-col items-center justify-center rounded-xl border text-[12px] font-bold',
                       running
-                        ? 'border-sky-400 bg-sky-400/15'
-                        : done
-                          ? 'border-sky-400/30 bg-sky-400/5'
-                          : selected
-                            ? 'border-sky-400/70 bg-surface-2'
-                            : 'border-outline bg-surface-2',
+                        ? 'border-sky-400 bg-sky-400/15 text-sky-300'
+                        : status === 'done'
+                          ? 'border-sky-400/30 bg-sky-400/5 text-sky-300'
+                          : waiting
+                            ? 'border-outline bg-surface-2 text-text-muted'
+                            : 'border-outline bg-surface-2 text-text',
                     )}
                   >
-                    <span className="text-[14px] font-extrabold">Pump {pump.pumpNo}</span>
-                    <span
-                      className={cn(
-                        'mt-0.5 text-[10px] font-semibold',
-                        running || done ? 'text-sky-400' : 'text-text-muted',
-                      )}
-                    >
-                      {status}
+                    <span>Pump {pump.pumpNo}</span>
+                    <span className="text-[10px] font-semibold opacity-80">
+                      {running ? 'Running' : status === 'done' ? 'Done' : waiting ? 'Waiting' : 'Idle'}
                     </span>
-                    <span className="text-[9px] text-text-muted">
-                      {perMinute(pump) === null ? 'uncalibrated' : `${perMinute(pump)!.toFixed(0)} ml/m`} ·{' '}
-                      {pump.dispenseForward ? 'F' : 'R'}
-                    </span>
-                  </button>
+                  </div>
                 );
               })}
             </div>
 
             <div className="mt-4 flex items-center justify-between rounded-xl border border-outline bg-surface-2 px-4 py-3">
-              <span className="text-[13px] font-semibold text-text-muted">
-                Seconds per pump
-              </span>
-              <span className="rounded-lg bg-surface px-3 py-1 font-mono text-[13px] font-bold">
-                5 s
-              </span>
+              <span className="text-[13px] font-semibold text-text-muted">Seconds per pump</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Decrease seconds"
+                  onClick={() => setSequenceSec((v) => Math.max(1, v - 1))}
+                  disabled={seqRunning}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-outline bg-surface text-[16px] font-bold"
+                >
+                  −
+                </button>
+                <span className="w-12 text-center font-mono text-[14px] font-bold">{sequenceSec} s</span>
+                <button
+                  type="button"
+                  aria-label="Increase seconds"
+                  onClick={() => setSequenceSec((v) => Math.min(60, v + 1))}
+                  disabled={seqRunning}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-outline bg-surface text-[16px] font-bold"
+                >
+                  +
+                </button>
+              </div>
             </div>
 
             <div className="mt-3 flex items-start gap-2 rounded-xl border border-sky-400/30 bg-sky-400/5 px-3 py-2.5 text-[12px] text-sky-200">
               <Timer className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
               <span>
-                <b>Total time: 40 seconds</b>
+                <b>Total time: {totalSec} seconds</b>
                 <br />
-                <span className="text-text-muted">8 pumps × 5 seconds each (2 s gap between pumps)</span>
+                <span className="text-text-muted">
+                  {PUMP_COUNT} pumps × {sequenceSec} s each + 2 s gaps (transition delays)
+                </span>
               </span>
             </div>
 
+            {seqRunning && seqPump === null && (
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={toggleSeqPause} className="btn-secondary h-11 flex-1 text-[13px]">
+                  {seqPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  {seqPaused ? 'Resume' : 'Pause'}
+                </button>
+                <button type="button" onClick={() => void stopSequence()} className="btn-danger-solid h-11 flex-1 text-[13px]">
+                  <Square className="h-4 w-4" /> Stop test
+                </button>
+              </div>
+            )}
+
             <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-400/5 px-3 py-2.5 text-[12px] text-amber-200">
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-              Place a container under the outlet before starting.
+              Place a waste container under the outlet. Only one pump runs at a time.
             </div>
 
             <button
               type="button"
-              onClick={() => void testAll()}
+              onClick={() => void runSequence(PUMP_NUMBERS, sequenceSec * 1000)}
               disabled={!connected || busy}
               className="btn-primary mt-4 h-12 w-full text-[14px]"
             >
               <Play className="h-4 w-4" /> Start sequence
             </button>
-
-            <button
-              type="button"
-              onClick={() => void startSingleTest(selectedPump)}
-              disabled={!connected || busy}
-              className="btn-secondary mt-2 h-12 w-full text-[14px]"
-            >
-              <Play className="h-4 w-4 text-sky-400" /> Test Pump {selectedPump} alone (5 s)
-            </button>
-            {!connected && (
-              <p className="mt-2 text-center text-[11px] text-text-muted">
-                Connect the ESP32 to run tests.
-              </p>
-            )}
+            {!connected && <p className="mt-2 text-center text-[11px] text-text-muted">Connect the ESP32 to run tests.</p>}
           </>
         )}
       </Card>
 
-      {/* Individual pump status list (rate, direction, calibration) */}
       <Card>
         <p className="mb-2 flex items-center gap-2 text-[12px] font-bold tracking-[0.12em] text-text-muted uppercase">
-          <Wifi className="h-4 w-4 text-sky-400" />
-          Pump overview
+          <Wifi className="h-4 w-4 text-sky-400" /> Pump status
         </p>
         <div className="divide-y divide-outline-soft">
-          {pumps.map((pump) => {
-            const status = tileLabel(tiles[pump.pumpNo - 1] ?? 'idle', pump.pumpNo);
-            const running = status === 'Running';
-            const rate = perMinute(pump);
-            return (
-              <div key={pump.pumpNo} className="flex items-center gap-3 py-2.5">
-                <span
-                  className={cn(
-                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[12px] font-extrabold',
-                    running ? 'bg-sky-400 text-[#04241a]' : 'bg-surface-2 text-text-muted',
-                  )}
-                >
-                  {pump.pumpNo}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold">
-                    {rate === null ? 'Not calibrated' : `${rate.toFixed(1)} ml/min`}
-                    <span className="ml-2 text-[11px] font-normal text-text-muted">
-                      {pump.dispenseForward ? 'Forward' : 'Reverse'}
-                    </span>
-                  </p>
-                  <p className="text-[11px] text-text-muted">{status}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    running ? void stopEverything('Test stopped.') : void startSingleTest(pump.pumpNo)
-                  }
-                  disabled={!connected || (busy && !running)}
-                  className={cn(
-                    'h-9 shrink-0 rounded-lg px-3 text-[11px] font-bold transition active:scale-95 disabled:opacity-40',
-                    running
-                      ? 'bg-rose-500/15 text-rose-300'
-                      : 'border border-outline bg-surface-2 text-text',
-                  )}
-                >
-                  {running ? 'Stop' : 'Start 5 s'}
-                </button>
-              </div>
-            );
-          })}
+          {pumps.map((pump) => (
+            <div key={pump.pumpNo} className="flex items-center gap-3 py-2 text-[12px]">
+              <span className="font-bold">Pump {pump.pumpNo}</span>
+              <span className="min-w-0 flex-1 text-text-muted">
+                {perMinute(pump) === null ? 'Not calibrated' : `${perMinute(pump)!.toFixed(1)} ml/min`} ·{' '}
+                {pump.dispenseForward ? 'Forward' : 'Reverse'}
+              </span>
+              <span
+                className={cn(
+                  'font-semibold',
+                  tiles[pump.pumpNo - 1] === 'done'
+                    ? 'text-sky-300'
+                    : tiles[pump.pumpNo - 1] === 'running'
+                      ? 'text-sky-300'
+                      : 'text-text-muted',
+                )}
+              >
+                {tiles[pump.pumpNo - 1] === 'done' ? 'Done' : tiles[pump.pumpNo - 1] === 'running' ? 'Running' : tiles[pump.pumpNo - 1] === 'waiting' ? 'Waiting' : 'Idle'}
+              </span>
+            </div>
+          ))}
         </div>
       </Card>
     </div>
   );
 }
 
-/* ------------------------------- hub tile -------------------------------- */
+/* ------------------------------- parts ---------------------------------- */
+
+function ToggleRow({
+  title,
+  subtitle,
+  checked,
+  onChange,
+}: {
+  title: string;
+  subtitle: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 py-3">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-bold">{title}</span>
+        <span className="block text-[11px] leading-snug text-text-muted">{subtitle}</span>
+      </span>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-5 w-5 accent-[#4ade9b]"
+      />
+    </label>
+  );
+}
 
 function HubTile({
   icon,

@@ -351,6 +351,17 @@ export class BluetoothManager {
     this.setState({ lastCommand: null, lastCommandAt: null });
   }
 
+  /** Read the current STATUS text from the characteristic (null if unsupported). */
+  async readStatus(): Promise<string | null> {
+    if (this.state.connectionState !== 'connected' || !this.transport?.read) return null;
+    try {
+      await this.sendCommand('STATUS');
+      return await this.transport.read();
+    } catch {
+      return null;
+    }
+  }
+
   /* --------------------------------------------------------- reconnection */
 
   private async handleUnexpectedDisconnect(): Promise<void> {

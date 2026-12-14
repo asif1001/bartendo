@@ -1,0 +1,413 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isFirebaseConfigured } from '../services/firebase';
+import {
+  fetchCollection,
+  fetchDocument,
+  flushQueue,
+  uploadUserImage,
+  writeCloud,
+} from '../services/cloud';
+import { loadJSON, saveJSON } from '../services/localStore';
+import { SEED_INGREDIENTS, SEED_RECIPES } from '../data/seed';
+import type { AppUser } from './useAuth';
+import type {
+  Ingredient,
+  Preferences,
+  PreparationRecord,
+  Recipe,
+} from '../types/models';
+import { DEFAULT_PREFERENCES, withTotals } from '../types/models';
+import { normalizePumps, type PumpConfig } from '../types/pumps';
+
+const DEVICE_ID = 'esp32';
+
+export interface AppData {
+  ready: boolean;
+  defaultIngredients: Ingredient[];
+  defaultRecipes: Recipe[];
+  personalIngredients: Ingredient[];
+  personalRecipes: Recipe[];
+  allIngredients: Ingredient[];
+  allRecipes: Recipe[];
+  favourites: string[];
+  pumps: PumpConfig[];
+  preferences: Preferences;
+  history: PreparationRecord[];
+  cloudEnabled: boolean;
+  saveRecipe: (recipe: Recipe, imageDataUrl?: string) => Promise<Recipe>;
+  deleteRecipe: (recipeId: string) => void;
+  toggleFavourite: (recipeId: string) => void;
+  saveIngredient: (ingredient: Ingredient, imageDataUrl?: string) => Promise<Ingredient>;
+  deleteIngredient: (ingredientId: string) => void;
+  updatePump: (pumpNo: number, patch: Partial<Omit<PumpConfig, 'pumpNo'>>) => void;
+  updatePreferences: (patch: Partial<Preferences>) => void;
+  recordHistory: (record: Omit<PreparationRecord, 'id' | 'completedAt'>) => void;
+}
+
+const keys = (uid: string) => ({
+  recipes: `${uid}:personalRecipes`,
+  ingredients: `${uid}:personalIngredients`,
+  favourites: `${uid}:favourites`,
+  pumps: `${uid}:pumps`,
+  prefs: `${uid}:preferences`,
+  history: `${uid}:history`,
+});
+
+export function useAppData(user: AppUser | null): AppData {
+  const uid = user?.uid ?? '';
+  const cloudEnabled = Boolean(user && !user.isLocal && isFirebaseConfigured);
+  const k = useMemo(() => keys(uid), [uid]);
+
+  const [ready, setReady] = useState(false);
+  const [defaultIngredients, setDefaultIngredients] = useState<Ingredient[]>(() =>
+    loadJSON('defaultIngredients', SEED_INGREDIENTS),
+  );
+  const [defaultRecipes, setDefaultRecipes] = useState<Recipe[]>(() =>
+    loadJSON('defaultRecipes', SEED_RECIPES),
+  );
+  const [personalIngredients, setPersonalIngredients] = useState<Ingredient[]>([]);
+  const [personalRecipes, setPersonalRecipes] = useState<Recipe[]>([]);
+  const [favourites, setFavourites] = useState<string[]>([]);
+  const [pumps, setPumps] = useState<PumpConfig[]>(() => normalizePumps(null));
+  const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
+  const [history, setHistory] = useState<PreparationRecord[]>([]);
+
+  const uidRef = useRef(uid);
+  uidRef.current = uid;
+
+  /* ---------------------- load local cache / cloud ---------------------- */
+  useEffect(() => {
+    let cancelled = false;
+    setReady(false);
+    if (!uid) {
+      setReady(true);
+      return;
+    }
+    // 1) instant local cache for this account
+    setPersonalIngredients(loadJSON<Ingredient[]>(k.ingredients, []));
+    setPersonalRecipes(loadJSON<Recipe[]>(k.recipes, []).map(withTotals));
+    setFavourites(loadJSON<string[]>(k.favourites, []));
+    setPumps(normalizePumps(loadJSON<Partial<PumpConfig>[]>(k.pumps, [])));
+    setPreferences({ ...DEFAULT_PREFERENCES, ...loadJSON<Partial<Preferences>>(k.prefs, {}) });
+    setHistory(loadJSON<PreparationRecord[]>(k.history, []));
+    setReady(true);
+
+    // 2) offline queue flush + cloud sync in the background
+    if (!cloudEnabled) return;
+    void (async () => {
+      await flushQueue();
+      const [cloudIng, cloudRec, cloudFav, cloudPumps, cloudPrefs, cloudHistory, cloudDefaultsIng, cloudDefaultsRec] =
+        await Promise.all([
+          fetchCollection<Ingredient & { ingredientId?: string }>(`users/${uid}/ingredients`),
+          fetchCollection<Recipe & { recipeId?: string }>(`users/${uid}/recipes`),
+          fetchCollection<{ id: string }>(`users/${uid}/favourites`),
+          fetchCollection<PumpConfig & { pumpNumber?: number }>(`users/${uid}/devices/${DEVICE_ID}/pumps`),
+          fetchDocument<Partial<Preferences>>(`users/${uid}/preferences/main`),
+          fetchCollection<PreparationRecord>(`users/${uid}/history`),
+          fetchCollection<Ingredient & { ingredientId?: string }>('defaultIngredients'),
+          fetchCollection<Recipe & { recipeId?: string }>('defaultRecipes'),
+        ]);
+      if (cancelled || uidRef.current !== uid) return;
+
+      if (cloudDefaultsIng.ok && cloudDefaultsIng.data && cloudDefaultsIng.data.length > 0) {
+        const mapped = cloudDefaultsIng.data.map((d) => ({ ...d, id: d.id ?? d.ingredientId ?? '' }));
+        setDefaultIngredients(mapped);
+        saveJSON('defaultIngredients', mapped);
+      }
+      if (cloudDefaultsRec.ok && cloudDefaultsRec.data && cloudDefaultsRec.data.length > 0) {
+        const mapped = cloudDefaultsRec.data.map((d) => withTotals({ ...d, id: d.id ?? d.recipeId ?? '' }));
+        setDefaultRecipes(mapped);
+        saveJSON('defaultRecipes', mapped);
+      }
+
+      if (cloudIng.ok && cloudIng.data) {
+        // Cloud is authoritative after login; local-only items are merged in.
+        setPersonalIngredients((local) => {
+          const merged = new Map<string, Ingredient>();
+          for (const i of cloudIng.data!) merged.set(i.ingredientId ?? i.id, i);
+          for (const i of local) if (!merged.has(i.id)) merged.set(i.id, i);
+          saveJSON(k.ingredients, [...merged.values()]);
+          return [...merged.values()];
+        });
+      }
+      if (cloudRec.ok && cloudRec.data) {
+        setPersonalRecipes((local) => {
+          const merged = new Map<string, Recipe>();
+          for (const r of cloudRec.data!) merged.set(r.recipeId ?? r.id, withTotals(r));
+          for (const r of local) if (!merged.has(r.id)) merged.set(r.id, r);
+          saveJSON(k.recipes, [...merged.values()]);
+          return [...merged.values()];
+        });
+      }
+      if (cloudFav.ok && cloudFav.data) {
+        setFavourites((local) => {
+          const merged = new Set([...local, ...cloudFav.data!.map((f) => f.id)]);
+          saveJSON(k.favourites, [...merged]);
+          return [...merged];
+        });
+      }
+      if (cloudPumps.ok && cloudPumps.data && cloudPumps.data.length > 0) {
+        setPumps((local) => {
+          const cloud = normalizePumps(
+            cloudPumps.data!.map((p) => ({ ...p, pumpNo: p.pumpNo ?? p.pumpNumber })),
+          );
+          const merged = cloud.map((c) => {
+            const l = local.find((x) => x.pumpNo === c.pumpNo);
+            // Prefer local offline calibration if the user calibrated offline.
+            if (l && l.mlPerSec !== null && c.mlPerSec === null) return l;
+            return c;
+          });
+          saveJSON(k.pumps, merged);
+          return merged;
+        });
+      }
+      if (cloudPrefs.ok && cloudPrefs.data) {
+        setPreferences((local) => ({ ...local, ...cloudPrefs.data }));
+      }
+      if (cloudHistory.ok && cloudHistory.data) {
+        setHistory((local) => {
+          const map = new Map<string, PreparationRecord>();
+          for (const h of cloudHistory.data!) map.set(h.id, h);
+          for (const h of local) if (!map.has(h.id)) map.set(h.id, h);
+          const list = [...map.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt)).slice(0, 100);
+          saveJSON(k.history, list);
+          return list;
+        });
+      }
+      // profile document (ownership / metadata)
+      writeCloud('users', uid, {
+        email: user?.email ?? null,
+        displayName: user?.displayName ?? null,
+        schemaVersion: 1,
+        updatedAt: new Date().toISOString(),
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, cloudEnabled]);
+
+  /* ------------------------------- recipes ------------------------------ */
+  const saveRecipe = useCallback(
+    async (recipe: Recipe, imageDataUrl?: string): Promise<Recipe> => {
+      let next: Recipe = withTotals({ ...recipe, source: 'personal', updatedAt: new Date().toISOString() });
+      if (imageDataUrl) {
+        if (cloudEnabled && uid) {
+          const url = await uploadUserImage(`users/${uid}/recipes/${recipe.id}/cover.jpg`, imageDataUrl);
+          next = { ...next, image: url ?? imageDataUrl };
+        } else {
+          next = { ...next, image: imageDataUrl };
+        }
+      }
+      const isLocalOnlyImage = next.image?.startsWith('data:') ?? false;
+      setPersonalRecipes((prev) => {
+        const exists = prev.some((r) => r.id === recipe.id);
+        const updated = exists ? prev.map((r) => (r.id === recipe.id ? next : r)) : [next, ...prev];
+        saveJSON(k.recipes, updated);
+        return updated;
+      });
+      if (cloudEnabled) {
+        const docId = next.id.startsWith('personal-') ? next.id : `personal-${next.id}`;
+        const { ingredientId: _ignore, ...rest } = next as Recipe & { ingredientId?: string };
+        void _ignore;
+        writeCloud(`users/${uid}/recipes`, docId, {
+          ...rest,
+          recipeId: next.id,
+          image: isLocalOnlyImage ? null : next.image ?? null,
+          ownerUid: uid,
+          updatedAt: next.updatedAt,
+        } as unknown as Record<string, unknown>);
+      }
+      return next;
+    },
+    [cloudEnabled, uid, k.recipes],
+  );
+
+  const deleteRecipe = useCallback(
+    (recipeId: string) => {
+      setPersonalRecipes((prev) => {
+        const updated = prev.filter((r) => r.id !== recipeId);
+        saveJSON(k.recipes, updated);
+        return updated;
+      });
+      setFavourites((prev) => {
+        const updated = prev.filter((f) => f !== recipeId);
+        saveJSON(k.favourites, updated);
+        return updated;
+      });
+      if (cloudEnabled) {
+        const docId = recipeId.startsWith('personal-') ? recipeId : `personal-${recipeId}`;
+        writeCloud(`users/${uid}/recipes`, docId, null);
+      }
+    },
+    [cloudEnabled, uid, k.recipes, k.favourites],
+  );
+
+  const toggleFavourite = useCallback(
+    (recipeId: string) => {
+      setFavourites((prev) => {
+        const has = prev.includes(recipeId);
+        const updated = has ? prev.filter((f) => f !== recipeId) : [...prev, recipeId];
+        saveJSON(k.favourites, updated);
+        if (cloudEnabled) {
+          writeCloud(`users/${uid}/favourites`, recipeId, has ? null : { recipeId, createdAt: new Date().toISOString() });
+        }
+        return updated;
+      });
+    },
+    [cloudEnabled, uid, k.favourites],
+  );
+
+  /* ----------------------------- ingredients ---------------------------- */
+  const saveIngredient = useCallback(
+    async (ingredient: Ingredient, imageDataUrl?: string): Promise<Ingredient> => {
+      let next: Ingredient = { ...ingredient, source: 'personal', updatedAt: new Date().toISOString() };
+      if (imageDataUrl) {
+        if (cloudEnabled && uid) {
+          const url = await uploadUserImage(
+            `users/${uid}/ingredients/${ingredient.id}/cover.jpg`,
+            imageDataUrl,
+          );
+          next = { ...next, image: url ?? imageDataUrl };
+        } else {
+          next = { ...next, image: imageDataUrl };
+        }
+      }
+      const isLocalOnlyImage = next.image?.startsWith('data:') ?? false;
+      setPersonalIngredients((prev) => {
+        const exists = prev.some((i) => i.id === ingredient.id);
+        const updated = exists ? prev.map((i) => (i.id === ingredient.id ? next : i)) : [next, ...prev];
+        saveJSON(k.ingredients, updated);
+        return updated;
+      });
+      if (cloudEnabled) {
+        writeCloud(`users/${uid}/ingredients`, next.id, {
+          ...next,
+          ingredientId: next.id,
+          image: isLocalOnlyImage ? null : next.image ?? null,
+          ownerUid: uid,
+        } as unknown as Record<string, unknown>);
+      }
+      return next;
+    },
+    [cloudEnabled, uid, k.ingredients],
+  );
+
+  const deleteIngredient = useCallback(
+    (ingredientId: string) => {
+      setPersonalIngredients((prev) => {
+        const updated = prev.filter((i) => i.id !== ingredientId);
+        saveJSON(k.ingredients, updated);
+        return updated;
+      });
+      if (cloudEnabled) writeCloud(`users/${uid}/ingredients`, ingredientId, null);
+    },
+    [cloudEnabled, uid, k.ingredients],
+  );
+
+  /* -------------------------------- pumps ------------------------------- */
+  const updatePump = useCallback(
+    (pumpNo: number, patch: Partial<Omit<PumpConfig, 'pumpNo'>>) => {
+      setPumps((prev) => {
+        const updated = prev.map((p) => (p.pumpNo === pumpNo ? { ...p, ...patch } : p));
+        saveJSON(k.pumps, updated);
+        if (cloudEnabled) {
+          const pump = updated.find((p) => p.pumpNo === pumpNo);
+          if (pump) {
+            writeCloud(`users/${uid}/devices/${DEVICE_ID}/pumps`, String(pumpNo), {
+              ...pump,
+              pumpNumber: pumpNo,
+              deviceId: DEVICE_ID,
+              updatedAt: new Date().toISOString(),
+            } as unknown as Record<string, unknown>);
+          }
+        }
+        return updated;
+      });
+    },
+    [cloudEnabled, uid, k.pumps],
+  );
+
+  /* ----------------------------- preferences ---------------------------- */
+  const updatePreferences = useCallback(
+    (patch: Partial<Preferences>) => {
+      setPreferences((prev) => {
+        const updated = { ...prev, ...patch };
+        saveJSON(k.prefs, updated);
+        if (cloudEnabled) {
+          // Never store raw AI API keys in Firestore (see spec 15.3).
+          const { ai, ...safe } = updated;
+          const { apiKey: _apiKey, ...safeAi } = ai;
+          void _apiKey;
+          writeCloud(`users/${uid}/preferences`, 'main', {
+            ...safe,
+            ai: safeAi,
+            updatedAt: new Date().toISOString(),
+          } as unknown as Record<string, unknown>);
+        }
+        return updated;
+      });
+    },
+    [cloudEnabled, uid, k.prefs],
+  );
+
+  /* -------------------------------- history ----------------------------- */
+  const recordHistory = useCallback(
+    (record: Omit<PreparationRecord, 'id' | 'completedAt'>) => {
+      const full: PreparationRecord = {
+        ...record,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        completedAt: new Date().toISOString(),
+      };
+      setHistory((prev) => {
+        const updated = [full, ...prev].slice(0, 100);
+        saveJSON(k.history, updated);
+        return updated;
+      });
+      if (cloudEnabled) {
+        writeCloud(`users/${uid}/history`, full.id, full as unknown as Record<string, unknown>);
+      }
+    },
+    [cloudEnabled, uid, k.history],
+  );
+
+  const allIngredients = useMemo(() => {
+    const map = new Map<string, Ingredient>();
+    for (const i of [...personalIngredients, ...defaultIngredients]) {
+      if (!map.has(i.id)) map.set(i.id, i);
+    }
+    return [...map.values()].filter((i) => i.isActive);
+  }, [personalIngredients, defaultIngredients]);
+
+  const allRecipes = useMemo(() => {
+    const map = new Map<string, Recipe>();
+    for (const r of [...personalRecipes, ...defaultRecipes]) {
+      if (!map.has(r.id)) map.set(r.id, r);
+    }
+    return [...map.values()];
+  }, [personalRecipes, defaultRecipes]);
+
+  return {
+    ready,
+    defaultIngredients,
+    defaultRecipes,
+    personalIngredients,
+    personalRecipes,
+    allIngredients,
+    allRecipes,
+    favourites,
+    pumps,
+    preferences,
+    history,
+    cloudEnabled,
+    saveRecipe,
+    deleteRecipe,
+    toggleFavourite,
+    saveIngredient,
+    deleteIngredient,
+    updatePump,
+    updatePreferences,
+    recordHistory,
+  };
+}

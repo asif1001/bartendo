@@ -1,0 +1,244 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Pause, Play, Square } from 'lucide-react';
+import { useApp } from '../AppContext';
+import { PourEngine, buildPourItems, type PourSnapshot } from '../services/pourEngine';
+import type { GlassSize, Recipe } from '../types/models';
+import { IngredientPhoto } from '../components/Photo';
+import { cn } from '../utils/format';
+
+interface PourViewProps {
+  recipe: Recipe;
+  size: GlassSize;
+  onExit: () => void;
+}
+
+/** Live drink preparation — estimated progress from calibrated flow rates. */
+export function PourView({ recipe, size, onExit }: PourViewProps) {
+  const { data, manager, bt, notify } = useApp();
+  const [snapshot, setSnapshot] = useState<PourSnapshot | null>(null);
+  const [result, setResult] = useState<'completed' | 'stopped' | null>(null);
+  const engineRef = useRef<PourEngine | null>(null);
+  const startedRef = useRef(false);
+  const planRef = useRef(buildPourItems(recipe, size, data.pumps));
+
+  const ingredientMap = useMemo(
+    () => new Map(data.allIngredients.map((i) => [i.id, i])),
+    [data.allIngredients],
+  );
+  const targetMl = planRef.current.items.reduce((s, i) => s + i.ml, 0);
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    const plan = planRef.current;
+    if (bt.connectionState !== 'connected' || plan.items.length === 0) {
+      notify('error', 'Cannot start pouring — machine not connected or recipe unavailable.');
+      onExit();
+      return;
+    }
+    const usedPumps = plan.items.map((i) => i.pumpNo);
+    const engine = new PourEngine(
+      plan.items,
+      (cmd) => manager.sendCommand(cmd),
+      (snap) => setSnapshot(snap),
+      (res) => {
+        setResult(res);
+        if (res === 'completed') {
+          for (const n of usedPumps) data.updatePump(n, { requiresCleaning: true });
+          data.recordHistory({
+            recipeId: recipe.id,
+            recipeName: recipe.name,
+            glass: size,
+            totalMl: plan.items.reduce((s, i) => s + i.ml, 0),
+            status: 'completed',
+          });
+          notify('success', 'Your drink is ready!');
+          window.setTimeout(onExit, 2800);
+        } else {
+          for (const n of usedPumps) data.updatePump(n, { requiresCleaning: true });
+          data.recordHistory({
+            recipeId: recipe.id,
+            recipeName: recipe.name,
+            glass: size,
+            totalMl: plan.items.reduce((s, i) => s + i.ml, 0),
+            status: 'stopped',
+          });
+        }
+      },
+    );
+    engineRef.current = engine;
+    engine.start();
+    return () => {
+      // Leaving the screen must never leave a pump running.
+      engineRef.current?.stop();
+      engineRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Connection loss → hardware aborts; make sure the UI stops too.
+  useEffect(() => {
+    if (bt.connectionState !== 'connected' && engineRef.current && !result) {
+      engineRef.current.stop();
+    }
+  }, [bt.connectionState, result]);
+
+  const snap = snapshot ?? {
+    items: planRef.current.items.map((i) => ({
+      pumpNo: i.pumpNo,
+      ingredientId: i.ingredientId,
+      ml: i.ml,
+      durationMs: i.durationMs,
+      remainingMs: i.durationMs,
+      dispensedMl: 0,
+      status: 'queued' as const,
+    })),
+    paused: false,
+    totalMs: planRef.current.durationMs,
+    remainingMs: planRef.current.durationMs,
+    totalMl: targetMl,
+    dispensedMl: 0,
+  };
+
+  const percent = targetMl > 0 ? Math.min(100, Math.round((snap.dispensedMl / targetMl) * 100)) : 0;
+  const paused = snap.paused;
+
+  if (result === 'completed') {
+    return (
+      <div className="animate-rise flex min-h-[60vh] flex-col items-center justify-center text-center">
+        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-sky-400 text-[#04241a] shadow-[0_0_40px_rgb(74_222_155/0.45)]">
+          <Check className="h-10 w-10" strokeWidth={3} />
+        </div>
+        <h1 className="mt-5 text-[28px] font-extrabold tracking-tight">Your drink is ready!</h1>
+        <p className="mt-1 text-[14px] text-text-muted">
+          {recipe.name} · {targetMl} mL · Returning to Make Drink…
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="animate-rise space-y-4 pb-4">
+      <div className="text-center">
+        <p className="text-[11px] font-bold tracking-[0.18em] text-sky-400 uppercase">Pouring</p>
+        <h1 className="mt-0.5 text-[24px] leading-tight font-extrabold tracking-tight">{recipe.name}</h1>
+        <p className="text-[12px] text-text-muted">
+          {size} glass · {targetMl} mL · volumes are estimates from calibrated flow rates
+        </p>
+      </div>
+
+      {/* Animated glass */}
+      <div className="relative flex h-56 items-end justify-center overflow-hidden rounded-2xl border border-outline-soft bg-[radial-gradient(circle_at_50%_20%,#16324a,#071224_70%)]">
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
+        <div className="relative mb-6 h-44 w-32">
+          <div className="absolute inset-0 overflow-hidden rounded-t-xl rounded-b-[34px] border-2 border-white/25 bg-white/5 shadow-[inset_0_0_24px_rgb(255_255_255/0.06)]">
+            <div
+              className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-orange-600 via-amber-400 to-rose-400 transition-[height] duration-200 ease-linear"
+              style={{ height: `${Math.max(4, percent)}%` }}
+            >
+              <div className="absolute inset-x-0 top-0 h-1.5 bg-white/35" />
+            </div>
+            <div className="absolute top-3 left-4 h-16 w-1.5 rounded-full bg-white/20" />
+          </div>
+        </div>
+      </div>
+
+      {/* Overall progress */}
+      <div className="rounded-2xl border border-outline-soft bg-surface p-4">
+        <div className="flex items-end justify-between">
+          <span className="text-[38px] leading-none font-extrabold tracking-tight tabular-nums">
+            {percent}%
+          </span>
+          <span className="pb-1 text-right text-[13px] font-semibold text-text-muted">
+            Estimated {snap.dispensedMl.toFixed(0)} of {targetMl} mL
+            <br />
+            <span className="text-[11px]">
+              {snap.remainingMs > 0 ? `≈ ${Math.ceil(snap.remainingMs / 1000)} s remaining` : 'Finishing…'}
+              {paused ? ' · PAUSED' : ''}
+            </span>
+          </span>
+        </div>
+        <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#1b2836]">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-sky-400 to-sky-300 transition-[width] duration-200"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Ingredients progress */}
+      <div>
+        <h2 className="mb-2 text-[15px] font-bold">Ingredients</h2>
+        <div className="overflow-hidden rounded-2xl border border-outline-soft bg-surface">
+          {snap.items.map((item) => {
+            const ing = ingredientMap.get(item.ingredientId);
+            const itemPct = item.ml > 0 ? Math.min(100, Math.round((item.dispensedMl / item.ml) * 100)) : 0;
+            return (
+              <div key={item.pumpNo} className="flex items-center gap-3 border-b border-outline-soft px-3 py-3 last:border-b-0">
+                <IngredientPhoto ingredient={ing} className="h-10 w-10 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[13px] font-bold">{ing?.name ?? item.ingredientId}</span>
+                    <span className="shrink-0 text-[12px] font-semibold text-text-muted">
+                      {item.dispensedMl.toFixed(0)} of {item.ml} mL
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1b2836]">
+                    <div
+                      className={cn(
+                        'h-full rounded-full transition-[width] duration-200',
+                        item.status === 'done' ? 'bg-sky-400' : 'bg-gradient-to-r from-sky-500 to-sky-300',
+                      )}
+                      style={{ width: `${item.status === 'done' ? 100 : itemPct}%` }}
+                    />
+                  </div>
+                  <p className="mt-1 text-[10px] text-text-muted">
+                    Pump {item.pumpNo} · {item.status === 'running' ? 'running' : item.status === 'done' ? 'done' : item.status === 'queued' ? 'waiting for a free pump slot' : 'stopped'}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {result === 'stopped' ? (
+        <div className="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4 text-center">
+          <p className="text-[15px] font-bold text-rose-200">Pour stopped</p>
+          <p className="mt-1 text-[12px] text-text-muted">All pumps were commanded to stop. Used pumps are marked for cleaning.</p>
+          <button type="button" onClick={onExit} className="btn-secondary mt-3 h-11 w-full text-[13px]">
+            Return to Make Drink
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => (paused ? engineRef.current?.resume() : engineRef.current?.pause())}
+            className="btn-secondary h-14 text-[15px]"
+          >
+            {paused ? <Play className="h-5 w-5 text-sky-400" /> : <Pause className="h-5 w-5 text-sky-400" />}
+            {paused ? 'Resume' : 'Pause'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              engineRef.current?.stop();
+              // Require ESP32 confirmation: read STATUS after the abort settles.
+              window.setTimeout(() => {
+                void manager.readStatus().then((st) => {
+                  if (st && st.includes('POUR:RUNNING')) {
+                    notify('error', 'ESP32 still reports a running pump — press Emergency Stop!');
+                  }
+                });
+              }, 300);
+            }}
+            className="btn-danger-solid h-14 text-[15px]"
+          >
+            <Square className="h-5 w-5" /> Stop Pour
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

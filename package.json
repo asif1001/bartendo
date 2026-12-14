@@ -1,8 +1,8 @@
 {
-  "name": "bartendo",
+  "name": "smart-bartender",
   "private": true,
   "version": "1.0.0",
-  "description": "Bartendo Stage 1 — BLE pump calibration, direction configuration and testing for the ESP32-S3 bartender machine",
+  "description": "Smart Bartender - recipes, shelves and BLE pour control for the ESP32-S3 bartender machine",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -20,6 +20,7 @@
     "@capacitor/android": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/ios": "^8.0.0",
+    "firebase": "^13.5.0",
     "lucide-react": "^0.548.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

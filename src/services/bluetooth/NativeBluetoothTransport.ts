@@ -207,6 +207,22 @@ export class NativeBluetoothTransport implements BluetoothTransport {
     }
   }
 
+  async read(): Promise<string> {
+    const id = this.connectedId;
+    if (id === null) {
+      throw new BluetoothError('not-connected', 'Not connected to the ESP32.');
+    }
+    try {
+      const value = await BleClient.read(id, SERVICE_UUID, this.config.characteristicUuid);
+      return new TextDecoder().decode(value);
+    } catch (error) {
+      throw new BluetoothError(
+        'disconnected',
+        error instanceof Error ? error.message : 'Read failed.',
+      );
+    }
+  }
+
   isConnected(): boolean {
     return this.connectedId !== null;
   }
