@@ -1,7 +1,13 @@
 /**
- * Firebase bootstrap. The app is fully functional offline/local without these
- * values; once the VITE_FIREBASE_* env vars are supplied (see .env.example and
- * docs/FIREBASE_SETUP.md) auth, Firestore and Storage switch on automatically.
+ * Firebase bootstrap.
+ *
+ * The web config below is the public Firebase client configuration (safe to
+ * ship in a web app — access is controlled by firestore.rules / storage.rules).
+ * VITE_FIREBASE_* environment variables, when present, override these values
+ * (useful for pointing staging builds at a different project).
+ *
+ * The app remains fully usable offline if Firebase is unreachable; auth/cloud
+ * features simply fail gracefully.
  */
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
@@ -10,24 +16,27 @@ import { getStorage, type FirebaseStorage } from 'firebase/storage';
 
 const env = import.meta.env as unknown as Record<string, string | undefined>;
 
-const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY ?? '',
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN ?? '',
-  projectId: env.VITE_FIREBASE_PROJECT_ID ?? '',
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET ?? '',
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '',
-  appId: env.VITE_FIREBASE_APP_ID ?? '',
+const DEFAULT_CONFIG = {
+  apiKey: 'AIzaSyABN78jpyRIi8MQa8Ekrxz6sWWNc_WRTVM',
+  authDomain: 'moneta-99f82.firebaseapp.com',
+  projectId: 'moneta-99f82',
+  storageBucket: 'moneta-99f82.firebasestorage.app',
+  messagingSenderId: '891969213359',
+  appId: '1:891969213359:web:77b9470d8b14f63b96955a',
+};
+
+export const firebaseConfig = {
+  apiKey: env.VITE_FIREBASE_API_KEY || DEFAULT_CONFIG.apiKey,
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || DEFAULT_CONFIG.authDomain,
+  projectId: env.VITE_FIREBASE_PROJECT_ID || DEFAULT_CONFIG.projectId,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || DEFAULT_CONFIG.storageBucket,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || DEFAULT_CONFIG.messagingSenderId,
+  appId: env.VITE_FIREBASE_APP_ID || DEFAULT_CONFIG.appId,
 };
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId,
 );
-
-export const firebaseConfigForDocs = {
-  authDomain: firebaseConfig.authDomain,
-  projectId: firebaseConfig.projectId,
-  storageBucket: firebaseConfig.storageBucket,
-};
 
 let app: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
