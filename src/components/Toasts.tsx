@@ -15,12 +15,18 @@ const ICONS: Record<ToastEntry['type'], typeof Check> = {
 };
 
 const STYLES: Record<ToastEntry['type'], string> = {
-  error: 'border-rose-500/40 bg-rose-950/80 text-rose-100',
-  success: 'border-emerald-500/40 bg-emerald-950/80 text-emerald-100',
-  info: 'border-sky-500/40 bg-sky-950/80 text-sky-100',
+  error: 'border-rose-400/30 text-rose-100',
+  success: 'border-sky-400/35 text-sky-50',
+  info: 'border-white/10 text-white',
 };
 
-/** Top-anchored auto-stacking notification host. */
+const ICON_STYLES: Record<ToastEntry['type'], string> = {
+  error: 'bg-rose-500/20 text-rose-300',
+  success: 'bg-sky-400/20 text-sky-300',
+  info: 'bg-sky-400/15 text-sky-300',
+};
+
+/** Top-anchored auto-stacking notification host — dark glass pills. */
 export function Toasts({ toasts, onDismiss }: ToastsProps) {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-4">
@@ -29,17 +35,19 @@ export function Toasts({ toasts, onDismiss }: ToastsProps) {
         return (
           <div
             key={toast.id}
-            className={`animate-toast-in pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border px-4 py-3 backdrop-blur-md ${STYLES[toast.type]}`}
+            className={`animate-toast-in pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border bg-[#0b1828]/95 px-3.5 py-2.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)] backdrop-blur-xl ${STYLES[toast.type]}`}
           >
-            <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-            <p className="flex-1 text-[13px] leading-snug">{toast.message}</p>
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${ICON_STYLES[toast.type]}`}>
+              <Icon className="h-3.5 w-3.5" strokeWidth={2.6} />
+            </span>
+            <p className="flex-1 text-[12.5px] leading-snug font-medium">{toast.message}</p>
             <button
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="shrink-0 opacity-60 transition hover:opacity-100"
+              className="shrink-0 rounded-full p-1 text-white/50 transition hover:bg-white/5 hover:text-white"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         );

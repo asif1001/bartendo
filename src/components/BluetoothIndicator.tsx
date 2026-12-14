@@ -27,8 +27,8 @@ export function BluetoothIndicator({ state, showLabel = true, onPress }: Bluetoo
     resolved = {
       Icon: BluetoothConnected,
       label: 'Connected',
-      // Solid gold coin — the machine is live.
-      cls: 'text-[#2b1d07] bg-gradient-to-br from-sky-300 to-sky-500 border-transparent shadow-[0_0_20px_rgb(199_145_58/0.6)]',
+      // Solid mint pill — the machine is live.
+      cls: 'text-[#03241a] bg-gradient-to-br from-[#7df5c3] to-[#3ddc9c] border-transparent shadow-[0_8px_24px_-6px_rgb(52_211_153/0.7)]',
       glow: true,
     };
   } else if (connectionState === 'connecting') {
@@ -40,7 +40,7 @@ export function BluetoothIndicator({ state, showLabel = true, onPress }: Bluetoo
   } else if (availabilityChecked && availability === 'unavailable') {
     resolved = { Icon: BluetoothOff, label: 'BLE Unavailable', cls: 'text-rose-300 border-rose-400/40 bg-rose-500/10' };
   } else {
-    resolved = { Icon: Bluetooth, label: 'Connect', cls: 'text-text-muted border-outline bg-surface-2' };
+    resolved = { Icon: Bluetooth, label: 'Connect', cls: 'text-text-muted border-[color:var(--border-glass)] bg-white/[0.04]' };
   }
 
   const IndicatorIcon = resolved.Icon;

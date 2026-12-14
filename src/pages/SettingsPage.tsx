@@ -83,7 +83,7 @@ function ScreenHeader({ title, onBack }: { title: string; onBack: () => void }) 
       >
         <ArrowLeft className="h-5 w-5" />
       </button>
-      <h1 className="truncate text-[26px] leading-tight font-extrabold tracking-tight">{title}</h1>
+      <h1 className="truncate text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{title}</h1>
     </div>
   );
 }
@@ -572,7 +572,7 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
   if (view === 'home') {
     return (
       <div className="animate-rise space-y-4 pb-2">
-        <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">Settings</h1>
+        <h1 className="page-title">Settings</h1>
 
         <button
           type="button"
@@ -1212,13 +1212,20 @@ function HubTile({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex min-h-[128px] flex-col items-center justify-center gap-2 rounded-2xl border bg-surface p-4 text-center transition active:scale-[0.97]',
-        highlight ? 'border-sky-400/70 bg-sky-400/5' : 'border-outline-soft',
+        'pressable relative flex min-h-[138px] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-3xl border p-4 text-center',
+        'bg-[linear-gradient(180deg,var(--card-top),var(--card-bottom))]',
+        'shadow-[0_20px_44px_-28px_rgb(0_0_0/0.85),inset_0_1px_0_rgb(255_255_255/0.045)]',
+        highlight ? 'border-sky-400/60' : 'border-[color:var(--border-glass)]',
       )}
     >
-      {icon}
-      <span className="text-[15px] leading-tight font-bold">{title}</span>
-      <span className="text-[11px] leading-snug text-text-muted">{subtitle}</span>
+      {highlight && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgb(74_222_155/0.18),transparent_70%)]" />
+      )}
+      <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-400/[0.12] text-sky-400 ring-1 ring-sky-400/20 ring-inset">
+        {icon}
+      </span>
+      <span className="relative mt-1 text-[14px] leading-tight font-bold tracking-[-0.01em]">{title}</span>
+      <span className="relative text-[11px] leading-snug text-text-muted">{subtitle}</span>
     </button>
   );
 }

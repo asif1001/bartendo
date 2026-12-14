@@ -161,7 +161,7 @@ export function BluetoothCard({ manager, state, lastDevice, notify }: BluetoothC
             type="button"
             disabled={acting || scanning || busy || !availabilityChecked || availability === 'unavailable'}
             onClick={handleScan}
-            className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-sky-500 text-[15px] font-bold text-slate-950 shadow-lg shadow-sky-500/25 transition active:scale-[0.97] disabled:opacity-40"
+            className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#66f0b6] to-[#34d399] text-[15px] font-bold text-[#03241a] shadow-[0_12px_28px_-12px_rgb(52_211_153/0.65),inset_0_1px_0_rgb(255_255_255/0.4)] transition active:scale-[0.98] disabled:opacity-40"
           >
             {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             {scanning ? 'Scanning…' : 'Scan'}

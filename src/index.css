@@ -5,29 +5,43 @@
 
 :root,
 .light {
-  --app-bg: #f4f7f9;
-  --app-bg-accent: #e6eef2;
+  --app-bg: #f3f6f9;
+  --app-bg-accent: #e6eef3;
   --surface: #ffffff;
-  --surface-2: #eef3f6;
-  --outline: #d3dee6;
-  --outline-soft: #e3ebf0;
-  --text: #0c1620;
-  --text-muted: #5b7083;
+  --surface-2: #eef3f7;
+  --outline: #d5e0e8;
+  --outline-soft: #e4ecf1;
+  --text: #0b1622;
+  --text-muted: #5a6f82;
   --shadow-color: 12 30 44;
+  --card-top: #ffffff;
+  --card-bottom: #f9fbfd;
+  --border-glass: rgb(12 30 44 / 0.08);
+  --input-bg: #f2f6f9;
+  --nav-bg: rgb(255 255 255 / 0.94);
+  --glow-1: rgb(52 211 153 / 0.12);
+  --glow-2: rgb(59 130 246 / 0.08);
   color-scheme: light;
 }
 
-/* Stage 1 design system — deep navy surfaces + mint accent (reference theme) */
+/* Smart Bartender design system — deep navy surfaces + mint accent */
 .dark {
-  --app-bg: #070c12;
-  --app-bg-accent: #0e1c26;
-  --surface: #0d151f;
-  --surface-2: #131e2b;
-  --outline: #223142;
-  --outline-soft: #182433;
-  --text: #f2f6fa;
-  --text-muted: #8ea2b6;
+  --app-bg: #071224;
+  --app-bg-accent: #0c1d33;
+  --surface: #0c1826;
+  --surface-2: #122032;
+  --outline: #22344a;
+  --outline-soft: #17283a;
+  --text: #f4f8fb;
+  --text-muted: #93a6ba;
   --shadow-color: 0 0 0;
+  --card-top: #101e2f;
+  --card-bottom: #0c1826;
+  --border-glass: rgb(255 255 255 / 0.065);
+  --input-bg: #0b1624;
+  --nav-bg: rgb(8 17 30 / 0.94);
+  --glow-1: rgb(52 211 153 / 0.09);
+  --glow-2: rgb(37 99 235 / 0.10);
   color-scheme: dark;
 }
 
@@ -66,14 +80,53 @@ body,
   height: 100%;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   @apply bg-app-bg text-text antialiased;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   background:
-    radial-gradient(900px 420px at 85% -10%, color-mix(in srgb, var(--app-bg-accent) 85%, transparent), transparent),
+    radial-gradient(1100px 500px at 88% -12%, var(--glow-1), transparent 60%),
+    radial-gradient(800px 420px at -10% 25%, var(--glow-2), transparent 60%),
     var(--app-bg);
   background-attachment: fixed;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(74 222 155 / 0.3);
+}
+
+/* thin, unobtrusive scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(147 166 186 / 0.25) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(147 166 186 / 0.25);
+  border-radius: 9999px;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(74 222 155 / 0.7);
+  outline-offset: 2px;
+}
+
+button,
+[role='button'] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+img {
+  -webkit-user-drag: none;
 }
 
 /* ---------- motion ---------- */
@@ -111,12 +164,31 @@ body {
   }
 }
 
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes liquid-wave {
+  0%,
+  100% {
+    transform: translateX(-4%) skewX(-2deg);
+  }
+  50% {
+    transform: translateX(4%) skewX(2deg);
+  }
+}
+
 .animate-rise {
-  animation: rise 0.3s ease both;
+  animation: rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-toast-in {
-  animation: toast-in 0.25s ease both;
+  animation: toast-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-pulse-ring {
@@ -127,24 +199,69 @@ body {
   font-family: var(--font-display);
 }
 
-/* Tactile press */
+/* ---------- typography helpers ---------- */
+.page-title {
+  @apply text-[30px] leading-[1.08] font-extrabold tracking-[-0.03em] text-text;
+}
+
+.section-title {
+  @apply text-[15px] font-bold tracking-[-0.01em] text-text;
+}
+
+.eyebrow {
+  @apply text-[10.5px] font-bold tracking-[0.18em] text-text-muted uppercase;
+}
+
+/* ---------- controls ---------- */
 .btn-primary {
-  @apply flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-sky-400 to-sky-500 font-bold text-[#04241a] shadow-[0_10px_24px_-10px_rgb(52_211_153/0.7)] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none;
+  @apply flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#66f0b6] to-[#34d399] text-[15px] font-bold text-[#03241a] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none;
+  box-shadow:
+    0 12px 28px -12px rgb(52 211 153 / 0.65),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
 }
 
 .btn-secondary {
-  @apply flex items-center justify-center gap-2 rounded-2xl border border-outline bg-surface-2 font-semibold text-text transition active:scale-[0.98] disabled:opacity-40;
+  @apply flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border-glass)] bg-white/[0.04] font-semibold text-text transition active:scale-[0.98] disabled:opacity-40;
+}
+.light .btn-secondary {
+  @apply border-outline bg-surface;
 }
 
 .btn-danger {
-  @apply flex items-center justify-center gap-2 rounded-2xl border border-rose-400/60 bg-rose-500/10 font-bold text-rose-300 transition active:scale-[0.98] disabled:opacity-40;
+  @apply flex items-center justify-center gap-2 rounded-2xl border border-rose-400/35 bg-rose-500/[0.08] font-bold text-rose-300 transition active:scale-[0.98] disabled:opacity-40;
 }
 
 .btn-danger-solid {
-  @apply flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-600 font-bold text-white shadow-[0_10px_24px_-10px_rgb(239_68_68/0.7)] transition active:scale-[0.98] disabled:opacity-40;
+  @apply flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-600 font-bold text-white transition active:scale-[0.98] disabled:opacity-40;
+  box-shadow:
+    0 12px 28px -12px rgb(239 68 68 / 0.65),
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
 }
 
-/* Segmented control (Forward / Reverse, tabs) */
 .segment {
   @apply flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[13px] font-bold transition active:scale-[0.98] disabled:opacity-40;
+}
+
+.input {
+  @apply h-12 w-full rounded-2xl border border-[color:var(--outline)] bg-[color:var(--input-bg)] text-[15px] text-text outline-none transition placeholder:text-text-muted/55;
+}
+.input:focus {
+  border-color: rgb(74 222 155 / 0.65);
+  box-shadow: 0 0 0 4px rgb(74 222 155 / 0.1);
+}
+
+.pill {
+  @apply inline-flex items-center gap-1.5 rounded-full border border-[color:var(--border-glass)] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-text-muted;
+}
+.light .pill {
+  @apply border-outline bg-surface;
+}
+
+.icon-chip {
+  @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-400/10 text-sky-400 ring-1 ring-sky-400/20 ring-inset;
+}
+
+/* Press feedback for cards and tiles */
+.pressable {
+  @apply transition duration-200 active:scale-[0.98];
 }

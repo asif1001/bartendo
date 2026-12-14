@@ -281,7 +281,7 @@ export function ShelvesPage() {
         </div>
 
         <div className="relative overflow-hidden rounded-2xl border border-outline-soft bg-surface">
-          <Photo src={ing?.image} alt={ing?.name ?? 'Empty'} className="h-64 w-full" tint={ing?.colour} fallback="ðŸ¾" />
+          <Photo src={ing?.image} alt={ing?.name ?? 'Empty'} className="h-64 w-full" tint={ing?.colour} />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050b12] via-[#050b12]/75 to-transparent p-4 pt-14">
             <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/50 bg-sky-400/10 px-2.5 py-1 text-[11px] font-bold text-sky-300">
               <Check className="h-3 w-3" /> Assigned
@@ -317,14 +317,14 @@ export function ShelvesPage() {
   return (
     <div className="animate-rise space-y-4 pb-4">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">Shelves</h1>
+        <h1 className="page-title">Shelves</h1>
         <span className="mb-1 rounded-full border border-outline bg-surface px-3 py-1.5 text-[12px] font-bold text-text-muted">
           {assignedCount} of 8 assigned
         </span>
       </div>
 
       {/* Wooden shelf */}
-      <div className="overflow-hidden rounded-2xl border border-amber-900/50 bg-[linear-gradient(180deg,#2a1a0e,#150d07)] shadow-[inset_0_0_40px_rgb(0_0_0/0.6)]">
+      <div className="overflow-hidden rounded-[28px] border border-amber-900/50 bg-[linear-gradient(180deg,#2b1b0f,#140c07)] shadow-[0_28px_60px_-28px_rgb(0_0_0/0.9),inset_0_0_50px_rgb(0_0_0/0.6)]">
         {LEVELS.map(([a, b], levelIdx) => (
           <div
             key={levelIdx}
@@ -334,7 +334,8 @@ export function ShelvesPage() {
               'after:absolute after:inset-x-0 after:bottom-0 after:h-2.5 after:bg-[linear-gradient(180deg,#5b3418,#3a1f0d)] after:shadow-[0_6px_14px_rgb(0_0_0/0.55)]',
             )}
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-9 rounded-b-[50%] bg-[radial-gradient(ellipse_at_top,rgb(255_198_130/0.20),transparent_72%)]" />
+            <div className="relative grid grid-cols-2 gap-3">
               {[a, b].map((n) => {
                 const p = data.pumps.find((x) => x.pumpNo === n)!;
                 const ing = p.ingredientId ? ingredientMap.get(p.ingredientId) : undefined;
@@ -346,13 +347,7 @@ export function ShelvesPage() {
                     className="flex items-center gap-2 rounded-xl border border-amber-200/15 bg-black/25 p-2 text-left backdrop-blur transition active:scale-[0.97]"
                   >
                     <div className="relative h-14 w-10 shrink-0">
-                      <Photo
-                        src={ing.image}
-                        alt={ing.name}
-                        className="h-full w-full rounded-lg border border-white/10"
-                        tint={ing.colour}
-                        fallback="ðŸ¾"
-                      />
+                      <IngredientPhoto ingredient={ing} className="h-full w-full rounded-xl border border-white/10 text-[15px]" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-bold tracking-wide text-amber-200/70 uppercase">

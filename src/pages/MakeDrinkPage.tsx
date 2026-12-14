@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Bluetooth,
   Check,
   Heart,
   Play,
   Search,
+  Sparkles,
   TriangleAlert,
+  X,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { getAvailableRecipes } from '../services/matching';
@@ -14,6 +17,7 @@ import type { GlassSize, Recipe } from '../types/models';
 import { GLASS_CAPACITY, GLASS_LABEL } from '../types/models';
 import { buildPourItems } from '../services/pourEngine';
 import { Photo, IngredientPhoto } from '../components/Photo';
+import { Card } from '../components/Card';
 import { cn } from '../utils/format';
 import { PourView } from './PourView';
 
@@ -94,7 +98,8 @@ export function MakeDrinkPage() {
               ml: s === 'small' ? selected.totalSmallMl : s === 'medium' ? selected.totalMediumMl : selected.totalLargeMl,
             }));
     const activeSize = sizeOptions.some((o) => o.key === size) ? size : 'medium';
-    const total = activeSize === 'small' ? selected.totalSmallMl : activeSize === 'medium' ? selected.totalMediumMl : selected.totalLargeMl;
+    const total =
+      activeSize === 'small' ? selected.totalSmallMl : activeSize === 'medium' ? selected.totalMediumMl : selected.totalLargeMl;
     const capacity = GLASS_CAPACITY[activeSize];
     const sizeHeading = variantKind === 'strength' ? 'Strength' : variantKind === 'single' ? 'Serve' : 'Glass Size';
     const isFav = data.favourites.includes(selected.id);
@@ -102,9 +107,8 @@ export function MakeDrinkPage() {
     const requiredPumps = plan.items.map((i) => data.pumps.find((p) => p.pumpNo === i.pumpNo)!);
     const needsPriming = requiredPumps.filter((p) => p && !p.isPrimed);
     const needsCleaning = requiredPumps.filter((p) => p && p.requiresCleaning);
-    // Glass capacities apply to glass-sized recipes (personal recipes and
-    // classic glass recipes). Workbook strength recipes are authored for their
-    // own serve sizes (light/standard/hard), so they are not capacity-clamped.
+    // Glass capacities apply to glass-sized recipes (personal recipes).
+    // Workbook strength recipes are authored for their own serve sizes.
     const overCapacity = variantKind === 'glass' && total > capacity;
     const canPour =
       connected &&
@@ -122,41 +126,51 @@ export function MakeDrinkPage() {
 
     return (
       <div className="animate-rise space-y-4 pb-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setSelectedId(null)}
-            aria-label="Back to drinks"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline bg-surface transition active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="min-w-0 flex-1 truncate text-[24px] font-extrabold tracking-tight">
-            {selected.name}
-          </h1>
-          <button
-            type="button"
-            onClick={() => data.toggleFavourite(selected.id)}
-            aria-label={isFav ? 'Remove favourite' : 'Add favourite'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-outline bg-surface transition active:scale-95"
-          >
-            <Heart className={cn('h-5 w-5', isFav ? 'fill-rose-400 text-rose-400' : 'text-text-muted')} />
-          </button>
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl border border-outline-soft">
-          <Photo src={selected.image} alt={selected.name} className="h-56 w-full" />
-          <span className="absolute top-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">
-            {selected.category === 'cocktail' ? 'Cocktail' : 'Mocktail'}
-          </span>
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050b12] via-[#050b12]/70 to-transparent p-4 pt-10">
-            <p className="text-[12px] text-white/75">{selected.description}</p>
+        {/* Hero */}
+        <div className="relative overflow-hidden rounded-[28px] border border-[color:var(--border-glass)] shadow-[0_28px_60px_-28px_rgb(0_0_0/0.9)]">
+          <Photo src={selected.image} alt={selected.name} className="h-[260px] w-full" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/55 to-black/10" />
+          <div className="absolute top-3 right-3 left-3 z-10 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              aria-label="Back to drinks"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-md transition active:scale-90"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => data.toggleFavourite(selected.id)}
+              aria-label={isFav ? 'Remove favourite' : 'Add favourite'}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/40 backdrop-blur-md transition active:scale-90"
+            >
+              <Heart className={cn('h-5 w-5', isFav ? 'fill-rose-400 text-rose-400' : 'text-white')} />
+            </button>
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 pt-14">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-sky-200 uppercase backdrop-blur">
+              {selected.category === 'cocktail' ? 'Cocktail' : 'Mocktail'}
+            </span>
+            <h1 className="mt-2 text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-white">
+              {selected.name}
+            </h1>
+            <p className="mt-1 max-w-[92%] text-[12.5px] leading-snug text-white/70">{selected.description}</p>
           </div>
         </div>
 
-        {/* Glass size / strength / serve */}
+        {/* Serve / strength / glass size */}
         <div>
-          <h2 className="mb-2 text-[15px] font-bold">{sizeHeading}</h2>
+          <div className="mb-2 flex items-baseline justify-between px-1">
+            <h2 className="section-title">{sizeHeading}</h2>
+            <span className="text-[11px] font-medium text-text-muted">
+              {variantKind === 'strength'
+                ? 'Spirit strength · mixers unchanged'
+                : variantKind === 'single'
+                  ? 'Ready-to-pour serve'
+                  : `${sizeOptions.length} glass sizes`}
+            </span>
+          </div>
           <div className={cn('grid gap-2', sizeOptions.length === 1 ? 'grid-cols-1' : 'grid-cols-3')}>
             {sizeOptions.map((opt) => {
               const active = activeSize === opt.key;
@@ -166,55 +180,54 @@ export function MakeDrinkPage() {
                   type="button"
                   onClick={() => setSize(opt.key)}
                   className={cn(
-                    'flex h-[62px] flex-col items-center justify-center rounded-xl border text-[13px] font-bold transition active:scale-95',
+                    'relative flex h-[66px] flex-col items-center justify-center gap-0.5 rounded-2xl border text-[13px] font-bold transition active:scale-[0.97]',
                     active
-                      ? 'border-sky-400 bg-sky-400/15 text-sky-300'
-                      : 'border-outline bg-surface text-text',
+                      ? 'border-sky-400/80 bg-sky-400/[0.12] text-sky-200 shadow-[0_0_0_3px_rgb(74_222_155/0.10)]'
+                      : 'border-[color:var(--border-glass)] bg-[color:var(--card-top)] text-text',
                   )}
                 >
                   <span>{opt.label}</span>
-                  <span className={cn('text-[11px] font-semibold', active ? 'text-sky-300/80' : 'text-text-muted')}>
+                  <span className={cn('text-[11px] font-semibold', active ? 'text-sky-300/85' : 'text-text-muted')}>
                     {opt.ml} mL
                   </span>
                 </button>
               );
             })}
           </div>
-          {variantKind === 'strength' && (
-            <p className="mt-1.5 text-[11px] text-text-muted">
-              Light / Standard / Hard adjusts only the spirit quantity — mixers stay the same.
-            </p>
-          )}
         </div>
 
         {/* Ingredients */}
-        <div>
-          <h2 className="mb-2 text-[15px] font-bold">Ingredients</h2>
-          <div className="overflow-hidden rounded-2xl border border-outline-soft bg-surface">
+        <Card className="!p-0">
+          <div className="flex items-center justify-between px-4 pt-4 pb-2">
+            <h2 className="section-title">Ingredients</h2>
+            <span className="pill">{selected.ingredients.length} items</span>
+          </div>
+          <div className="px-2">
             {selected.ingredients.map((row) => {
               const ing = ingredientMap.get(row.ingredientId);
               const ml = activeSize === 'small' ? row.smallMl : activeSize === 'medium' ? row.mediumMl : row.largeMl;
               return (
                 <div
                   key={row.ingredientId}
-                  className="flex items-center gap-3 border-b border-outline-soft px-3 py-2.5 last:border-b-0"
+                  className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-white/[0.02]"
                 >
-                  <IngredientPhoto ingredient={ing} className="h-9 w-9 shrink-0" />
+                  <IngredientPhoto ingredient={ing} className="h-10 w-10 shrink-0" />
                   <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
                     {ing?.name ?? row.ingredientId}
                   </span>
-                  <span className="text-[14px] font-bold text-sky-300">{ml} mL</span>
+                  <span className="text-[14px] font-bold text-sky-300 tabular-nums">{ml} mL</span>
                 </div>
               );
             })}
-            <div className="flex items-center justify-between bg-surface-2 px-3 py-3 text-[14px] font-extrabold">
-              <span>Total</span>
-              <span className={cn(overCapacity && 'text-rose-400')}>
-                {total} mL {overCapacity && `/ ${capacity} mL`}
-              </span>
-            </div>
           </div>
-        </div>
+          <div className="mt-2 flex items-center justify-between rounded-b-3xl border-t border-[color:var(--border-glass)] bg-white/[0.025] px-4 py-3.5">
+            <span className="text-[13px] font-bold tracking-wide text-text-muted uppercase">Total</span>
+            <span className={cn('text-[17px] font-extrabold tabular-nums', overCapacity ? 'text-rose-400' : 'text-text')}>
+              {total} mL
+              {overCapacity && <span className="ml-1 text-[12px] font-semibold text-rose-300">/ {capacity} mL</span>}
+            </span>
+          </div>
+        </Card>
 
         {/* Pre-pour validation */}
         {!canPour && (
@@ -262,24 +275,21 @@ export function MakeDrinkPage() {
           </div>
         )}
 
-        <p className="flex items-start gap-2 px-1 text-[12px] text-text-muted">
+        <p className="flex items-start gap-2 px-1 text-[12px] leading-snug text-text-muted">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-          Place the correct empty {variantKind === 'glass' ? `${GLASS_LABEL[activeSize]} ` : ''}glass under the dispensing outlet before pouring.
+          Place the correct empty {variantKind === 'glass' ? `${GLASS_LABEL[activeSize]} ` : ''}glass under
+          the dispensing outlet before pouring.
         </p>
 
-        <button
-          type="button"
-          onClick={startPour}
-          disabled={!canPour}
-          className="btn-primary h-14 w-full text-[16px]"
-        >
-          <Play className="h-5 w-5" /> Start Pour
+        <button type="button" onClick={startPour} disabled={!canPour} className="btn-primary h-14 w-full text-[16px]">
+          <Play className="h-5 w-5" fill="currentColor" /> Start Pour
         </button>
 
         {plan.items.length > 0 && (
-          <p className="text-center text-[11px] text-text-muted">
-            Estimated time ≈ {Math.ceil(plan.durationMs / 1000)} s · max 4 pumps at once · dispensed
-            volumes are estimates from calibrated flow rates
+          <p className="text-center text-[11px] leading-relaxed text-text-muted">
+            Estimated time ≈ {Math.ceil(plan.durationMs / 1000)} s · up to 4 pumps at once
+            <br />
+            Dispensed volumes are estimates based on calibrated flow rates.
           </p>
         )}
       </div>
@@ -287,19 +297,29 @@ export function MakeDrinkPage() {
   }
 
   /* ---------------------------- gallery view ---------------------------- */
+  const hero = filtered.find((r) => r.image);
+  const rest = hero ? filtered.filter((r) => r.id !== hero.id) : filtered;
+
   return (
-    <div className="animate-rise space-y-4 pb-2">
-      <div>
-        <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">Make Drink</h1>
-        <button
-          type="button"
-          onClick={() => openSettings('bluetooth')}
-          className="mt-1 flex items-center gap-2 text-[12px] font-semibold text-text-muted"
-        >
-          <span className={cn('h-2 w-2 rounded-full', connected ? 'bg-sky-400' : 'bg-rose-400')} />
-          {connected ? `BLE Connected · ${bt.connectedDevice?.name ?? 'Asif_ESP32_RGB'}` : 'BLE Disconnected'}
-          <Bluetooth className="h-3.5 w-3.5" />
-        </button>
+    <div className="animate-rise space-y-5 pb-2">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="page-title">Make Drink</h1>
+          <button
+            type="button"
+            onClick={() => openSettings('bluetooth')}
+            className="mt-2 inline-flex items-center gap-2 rounded-full border border-[color:var(--border-glass)] bg-white/[0.04] py-1.5 pr-2.5 pl-2.5 text-[11.5px] font-semibold text-text-muted transition active:scale-95"
+          >
+            <span className={cn('h-2 w-2 rounded-full', connected ? 'bg-sky-400 shadow-[0_0_8px_rgb(74_222_155/0.9)]' : 'bg-rose-400')} />
+            {connected ? `Connected · ${bt.connectedDevice?.name ?? 'Asif_ESP32_RGB'}` : 'Tap to connect ESP32'}
+            <Bluetooth className="h-3.5 w-3.5 text-sky-400/80" />
+          </button>
+        </div>
+        {available.length > 0 && (
+          <span className="mb-1.5 shrink-0 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-[11.5px] font-bold text-sky-300">
+            {available.length} ready
+          </span>
+        )}
       </div>
 
       <div className="relative">
@@ -307,10 +327,20 @@ export function MakeDrinkPage() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search drinks..."
+          placeholder="Search drinks you can make..."
           aria-label="Search drinks"
-          className="h-12 w-full rounded-xl border border-outline bg-surface pr-4 pl-11 text-[15px] text-text outline-none transition placeholder:text-text-muted/70 focus:border-sky-400/60"
+          className="input pr-11 pl-11"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Clear search"
+            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-white/[0.06] p-1.5 text-text-muted transition active:scale-90"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
       <div className="flex gap-2">
@@ -328,8 +358,8 @@ export function MakeDrinkPage() {
             className={cn(
               'h-10 flex-1 rounded-full border text-[13px] font-bold transition active:scale-95',
               category === c.id
-                ? 'border-sky-400 bg-sky-400 text-[#04241a]'
-                : 'border-outline bg-surface text-text',
+                ? 'border-transparent bg-gradient-to-b from-[#63edb1] to-[#34d399] text-[#03241a] shadow-[0_8px_20px_-10px_rgb(52_211_155/0.7)]'
+                : 'border-[color:var(--border-glass)] bg-white/[0.03] text-text-muted hover:text-text',
             )}
           >
             {c.label}
@@ -340,61 +370,133 @@ export function MakeDrinkPage() {
       {available.length === 0 ? (
         <EmptyDrinks onGoShelves={() => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-outline-soft bg-surface p-6 text-center">
-          <p className="text-[14px] font-semibold">No matching drinks</p>
-          <p className="mt-1 text-[12px] text-text-muted">
-            Search and categories only filter drinks you can make right now.
+        <Card className="py-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.04] text-text-muted">
+            <Search className="h-5 w-5" />
+          </div>
+          <p className="mt-3 text-[14px] font-bold">No matching drinks</p>
+          <p className="mx-auto mt-1 max-w-[260px] text-[12px] leading-snug text-text-muted">
+            Search and categories only filter the drinks you can pour right now.
           </p>
-        </div>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setCategory('all');
+            }}
+            className="mt-3 text-[12px] font-bold text-sky-300"
+          >
+            Clear filters
+          </button>
+        </Card>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
-          {filtered.map((recipe) => {
-            const isFav = data.favourites.includes(recipe.id);
-            return (
-              <div key={recipe.id} className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(recipe.id);
-                    setSize('medium');
-                  }}
-                  className="group block w-full overflow-hidden rounded-2xl border border-outline-soft bg-surface text-left transition active:scale-[0.98]"
-                >
-                  <div className="relative">
-                    <Photo
-                      src={recipe.image}
-                      alt={recipe.name}
-                      className="aspect-square w-full transition duration-500 group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent p-2.5 pt-10">
-                      <span className="font-display block truncate text-[15px] leading-tight font-bold text-white">
-                        {recipe.name}
-                      </span>
-                      <span className="text-[10px] font-semibold tracking-wide text-white/65 uppercase">
-                        {recipe.category} · {recipe.totalMediumMl} mL
-                      </span>
-                    </div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => data.toggleFavourite(recipe.id)}
-                  aria-label={isFav ? `Remove ${recipe.name} from favourites` : `Add ${recipe.name} to favourites`}
-                  className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 backdrop-blur transition active:scale-90"
-                >
-                  <Heart className={cn('h-4 w-4', isFav ? 'fill-rose-400 text-rose-400' : 'text-white')} />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
+        <>
+          {hero && (
+            <div className="relative overflow-hidden rounded-[28px] border border-[color:var(--border-glass)] shadow-[0_30px_60px_-28px_rgb(0_0_0/0.9)]">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedId(hero.id);
+                  setSize('medium');
+                }}
+                className="group relative block w-full text-left"
+              >
+                <Photo
+                  src={hero.image}
+                  alt={hero.name}
+                  className="h-[232px] w-full transition duration-700 group-hover:scale-[1.04]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#040a13] via-[#040a13]/45 to-black/5" />
+                <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-2.5 py-1 text-[10px] font-bold tracking-[0.12em] text-sky-200 uppercase backdrop-blur">
+                  <Sparkles className="h-3 w-3" /> Ready to pour
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-4 pt-16">
+                  <p className="text-[24px] leading-tight font-extrabold tracking-[-0.02em] text-white">{hero.name}</p>
+                  <p className="mt-1 text-[11.5px] font-semibold tracking-wide text-white/70 uppercase">
+                    {hero.category} · {hero.variantKind === 'strength' ? `${hero.totalMediumMl} mL standard` : `${hero.totalMediumMl} mL`} · {hero.ingredients.length} ingredients
+                  </p>
+                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/[0.12] px-3 py-1.5 text-[12px] font-bold text-white backdrop-blur">
+                    View drink <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => data.toggleFavourite(hero.id)}
+                aria-label={
+                  data.favourites.includes(hero.id) ? `Remove ${hero.name} from favourites` : `Add ${hero.name} to favourites`
+                }
+                className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/40 backdrop-blur-md transition active:scale-90"
+              >
+                <Heart
+                  className={cn(
+                    'h-4 w-4',
+                    data.favourites.includes(hero.id) ? 'fill-rose-400 text-rose-400' : 'text-white',
+                  )}
+                />
+              </button>
+            </div>
+          )}
 
-      {available.length > 0 && (
-        <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-text-muted">
-          <Check className="h-3.5 w-3.5 text-sky-400" />
-          Showing {available.length} drink{available.length === 1 ? '' : 's'} you can make right now
-        </p>
+          {rest.length > 0 && (
+            <div>
+              <div className="mb-3 flex items-baseline justify-between px-1">
+                <h2 className="section-title">{hero ? 'More to pour' : 'Ready to pour'}</h2>
+                <span className="text-[11px] font-medium text-text-muted">
+                  {rest.length} {rest.length === 1 ? 'drink' : 'drinks'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {rest.map((recipe) => {
+                  const isFav = data.favourites.includes(recipe.id);
+                  return (
+                    <div key={recipe.id} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(recipe.id);
+                          setSize('medium');
+                        }}
+                        className="group block w-full overflow-hidden rounded-3xl border border-[color:var(--border-glass)] bg-[color:var(--card-bottom)] text-left shadow-[0_18px_36px_-24px_rgb(0_0_0/0.85)] transition active:scale-[0.98]"
+                      >
+                        <div className="relative overflow-hidden">
+                          <Photo
+                            src={recipe.image}
+                            alt={recipe.name}
+                            className="aspect-[4/5] w-full transition duration-700 group-hover:scale-[1.05]"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent p-3 pt-14">
+                            <span className="font-display block truncate text-[15px] leading-tight font-bold text-white">
+                              {recipe.name}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] font-semibold tracking-[0.08em] text-white/65 uppercase">
+                              {recipe.category} · {recipe.totalMediumMl} mL
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => data.toggleFavourite(recipe.id)}
+                        aria-label={
+                          isFav ? `Remove ${recipe.name} from favourites` : `Add ${recipe.name} to favourites`
+                        }
+                        className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/40 backdrop-blur-md transition active:scale-90"
+                      >
+                        <Heart className={cn('h-4 w-4', isFav ? 'fill-rose-400 text-rose-400' : 'text-white')} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11px] text-text-muted">
+            <Check className="h-3.5 w-3.5 text-sky-400" />
+            Showing only drinks every ingredient of which is on your shelves
+          </p>
+        </>
       )}
     </div>
   );
@@ -410,14 +512,16 @@ function IssueRow({
   onAction?: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-amber-400/40 bg-amber-400/5 px-3 py-2.5">
-      <TriangleAlert className="h-4 w-4 shrink-0 text-amber-300" />
-      <p className="min-w-0 flex-1 text-[12px] leading-snug text-amber-100/90">{text}</p>
+    <div className="flex items-center gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-3.5 py-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
+        <TriangleAlert className="h-4 w-4" />
+      </span>
+      <p className="min-w-0 flex-1 text-[12px] leading-snug text-amber-50/90">{text}</p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="shrink-0 rounded-lg bg-amber-400/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200"
+          className="shrink-0 rounded-full bg-amber-400/15 px-3 py-1.5 text-[11px] font-bold text-amber-200 transition active:scale-95"
         >
           {actionLabel}
         </button>
@@ -426,21 +530,27 @@ function IssueRow({
   );
 }
 
-function EmptyDrinks({ onGoShelves, hasAnyAssignment }: { onGoShelves: () => void; hasAnyAssignment: boolean }) {
+function EmptyDrinks({
+  onGoShelves,
+  hasAnyAssignment,
+}: {
+  onGoShelves: () => void;
+  hasAnyAssignment: boolean;
+}) {
   return (
-    <div className="rounded-2xl border border-dashed border-outline bg-surface/60 px-5 py-10 text-center">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-400/10 text-2xl">
-        🍸
+    <Card className="!p-7 text-center">
+      <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-sky-400/20 to-sky-400/[0.03] ring-1 ring-sky-400/25 ring-inset">
+        <Sparkles className="h-8 w-8 text-sky-400" strokeWidth={1.6} />
       </div>
-      <p className="mt-3 text-[15px] font-bold">No drinks available yet.</p>
-      <p className="mx-auto mt-1 max-w-[260px] text-[13px] leading-snug text-text-muted">
+      <p className="mt-4 text-[17px] font-extrabold tracking-tight">No drinks available yet</p>
+      <p className="mx-auto mt-1.5 max-w-[270px] text-[13px] leading-relaxed text-text-muted">
         {hasAnyAssignment
-          ? 'Assign the remaining ingredients in Shelves to discover available drinks.'
+          ? 'Assign the remaining ingredients in Shelves to discover drinks you can make.'
           : 'Assign ingredients in Shelves to discover available drinks.'}
       </p>
-      <button type="button" onClick={onGoShelves} className="btn-primary mx-auto mt-4 h-11 px-6 text-[13px]">
-        Go to Shelves
+      <button type="button" onClick={onGoShelves} className="btn-primary mx-auto mt-5 h-11 px-6 text-[13px]">
+        Go to Shelves <ArrowRight className="h-4 w-4" />
       </button>
-    </div>
+    </Card>
   );
 }

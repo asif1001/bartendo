@@ -250,7 +250,7 @@ export function MakeRecipePage() {
               onChange={(e) => setIngQuery(e.target.value)}
               placeholder="e.g. Lime"
               aria-label="Search ingredient name"
-              className="h-12 w-full rounded-xl border border-outline bg-surface pr-10 pl-11 text-[15px] outline-none focus:border-sky-400/60"
+              className="input pr-10 pl-11"
             />
             {ingQuery && (
               <button
@@ -412,7 +412,7 @@ export function MakeRecipePage() {
 
         <div className="flex gap-3">
           <div className="h-32 w-32 shrink-0 overflow-hidden rounded-2xl border border-outline-soft">
-            <Photo src={preview.image} alt={preview.name} className="h-full w-full" tint={preview.colour} fallback="🧃" />
+            <Photo src={preview.image} alt={preview.name} className="h-full w-full" tint={preview.colour} />
           </div>
           <div className="flex flex-1 flex-col justify-center gap-2">
             <button type="button" onClick={() => ingCameraRef.current?.click()} className="btn-secondary h-11 text-[12px]">
@@ -561,7 +561,7 @@ export function MakeRecipePage() {
   return (
     <div className="animate-rise space-y-4 pb-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">
+        <h1 className="page-title">
           {editingId ? 'Edit Recipe' : 'Make Recipe'}
         </h1>
         <button
@@ -582,7 +582,7 @@ export function MakeRecipePage() {
           value={name}
           onChange={(e) => setName(e.target.value.slice(0, 60))}
           placeholder="Tropical Sunset"
-          className="h-12 w-full rounded-xl border border-outline bg-surface px-4 text-[15px] outline-none focus:border-sky-400/60"
+          className="input px-4"
         />
       </div>
 
@@ -611,7 +611,7 @@ export function MakeRecipePage() {
           value={description}
           onChange={(e) => setDescription(e.target.value.slice(0, 160))}
           placeholder="A bright citrus blend."
-          className="h-12 w-full rounded-xl border border-outline bg-surface px-4 text-[14px] outline-none focus:border-sky-400/60"
+          className="input px-4 text-[14px]"
         />
       </div>
 
@@ -621,7 +621,7 @@ export function MakeRecipePage() {
           onClick={() => coverInputRef.current?.click()}
           className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-dashed border-outline"
         >
-          <Photo src={coverImage} alt="Recipe cover" className="h-full w-full" fallback="📷" />
+          <Photo src={coverImage} alt="Recipe cover" className="h-full w-full" fallbackIcon="camera" />
         </button>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-bold">Cover photo <span className="font-normal text-text-muted">(optional)</span></p>

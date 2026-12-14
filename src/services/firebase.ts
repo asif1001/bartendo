@@ -16,6 +16,9 @@ import { getStorage, type FirebaseStorage } from 'firebase/storage';
 
 const env = import.meta.env as unknown as Record<string, string | undefined>;
 
+/** Dev/test escape hatch: VITE_LOCAL_MODE=true forces offline local mode. */
+const forceLocalMode = env.VITE_LOCAL_MODE === 'true';
+
 const DEFAULT_CONFIG = {
   apiKey: 'AIzaSyABN78jpyRIi8MQa8Ekrxz6sWWNc_WRTVM',
   authDomain: 'moneta-99f82.firebaseapp.com',
@@ -34,7 +37,7 @@ export const firebaseConfig = {
   appId: env.VITE_FIREBASE_APP_ID || DEFAULT_CONFIG.appId,
 };
 
-export const isFirebaseConfigured = Boolean(
+export const isFirebaseConfigured = !forceLocalMode && Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId,
 );
 

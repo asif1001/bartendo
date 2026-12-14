@@ -6,10 +6,16 @@ interface CardProps {
   className?: string;
 }
 
-/** Bordered navy surface card used across the app (reference design). */
+/** Layered glass card used across the app. */
 export function Card({ children, className }: CardProps) {
   return (
-    <div className={cn('rounded-2xl border border-outline-soft bg-surface p-4', className)}>
+    <div
+      className={cn(
+        'rounded-3xl border border-[color:var(--border-glass)] bg-[linear-gradient(180deg,var(--card-top),var(--card-bottom))] p-4',
+        'shadow-[0_20px_44px_-28px_rgb(0_0_0/0.85),inset_0_1px_0_rgb(255_255_255/0.045)]',
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -17,7 +23,7 @@ export function Card({ children, className }: CardProps) {
 
 export function CardTitle({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="mb-3 flex items-center gap-2 text-[12px] font-bold tracking-[0.12em] text-text-muted uppercase">
+    <div className="eyebrow mb-3 flex items-center gap-2">
       {icon}
       {children}
     </div>

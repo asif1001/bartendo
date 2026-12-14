@@ -138,15 +138,15 @@ export default function App() {
           onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
         />
 
-        <header className="sticky top-0 z-30 -mx-4 flex items-center gap-3 bg-app-bg/90 px-4 py-3 backdrop-blur-xl">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/10 text-sky-400">
-            <Martini className="h-5 w-5" strokeWidth={2.2} />
+        <header className="sticky top-0 z-30 -mx-4 flex items-center gap-3 border-b border-[color:var(--border-glass)] bg-[color:var(--nav-bg)] px-4 py-3 backdrop-blur-2xl">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400/20 to-sky-400/5 text-sky-400 ring-1 ring-sky-400/25 ring-inset">
+            <Martini className="h-[22px] w-[22px]" strokeWidth={2.3} />
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[19px] leading-tight font-extrabold tracking-tight text-text">
+            <h1 className="text-[18px] leading-tight font-extrabold tracking-[-0.02em] text-text">
               Smart Bartender
             </h1>
-            <p className="text-[10px] font-semibold tracking-[0.16em] text-text-muted uppercase">
+            <p className="mt-0.5 text-[10px] font-bold tracking-[0.2em] text-sky-400/80 uppercase">
               {tab === 'make'
                 ? 'Make Drink'
                 : tab === 'shelves'
@@ -163,7 +163,7 @@ export default function App() {
           />
         </header>
 
-        <main className="pt-2">
+        <main className="pt-4">
           {tab === 'make' && <MakeDrinkPage />}
           {tab === 'shelves' && <ShelvesPage />}
           {tab === 'recipes' && <MakeRecipePage />}

@@ -128,23 +128,28 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
       </div>
 
       {/* Animated glass */}
-      <div className="relative flex h-56 items-end justify-center overflow-hidden rounded-2xl border border-outline-soft bg-[radial-gradient(circle_at_50%_20%,#16324a,#071224_70%)]">
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
-        <div className="relative mb-6 h-44 w-32">
-          <div className="absolute inset-0 overflow-hidden rounded-t-xl rounded-b-[34px] border-2 border-white/25 bg-white/5 shadow-[inset_0_0_24px_rgb(255_255_255/0.06)]">
+      <div className="relative flex h-60 items-center justify-center overflow-hidden rounded-[28px] border border-[color:var(--border-glass)] bg-[radial-gradient(circle_at_50%_24%,#1c3950,#0a1524_74%)]">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent" />
+        <div className="pointer-events-none absolute bottom-5 left-1/2 h-6 w-40 -translate-x-1/2 rounded-full bg-amber-300/20 blur-2xl" />
+        <div className="relative mt-2 h-[184px] w-[136px]">
+          <div className="absolute inset-0 top-1 overflow-hidden rounded-t-2xl rounded-b-[38px] border border-white/20 bg-gradient-to-b from-white/[0.08] to-white/[0.02] shadow-[inset_0_0_30px_rgb(255_255_255/0.06)]">
             <div
-              className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-orange-600 via-amber-400 to-rose-400 transition-[height] duration-200 ease-linear"
-              style={{ height: `${Math.max(4, percent)}%` }}
+              className="absolute inset-x-0 bottom-0 overflow-hidden transition-[height] duration-300 ease-linear"
+              style={{ height: `${Math.max(5, percent)}%` }}
             >
-              <div className="absolute inset-x-0 top-0 h-1.5 bg-white/35" />
+              <div className="absolute inset-0 bg-gradient-to-t from-orange-600 via-amber-400 to-rose-400" />
+              <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-b from-rose-200/70 to-transparent" />
             </div>
-            <div className="absolute top-3 left-4 h-16 w-1.5 rounded-full bg-white/20" />
+            <div className="absolute top-4 left-4 h-20 w-1.5 rounded-full bg-white/25 blur-[1px]" />
+            <div className="absolute top-7 right-4 h-10 w-1 rounded-full bg-white/10" />
           </div>
+          {/* glass rim */}
+          <div className="absolute -top-[1px] left-0 h-2.5 w-full rounded-[50%] border border-white/25 bg-white/[0.08]" />
         </div>
       </div>
 
       {/* Overall progress */}
-      <div className="rounded-2xl border border-outline-soft bg-surface p-4">
+      <div className="rounded-3xl border border-[color:var(--border-glass)] bg-[linear-gradient(180deg,var(--card-top),var(--card-bottom))] p-4 shadow-[0_20px_44px_-28px_rgb(0_0_0/0.85)]">
         <div className="flex items-end justify-between">
           <span className="text-[38px] leading-none font-extrabold tracking-tight tabular-nums">
             {percent}%
@@ -168,8 +173,8 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
 
       {/* Ingredients progress */}
       <div>
-        <h2 className="mb-2 text-[15px] font-bold">Ingredients</h2>
-        <div className="overflow-hidden rounded-2xl border border-outline-soft bg-surface">
+        <h2 className="section-title mb-2">Ingredients</h2>
+        <div className="overflow-hidden rounded-3xl border border-[color:var(--border-glass)] bg-[linear-gradient(180deg,var(--card-top),var(--card-bottom))]">
           {snap.items.map((item) => {
             const ing = ingredientMap.get(item.ingredientId);
             const itemPct = item.ml > 0 ? Math.min(100, Math.round((item.dispensedMl / item.ml) * 100)) : 0;
