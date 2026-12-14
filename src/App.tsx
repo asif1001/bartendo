@@ -1,12 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Martini } from 'lucide-react';
+import { BookOpen, Martini, Settings, Wine } from 'lucide-react';
 import { BluetoothManager, type ManagerEvent } from './services/bluetooth/BluetoothManager';
 import { BluetoothIndicator } from './components/BluetoothIndicator';
+import { TabBar, type TabSpec } from './components/TabBar';
 import { Toasts, type ToastEntry } from './components/Toasts';
 import { useBluetooth } from './hooks/useBluetooth';
 import { useSettings } from './hooks/useSettings';
 import { usePumps } from './hooks/usePumps';
-import { SettingsPage } from './pages/SettingsPage';
+import { SettingsPage, type SettingsView } from './pages/SettingsPage';
+
+type TabId = 'make' | 'shelves' | 'recipes' | 'settings';
+
+const TABS: Array<TabSpec<TabId>> = [
+  { id: 'make', label: 'Make Drink', icon: Martini, disabled: true },
+  { id: 'shelves', label: 'Shelves', icon: Wine, disabled: true },
+  { id: 'recipes', label: 'Make Recipe', icon: BookOpen, disabled: true },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
 
 let toastCounter = 0;
 
@@ -15,6 +25,7 @@ export default function App() {
   const { pumps, getPump, updatePump } = usePumps();
 
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
+  const [view, setView] = useState<SettingsView>('home');
 
   const notify = useRef((type: 'success' | 'error' | 'info', message: string) => {
     const id = ++toastCounter;
@@ -53,40 +64,32 @@ export default function App() {
   }, [manager, notify]);
 
   return (
-    <div className="mx-auto flex min-h-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full max-w-lg flex-col px-4 pb-28">
       <Toasts
         toasts={toasts}
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
 
-      <header className="sticky top-0 z-30 -mx-4 flex items-center gap-3 bg-app-bg/85 px-4 py-4 backdrop-blur-xl">
-        <div
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
-          style={{
-            background: 'linear-gradient(140deg, #e8c37a 0%, #d7a94d 45%, #8a6726 100%)',
-            boxShadow: '0 6px 22px rgb(199 145 58 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.35)',
-          }}
-        >
-          <Martini className="h-6 w-6 text-[#241a08]" strokeWidth={2.4} />
+      <header className="sticky top-0 z-30 -mx-4 flex items-center gap-3 bg-app-bg/90 px-4 py-3 backdrop-blur-xl">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/10 text-sky-400">
+          <Martini className="h-5 w-5" strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-[21px] leading-tight font-semibold tracking-tight text-text">
+          <h1 className="text-[19px] leading-tight font-extrabold tracking-tight text-text">
             Bartendo
           </h1>
-          <p className="text-[11px] font-medium tracking-[0.14em] text-text-muted uppercase">
+          <p className="text-[10px] font-semibold tracking-[0.16em] text-text-muted uppercase">
             Stage 1 · Pump setup
           </p>
         </div>
         <BluetoothIndicator
           state={state}
           showLabel={false}
-          onPress={() =>
-            document.getElementById('connection')?.scrollIntoView({ behavior: 'smooth' })
-          }
+          onPress={() => setView('bluetooth')}
         />
       </header>
 
-      <main className="pt-1">
+      <main className="pt-2">
         <SettingsPage
           manager={manager}
           state={state}
@@ -95,8 +98,12 @@ export default function App() {
           pumps={pumps}
           getPump={getPump}
           updatePump={updatePump}
+          view={view}
+          onViewChange={setView}
         />
       </main>
+
+      <TabBar tabs={TABS} active="settings" onChange={() => undefined} />
     </div>
   );
 }
