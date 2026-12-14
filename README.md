@@ -90,6 +90,7 @@ docs/                            # FIREBASE_SETUP, BLE_PROTOCOL, WIRING, TESTING
 ```bash
 npm ci
 npm run dev       # http://localhost:5173/bartendo/
+npm test          # vitest — shelf-matching + catalogue integrity tests
 npm run build     # tsc --noEmit + vite build
 ```
 

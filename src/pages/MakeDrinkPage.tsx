@@ -346,9 +346,17 @@ export function MakeDrinkPage() {
       <div className="flex gap-2">
         {(
           [
-            { id: 'all', label: 'All' },
-            { id: 'cocktail', label: 'Cocktails' },
-            { id: 'mocktail', label: 'Mocktails' },
+            { id: 'all', label: 'All', count: available.length },
+            {
+              id: 'cocktail',
+              label: 'Cocktails',
+              count: available.filter((r) => r.category === 'cocktail').length,
+            },
+            {
+              id: 'mocktail',
+              label: 'Mocktails',
+              count: available.filter((r) => r.category === 'mocktail').length,
+            },
           ] as const
         ).map((c) => (
           <button
@@ -356,16 +364,32 @@ export function MakeDrinkPage() {
             type="button"
             onClick={() => setCategory(c.id)}
             className={cn(
-              'h-10 flex-1 rounded-full border text-[13px] font-bold transition active:scale-95',
+              'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border text-[13px] font-bold transition active:scale-95',
               category === c.id
                 ? 'border-transparent bg-gradient-to-b from-[#63edb1] to-[#34d399] text-[#03241a] shadow-[0_8px_20px_-10px_rgb(52_211_155/0.7)]'
                 : 'border-[color:var(--border-glass)] bg-white/[0.03] text-text-muted hover:text-text',
             )}
           >
             {c.label}
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-px text-[10.5px] font-extrabold tabular-nums',
+                category === c.id ? 'bg-[#03241a]/15 text-[#03241a]' : 'bg-white/[0.07] text-text-muted',
+              )}
+            >
+              {c.count}
+            </span>
           </button>
         ))}
       </div>
+
+      {available.length > 0 && (
+        <p className="-mt-1 px-1 text-[11.5px] leading-snug text-text-muted">
+          <span className="font-bold text-sky-300">{available.length}</span> of {data.allRecipes.length}{' '}
+          drinks match the ingredients on your shelves — only fully matchable cocktails and
+          mocktails are listed.
+        </p>
+      )}
 
       {available.length === 0 ? (
         <EmptyDrinks onGoShelves={() => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
@@ -374,9 +398,19 @@ export function MakeDrinkPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.04] text-text-muted">
             <Search className="h-5 w-5" />
           </div>
-          <p className="mt-3 text-[14px] font-bold">No matching drinks</p>
-          <p className="mx-auto mt-1 max-w-[260px] text-[12px] leading-snug text-text-muted">
-            Search and categories only filter the drinks you can pour right now.
+          <p className="mt-3 text-[14px] font-bold">
+            {query.trim()
+              ? `No drinks match “${query.trim()}”`
+              : category === 'cocktail'
+                ? 'No cocktails match your shelf ingredients'
+                : category === 'mocktail'
+                  ? 'No mocktails match your shelf ingredients'
+                  : 'No matching drinks'}
+          </p>
+          <p className="mx-auto mt-1 max-w-[280px] text-[12px] leading-snug text-text-muted">
+            Categories and search only look inside the {available.length} drink
+            {available.length === 1 ? '' : 's'} you can pour right now with the ingredients on
+            your shelves.
           </p>
           <button
             type="button"
@@ -384,9 +418,9 @@ export function MakeDrinkPage() {
               setQuery('');
               setCategory('all');
             }}
-            className="mt-3 text-[12px] font-bold text-sky-300"
+            className="mt-3 rounded-full bg-sky-400/10 px-4 py-2 text-[12px] font-bold text-sky-300 transition active:scale-95"
           >
-            Clear filters
+            Show all {available.length} available
           </button>
         </Card>
       ) : (

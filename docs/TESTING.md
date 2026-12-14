@@ -11,7 +11,7 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | A3 | App loads in local mode, no console errors | ✅ |
 | A4 | Matching: no assignment → empty state “No drinks available yet.” | ✅ |
 | A5 | Matching: assign white rum, lime juice, mint syrup, soda water → only fully matching workbook drinks (Classic Mojito) | ✅ logic (catalogue validated: 39 recipes / 127 ingredients) |
-| A6 | Matching engine unit rule (2–8 unique ids, active, every id assigned) | ✅ implemented in `services/matching.ts` |
+| A6 | Matching engine unit rule (2–8 unique ids, active, every id assigned) | ✅ `npm test` — 11 vitest cases pass (incl. 300 random shelf combinations) |
 | A7 | Assign flow: search → select → confirm tube → assign → priming invalidated | ✅ |
 | A8 | Duplicate ingredient prevented in Shelves + Recipes | ✅ code |
 | A9 | Recipe validation (name, 2–8, positive, capacity 118/177/296 red highlight) | ✅ code |
