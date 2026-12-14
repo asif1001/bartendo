@@ -60,10 +60,10 @@ export function useAppData(user: AppUser | null): AppData {
 
   const [ready, setReady] = useState(false);
   const [defaultIngredients, setDefaultIngredients] = useState<Ingredient[]>(() =>
-    loadJSON('defaultIngredients:v2', SEED_INGREDIENTS),
+    loadJSON('defaultIngredients:v3', SEED_INGREDIENTS),
   );
   const [defaultRecipes, setDefaultRecipes] = useState<Recipe[]>(() =>
-    loadJSON('defaultRecipes:v2', SEED_RECIPES),
+    loadJSON('defaultRecipes:v3', SEED_RECIPES),
   );
   const [personalIngredients, setPersonalIngredients] = useState<Ingredient[]>([]);
   const [personalRecipes, setPersonalRecipes] = useState<Recipe[]>([]);
@@ -110,14 +110,22 @@ export function useAppData(user: AppUser | null): AppData {
       if (cancelled || uidRef.current !== uid) return;
 
       if (cloudDefaultsIng.ok && cloudDefaultsIng.data && cloudDefaultsIng.data.length > 0) {
-        const mapped = cloudDefaultsIng.data.map((d) => ({ ...d, id: d.id ?? d.ingredientId ?? '' }));
+        const mapped = cloudDefaultsIng.data.map((d) => {
+          const id = d.id ?? d.ingredientId ?? '';
+          const seeded = SEED_INGREDIENTS.find((s) => s.id === id);
+          return { ...d, id, image: d.image ?? seeded?.image };
+        });
         setDefaultIngredients(mapped);
-        saveJSON('defaultIngredients:v2', mapped);
+        saveJSON('defaultIngredients:v3', mapped);
       }
       if (cloudDefaultsRec.ok && cloudDefaultsRec.data && cloudDefaultsRec.data.length > 0) {
-        const mapped = cloudDefaultsRec.data.map((d) => withTotals({ ...d, id: d.id ?? d.recipeId ?? '' }));
+        const mapped = cloudDefaultsRec.data.map((d) => {
+          const id = d.id ?? d.recipeId ?? '';
+          const seeded = SEED_RECIPES.find((s) => s.id === id);
+          return withTotals({ ...d, id, image: d.image ?? seeded?.image });
+        });
         setDefaultRecipes(mapped);
-        saveJSON('defaultRecipes:v2', mapped);
+        saveJSON('defaultRecipes:v3', mapped);
       }
 
       if (cloudIng.ok && cloudIng.data) {

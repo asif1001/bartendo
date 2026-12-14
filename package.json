@@ -14,7 +14,10 @@
     "cap:sync": "npm run build && npx cap sync",
     "cap:android": "npx cap open android",
     "cap:ios": "npx cap open ios",
-    "test": "vitest run"
+    "test": "vitest run",
+    "catalogue:build": "node scripts/build-default-catalogue.mjs",
+    "catalogue:images": "node scripts/fetch-ingredient-images.mjs",
+    "catalogue:upload": "node scripts/upload-catalogue.mjs"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.3.0",

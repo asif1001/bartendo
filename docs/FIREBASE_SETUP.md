@@ -121,6 +121,26 @@ When `defaultRecipes`/`defaultIngredients` contain documents, signed-in clients
 download and cache them (older cache is used offline); otherwise the bundled
 seed is used.
 
+## 6b. Ingredient photos + live default catalogue
+
+The app ships bundled ingredient photos (`public/ingredients/`, sourced from
+Wikimedia Commons with attribution in `public/ingredients/credits.json` and
+`docs/ingredient-image-credits.md`). To publish the photos and default recipe
+documents into your Firebase project (requires a service account, since
+`defaultIngredients` / `defaultRecipes` / `public/**` are admin-write only):
+
+```bash
+npm i --no-save firebase-admin
+# Firebase console → Project settings → Service accounts → Generate new private key
+$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\service-account.json"
+node scripts/upload-catalogue.mjs --dry-run
+node scripts/upload-catalogue.mjs
+```
+
+That uploads each image to Storage `public/ingredients/{id}/cover.*` (long
+cache headers, public read) and upserts `defaultIngredients/{id}` with
+`imagePath` + `image` URL, plus the 39 `defaultRecipes` documents.
+
 ## 7. App Check (recommended)
 
 Enable **App Check** for Web with reCAPTCHA v3 in the Firebase console, then

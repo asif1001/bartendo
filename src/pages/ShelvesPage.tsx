@@ -223,7 +223,7 @@ export function ShelvesPage() {
           })}
           {list.length === 0 && (
             <div className="rounded-2xl border border-outline-soft bg-surface p-5 text-center text-[13px] text-text-muted">
-              No ingredients match â€œ{search}â€. You can create new ingredients in the Make Recipe tab.
+              No ingredients match “{search}”. You can create new ingredients in the Make Recipe tab.
             </div>
           )}
         </div>
@@ -234,14 +234,22 @@ export function ShelvesPage() {
               <Droplet className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
               Connect the <b className="text-text">{selected.name}</b> tube to Pump {pumpNo}.
             </p>
-            <label className="mt-3 flex items-center gap-2 text-[13px] font-semibold">
+            <label className="mt-3 flex items-center gap-2.5 text-[13px] font-semibold">
               <input
                 type="checkbox"
                 checked={tubeConfirmed}
-                onChange={(e) => setTubeConfirmed(e.target.checked)}
-                className="h-4 w-4 accent-[#4ade9b]"
+                disabled={!!duplicatePump}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setTubeConfirmed(checked);
+                  // Confirming closes this screen and assigns the ingredient immediately.
+                  if (checked && !duplicatePump) void assignIngredient(selected);
+                }}
+                className="h-[18px] w-[18px] accent-[#4ade9b]"
               />
-              I confirm the tube is physically connected.
+              <span>
+                I confirm the tube is physically connected — assign {selected.name} to Pump {pumpNo}.
+              </span>
             </label>
             {duplicatePump && (
               <p className="mt-2 flex items-start gap-2 text-[12px] text-amber-200">
@@ -249,14 +257,11 @@ export function ShelvesPage() {
                 Already assigned to Pump {duplicatePump.pumpNo}. Remove it there first.
               </p>
             )}
-            <button
-              type="button"
-              disabled={!tubeConfirmed || !!duplicatePump}
-              onClick={() => void assignIngredient(selected)}
-              className="btn-primary mt-3 h-12 w-full text-[14px]"
-            >
-              Assign ingredient
-            </button>
+            {!duplicatePump && (
+              <p className="mt-2 text-[11px] text-text-muted">
+                Ticking the box saves the assignment and returns to the shelves.
+              </p>
+            )}
           </div>
         )}
       </div>

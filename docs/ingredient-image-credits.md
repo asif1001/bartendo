@@ -1,0 +1,135 @@
+# Ingredient image credits
+
+Images are sourced from Wikimedia Commons. Each file keeps its original license;
+attribution is listed below (required for CC BY / CC BY-SA). Some niche items reuse
+the closest verified image (marked in the note column).
+
+| Ingredient | File | Author | License | Source |
+|---|---|---|---|---|
+| Vodka | Crystal Head Vodka - Onyx Bottle.png | Dustintitus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Crystal_Head_Vodka_-_Onyx_Bottle.png) |
+| London dry gin | Hendricks Gin Glorifier balance antique.jpg | Pierre André Leclercq | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Hendricks_Gin_Glorifier_balance_antique.jpg) |
+| White rum | Rum-4-Large.jpg | BDC1888 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Rum-4-Large.jpg) |
+| Dark rum | Myers's Rum Original Dark and Premium White Bottles.PNG | Brian Adler 11:38, 15 March 2007 (UTC) | Public domain | [Commons](https://commons.wikimedia.org/wiki/Myers's_Rum_Original_Dark_and_Premium_White_Bottles.PNG) |
+| Aged rum | Havana rum barrel proof.jpg | Lopsterx | CC BY-SA 2.0 de | [Commons](https://commons.wikimedia.org/wiki/Havana_rum_barrel_proof.jpg) |
+| Tequila blanco | Tequila Corralejo 100ml (Blanco), Mexico, 2026-03-30.jpg | Chris Woodrich | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Tequila_Corralejo_100ml_(Blanco)%2C_Mexico%2C_2026-03-30.jpg) |
+| Tequila reposado | Tequila Corralejo 100ml (Reposado), Mexico, 2026-03-30.jpg | Chris Woodrich | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Tequila_Corralejo_100ml_(Reposado)%2C_Mexico%2C_2026-03-30.jpg) |
+| Whisky / bourbon | Bourbon-bottle from Gettysburg.jpeg | Gettysburg National Military Park, GETT 31373 | Public domain | [Commons](https://commons.wikimedia.org/wiki/Bourbon-bottle_from_Gettysburg.jpeg) |
+| Scotch whisky | Bottle of whisky from the Scotch Malt Whisky Society.jpg | Paul Joseph | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Bottle_of_whisky_from_the_Scotch_Malt_Whisky_Society.jpg) |
+| Brandy / Cognac | 2023 Hennessy V.S. Cognac.jpg | Jacek Halicki | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/2023_Hennessy_V.S._Cognac.jpg) |
+| Triple sec | Curaçao Triple Sec Bottles.jpg | Cocktailogie | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Cura%C3%A7ao_Triple_Sec_Bottles.jpg) |
+| Cointreau / orange liqueur | Liqueur Cointreau (Imported) - 45 degrees.jpg | Ikokujin | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Liqueur_Cointreau_(Imported)_-_45_degrees.jpg) |
+| Blue curaçao (alcoholic) | Blue Curaçao Bottle.jpg | AlMare | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/Blue_Cura%C3%A7ao_Bottle.jpg) |
+| Coffee liqueur | Kahlúa 700ml imported glass bottle - transparent (2016).png | Own work edit from Ikokujin | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Kahl%C3%BAa_700ml_imported_glass_bottle_-_transparent_(2016).png) |
+| Peach schnapps | PeachesInSyrup.jpg _(reused for peach-schnapps (closest verified image))_ | Ken Hammond | Public domain | [Commons](https://commons.wikimedia.org/wiki/PeachesInSyrup.jpg) |
+| Amaretto | Amaretto disaronno.jpg | No machine-readable author provided. Klauskinski83 assumed (based on copyright claims). | Public domain | [Commons](https://commons.wikimedia.org/wiki/Amaretto_disaronno.jpg) |
+| Melon liqueur | Midori Bottle.jpg | Ish-ka | Public domain | [Commons](https://commons.wikimedia.org/wiki/Midori_Bottle.jpg) |
+| Raspberry liqueur | CREME FRAMBOISE PHILIBERT.jpg | Carolinecaro | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/CREME_FRAMBOISE_PHILIBERT.jpg) |
+| Elderflower liqueur | Bottle of St. Germain Elderflower liqueur.jpg | Sylvain1972 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Bottle_of_St._Germain_Elderflower_liqueur.jpg) |
+| Coconut rum liqueur | Mirny, Malibu Caribbean Rum with Coconut, Psychedelic, Crimea.jpg | Vyacheslav Argenberg | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Mirny%2C_Malibu_Caribbean_Rum_with_Coconut%2C_Psychedelic%2C_Crimea.jpg) |
+| Irish cream liqueur | Baileys Irish Cream Liqueur 01.jpg | Indrajit Das | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Baileys_Irish_Cream_Liqueur_01.jpg) |
+| Aperol | Aperol 002 2025 06 08.jpg | Friedrich Haag | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Aperol_002_2025_06_08.jpg) |
+| Campari | Bottle of Campari (United States).jpg | Kenneth C. Zirkel | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Bottle_of_Campari_(United_States).jpg) |
+| Sweet vermouth | Maidenii Vermouth (Sweet) 01.jpg | Indrajit Das | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Maidenii_Vermouth_(Sweet)_01.jpg) |
+| Dry vermouth | Dolin's Vermouth (Dry) 02.jpg | Indrajit Das | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Dolin's_Vermouth_(Dry)_02.jpg) |
+| Orange juice | Orange juice 1 edit1.jpg | Agency of the United States Department of Agriculture Edited Version by: Arad | Public domain | [Commons](https://commons.wikimedia.org/wiki/Orange_juice_1_edit1.jpg) |
+| Pineapple juice | Pineapple Juice in Glass Jar.jpg | Srini297 | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Pineapple_Juice_in_Glass_Jar.jpg) |
+| Cranberry juice | Cranberry juice.jpg | Lisa Pinehill from Osaka, Japan | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Cranberry_juice.jpg) |
+| Apple juice | Apple juice glass.jpg | JeanBono | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Apple_juice_glass.jpg) |
+| Grapefruit juice | Self-made gin pink grapefruit long drink.jpg | JIP | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Self-made_gin_pink_grapefruit_long_drink.jpg) |
+| Lemon juice | Lemon.jpg | André Karwath aka Aka | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/Lemon.jpg) |
+| Lime juice | Rose's Lime Juice.JPG | H005 | Public domain | [Commons](https://commons.wikimedia.org/wiki/Rose's_Lime_Juice.JPG) |
+| Tomato juice | A glass of tomato juice on a black plate.jpg | VSerebrenikov | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/A_glass_of_tomato_juice_on_a_black_plate.jpg) |
+| Mango puree | Mango puree and poori.JPG | Shobha Elizabeth John | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Mango_puree_and_poori.JPG) |
+| Passion fruit puree | Cocktail of passion fruit juice and watermelon juice in a glass.jpg | B722N | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Cocktail_of_passion_fruit_juice_and_watermelon_juice_in_a_glass.jpg) |
+| Strawberry puree | Garden strawberry (Fragaria × ananassa) halved.jpg _(reused for strawberry-puree (closest verified image))_ | Ivar Leidus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Garden_strawberry_(Fragaria_%C3%97_ananassa)_halved.jpg) |
+| Raspberry puree | Frozen Raspberries - 3.jpg | epSos.de | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Frozen_Raspberries_-_3.jpg) |
+| Watermelon juice | Watermelon Juice 1.jpg | Gaurav Dhwaj Khadka | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Watermelon_Juice_1.jpg) |
+| Peach puree | Peach compote in a jar.jpg | E4024 | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Peach_compote_in_a_jar.jpg) |
+| Guava juice | Guava Juice 2025 02.png | Guava Juice | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Guava_Juice_2025_02.png) |
+| Pomegranate juice | Pomegranate Juice Fresh.JPG | Miansari66 | Public domain | [Commons](https://commons.wikimedia.org/wiki/Pomegranate_Juice_Fresh.JPG) |
+| Simple syrup | Inverted sugar syrup (Trimoline).jpg | Roozitaa | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Inverted_sugar_syrup_(Trimoline).jpg) |
+| Sugar syrup | Inverted sugar syrup (Trimoline).jpg | Roozitaa | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Inverted_sugar_syrup_(Trimoline).jpg) |
+| Grenadine | Grenadine.jpg | Coatilex | Public domain | [Commons](https://commons.wikimedia.org/wiki/Grenadine.jpg) |
+| Agave syrup | Agave Syrup.jpg | Sharky78 | CC BY 3.0 | [Commons](https://commons.wikimedia.org/wiki/Agave_Syrup.jpg) |
+| Honey syrup | Three French monofloral honey jars.jpg | Hayden Soloviev | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Three_French_monofloral_honey_jars.jpg) |
+| Mint syrup | Syrup for drinks flavored mint 02.jpg | Nicholas Gemini | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Syrup_for_drinks_flavored_mint_02.jpg) |
+| Vanilla syrup | Caramel Sauce - Caramel Syrup.jpg _(reused for vanilla-syrup (closest verified image))_ | Rebecca Siegel | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Caramel_Sauce_-_Caramel_Syrup.jpg) |
+| Caramel syrup | Caramel Sauce - Caramel Syrup.jpg | Rebecca Siegel | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Caramel_Sauce_-_Caramel_Syrup.jpg) |
+| Coconut syrup | Coconut milk from can01.JPG _(reused for coconut-syrup (closest verified image))_ | Meursault2004 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Coconut_milk_from_can01.JPG) |
+| Peach syrup | PeachesInSyrup.jpg | Ken Hammond | Public domain | [Commons](https://commons.wikimedia.org/wiki/PeachesInSyrup.jpg) |
+| Strawberry syrup | Sirop de fraise artisanal.jpg | Marianne Casamance | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Sirop_de_fraise_artisanal.jpg) |
+| Raspberry syrup | Frozen Raspberries - 3.jpg _(reused for raspberry-syrup (closest verified image))_ | epSos.de | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Frozen_Raspberries_-_3.jpg) |
+| Blue curaçao syrup (non-alcoholic) | Blue Curaçao Bottle.jpg _(reused for blue-curacao-syrup-non-alcoholic (closest verified image))_ | AlMare | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/Blue_Cura%C3%A7ao_Bottle.jpg) |
+| Passion fruit syrup | Passion Fruit Syrup.jpg | Subrata Ghose | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Passion_Fruit_Syrup.jpg) |
+| Orgeat (almond) syrup | Orgeat syrup flavored drinks.jpg | Nicholas Gemini | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Orgeat_syrup_flavored_drinks.jpg) |
+| Ginger syrup | GingerRoot Novo Los Angeles.jpg _(reused for ginger-syrup (closest verified image))_ | Blervis | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/GingerRoot_Novo_Los_Angeles.jpg) |
+| Elderflower syrup | Elderflower cordial in bottles.jpg | Jim Champion from Southampton, UK | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Elderflower_cordial_in_bottles.jpg) |
+| Watermelon syrup | Watermelon Juice 1.jpg | Gaurav Dhwaj Khadka | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Watermelon_Juice_1.jpg) |
+| Soda water | Blue glass with carbonated water.jpg | W.carter | CC0 | [Commons](https://commons.wikimedia.org/wiki/Blue_glass_with_carbonated_water.jpg) |
+| Tonic water | Glass of UV Illuminated Tonic Water.jpg | Joseph Blosser | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Glass_of_UV_Illuminated_Tonic_Water.jpg) |
+| Cola | Coca Cola - Mexican death sentence.jpg | Tomascastelazo | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Coca_Cola_-_Mexican_death_sentence.jpg) |
+| Lemon-lime soda | Lemon lime soda.jpg | Corn cheese | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Lemon_lime_soda.jpg) |
+| Ginger beer | Ginger beer in glass.jpg | Corn cheese | CC0 | [Commons](https://commons.wikimedia.org/wiki/Ginger_beer_in_glass.jpg) |
+| Ginger ale | Ginger ale bottles.jpg | hugovk | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Ginger_ale_bottles.jpg) |
+| Lemonade | Lemonade pitcher and glass.jpg | Grandmaster Huon | CC0 | [Commons](https://commons.wikimedia.org/wiki/Lemonade_pitcher_and_glass.jpg) |
+| Bitter lemon | Schweppes Bitter Lemon.png | Tavruz | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Schweppes_Bitter_Lemon.png) |
+| Sparkling water | Sparkling Water with Mint in Glass Cup.jpg | Tony Webster | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Sparkling_Water_with_Mint_in_Glass_Cup.jpg) |
+| Iced tea | NCI iced tea.jpg | Renee Comet (photographer) | Public domain | [Commons](https://commons.wikimedia.org/wiki/NCI_iced_tea.jpg) |
+| Angostura aromatic bitters | Angostura aromatic bitters dD.jpg | Didier Descouens | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Angostura_aromatic_bitters_dD.jpg) |
+| Orange bitters | Tray with orange slice old fashioned cocktail potted plant bitters bourbon bottle (18686362141).jpg | Personal Creations | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Tray_with_orange_slice_old_fashioned_cocktail_potted_plant_bitters_bourbon_bottle_(18686362141).jpg) |
+| Peychaud's bitters | Peychauds.jpg | Cowfish | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Peychauds.jpg) |
+| Chocolate bitters | Angostura aromatic bitters dD.jpg _(reused for chocolate-bitters (closest verified image))_ | Didier Descouens | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Angostura_aromatic_bitters_dD.jpg) |
+| Celery bitters | Angostura aromatic bitters dD.jpg _(reused for celery-bitters (closest verified image))_ | Didier Descouens | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Angostura_aromatic_bitters_dD.jpg) |
+| Worcestershire sauce | Dimitri Torterat - Bottle of Worcestershire sauce.jpg | Dimitri “Diti” Torterat | CC BY 2.0 fr | [Commons](https://commons.wikimedia.org/wiki/Dimitri_Torterat_-_Bottle_of_Worcestershire_sauce.jpg) |
+| Hot sauce | Fermented hot sauce.jpg | Veganbaking.net from USA | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Fermented_hot_sauce.jpg) |
+| Lemons | Lemon.jpg | André Karwath aka Aka | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/Lemon.jpg) |
+| Limes | Lime - whole and halved.jpg | Ivar Leidus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Lime_-_whole_and_halved.jpg) |
+| Oranges | Oranges - whole-halved-segment.jpg | Ivar Leidus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Oranges_-_whole-halved-segment.jpg) |
+| Grapefruit | Grapefruits - whole-halved-segments.jpg | Ivar Leidus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Grapefruits_-_whole-halved-segments.jpg) |
+| Mint | Mint leaves (Mentha spicata).jpg | Commonists | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Mint_leaves_(Mentha_spicata).jpg) |
+| Basil | Basil leaves.jpg | Paul Goyette | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Basil_leaves.jpg) |
+| Rosemary | Rosemary Rozmaryn lekarski Salvia rosmarinus Rosmarinus officinalis Franciscan Garden Panewniki.jpg | Abraham | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Rosemary_Rozmaryn_lekarski_Salvia_rosmarinus_Rosmarinus_officinalis_Franciscan_Garden_Panewniki.jpg) |
+| Cucumber | Cucumber in jaffna.JPG | Maathavan | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Cucumber_in_jaffna.JPG) |
+| Fresh ginger | GingerRoot Novo Los Angeles.jpg | Blervis | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/GingerRoot_Novo_Los_Angeles.jpg) |
+| Pineapple | കൈതച്ചക്ക.jpg | Suniltg at Malayalam Wikipedia | CC BY 3.0 | [Commons](https://commons.wikimedia.org/wiki/%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg) |
+| Strawberries | Garden strawberry (Fragaria × ananassa) halved.jpg | Ivar Leidus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Garden_strawberry_(Fragaria_%C3%97_ananassa)_halved.jpg) |
+| Raspberries | Raspberries (Rubus Idaeus).jpg | Juhanson | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Raspberries_(Rubus_Idaeus).jpg) |
+| Blueberries | Dish of blueberries.jpg | Petar Milošević | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Dish_of_blueberries.jpg) |
+| Watermelon | Watermelon slice, May 2024.jpg | Ralff Nestor Nacor | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Watermelon_slice%2C_May_2024.jpg) |
+| Cherries | Sweet cherries in basket 2018 G1.jpg | George Chernilevsky | Public domain | [Commons](https://commons.wikimedia.org/wiki/Sweet_cherries_in_basket_2018_G1.jpg) |
+| Cocktail cherries | Maraschino Cherry in lightbox at Mysuru.jpg | Manjeshwari poet mysore | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Maraschino_Cherry_in_lightbox_at_Mysuru.jpg) |
+| Olives | -UNEARTHED--HOJIBLANCA GREEN--OLIVES-.jpg | Challiyan | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/-UNEARTHED--HOJIBLANCA_GREEN--OLIVES-.jpg) |
+| Pickled onions | Cocktail onions.JPG | Eugenezinovyev (talk) | Public domain | [Commons](https://commons.wikimedia.org/wiki/Cocktail_onions.JPG) |
+| Lemon wheels | Lemon.jpg _(reused for lemon-wheels (closest verified image))_ | André Karwath aka Aka | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/Lemon.jpg) |
+| Lime wheels | SlicedlimesNov06.jpg | Darwin Bell at https://www.flickr.com/photos/darwinbell/ | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/SlicedlimesNov06.jpg) |
+| Orange twists | Freeze-dried orange slices.jpg _(reused for orange-twists (closest verified image))_ | Fumikas Sagisavas | CC0 | [Commons](https://commons.wikimedia.org/wiki/Freeze-dried_orange_slices.jpg) |
+| Dehydrated citrus | Freeze-dried orange slices.jpg | Fumikas Sagisavas | CC0 | [Commons](https://commons.wikimedia.org/wiki/Freeze-dried_orange_slices.jpg) |
+| Salt | Piles of Salt Salar de Uyuni Bolivia Luca Galuzzi 2006 a.jpg | Luca Galuzzi (Lucag), edit by Trialsanderrors | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/Piles_of_Salt_Salar_de_Uyuni_Bolivia_Luca_Galuzzi_2006_a.jpg) |
+| Flaky salt | Maldon Sea Salt flakes.jpg | Couiros22 | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Maldon_Sea_Salt_flakes.jpg) |
+| Caster sugar | Granulated White Sugar with Large Crystals, Light Through the Crystals.jpg | Tobias Erbsland | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Granulated_White_Sugar_with_Large_Crystals%2C_Light_Through_the_Crystals.jpg) |
+| Sugar for rims | Italian round "illy" sugar caddy.jpg | ItzANormalFioko | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Italian_round_%22illy%22_sugar_caddy.jpg) |
+| Tajín / chilli-lime seasoning | Tajin seasoning.jpg | Valereee | CC0 | [Commons](https://commons.wikimedia.org/wiki/Tajin_seasoning.jpg) |
+| Cinnamon | Gewuerze 004 2024 08 10.jpg | Friedrich Haag | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Gewuerze_004_2024_08_10.jpg) |
+| Nutmeg | Nutmeg ready.jpg | Terrence Coombes | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Nutmeg_ready.jpg) |
+| Coffee beans | Roasted coffee beans.jpg | MarkSweep | Public domain | [Commons](https://commons.wikimedia.org/wiki/Roasted_coffee_beans.jpg) |
+| Grated chocolate | Chocolate Shavings (439316888).jpg | Mack Male from Edmonton, AB, Canada | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Chocolate_Shavings_(439316888).jpg) |
+| Desiccated coconut | Coconuts - single and cracked open.jpg | Ivar Leidus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Coconuts_-_single_and_cracked_open.jpg) |
+| Coconut cream | Coconut cream and coffee.jpg | wfairchild | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Coconut_cream_and_coffee.jpg) |
+| Coconut milk | Coconut milk from can01.JPG | Meursault2004 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Coconut_milk_from_can01.JPG) |
+| Heavy cream | Whipping cream (3372596784).jpg | Miia Ranta from Finland | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Whipping_cream_(3372596784).jpg) |
+| Half-and-half | Whipping cream (3372596784).jpg _(reused for half-and-half (closest verified image))_ | Miia Ranta from Finland | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Whipping_cream_(3372596784).jpg) |
+| Milk | Whipping cream (3372596784).jpg _(reused for milk (closest verified image))_ | Miia Ranta from Finland | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Whipping_cream_(3372596784).jpg) |
+| Condensed milk | Tin of condensed milk.jpg | Robin from Rotterdam, Netherlands | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/Tin_of_condensed_milk.jpg) |
+| Oat milk | Oat milk glass and bottles.jpg | Shisma | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/Oat_milk_glass_and_bottles.jpg) |
+| Almond milk | Home-made almond milk, November 2012.jpg | Amazing Almonds | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Home-made_almond_milk%2C_November_2012.jpg) |
+| Egg white / pasteurised egg white | Bowl of egg whites no bg.png | Douglas P Perkins | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Bowl_of_egg_whites_no_bg.png) |
+| Aquafaba | Aquafaba from White Beans.jpg | Mangostaniko | CC0 | [Commons](https://commons.wikimedia.org/wiki/Aquafaba_from_White_Beans.jpg) |
+| Espresso | Espresso BW 1.jpg | Berthold Werner | Public domain | [Commons](https://commons.wikimedia.org/wiki/Espresso_BW_1.jpg) |
+| Cold brew coffee | Maple Cream Cold Brew - Trading Post Coffee Roasters 2026-07-16.jpg | Andy Li | CC0 | [Commons](https://commons.wikimedia.org/wiki/Maple_Cream_Cold_Brew_-_Trading_Post_Coffee_Roasters_2026-07-16.jpg) |
+| Brewed tea | Cup of black tea.JPG | AntanO | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Cup_of_black_tea.JPG) |
+| Still water | Fasting 4-Fasting-a-glass-of-water-on-an-empty-plate.jpg | Dr Jean Fortunet | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/Fasting_4-Fasting-a-glass-of-water-on-an-empty-plate.jpg) |
+| Ice cubes | Ice cubes openphoto.jpg | Darren Hester | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/Ice_cubes_openphoto.jpg) |
+| Crushed ice | Ice cubes openphoto.jpg | Darren Hester | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/Ice_cubes_openphoto.jpg) |
+| Apple liqueur | Grape apple spirit.jpg | Elakkiya Loganayaki | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Grape_apple_spirit.jpg) |
+| Berry syrup | Frozen Raspberries - 3.jpg _(reused for berry-syrup (closest verified image))_ | epSos.de | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Frozen_Raspberries_-_3.jpg) |
+| Cucumber juice | Cucumber juice.jpg | T.Tseng | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/Cucumber_juice.jpg) |
