@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Bluetooth,
   Camera,
-  Check,
   Heart,
   Play,
   Search,
@@ -344,22 +343,27 @@ export function MakeDrinkPage() {
   const rest = hero ? filtered.filter((r) => r.id !== hero.id) : filtered;
 
   return (
-    <div className="animate-rise space-y-5 pb-2">
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="page-title">Make Drink</h1>
-          <button
-            type="button"
-            onClick={() => openSettings('bluetooth')}
-            className="mt-2 inline-flex items-center gap-2 rounded-full border border-[color:var(--border-glass)] bg-white/[0.04] py-1.5 pr-2.5 pl-2.5 text-[11.5px] font-semibold text-text-muted transition active:scale-95"
-          >
-            <span className={cn('h-2 w-2 rounded-full', connected ? 'bg-sky-400 shadow-[0_0_8px_rgb(74_222_155/0.9)]' : 'bg-rose-400')} />
+    <div className="animate-rise space-y-3 pb-2">
+      {/* Compact status row — the header already names the tab */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => openSettings('bluetooth')}
+          className="flex h-9 min-w-0 items-center gap-2 rounded-full border border-[color:var(--border-glass)] bg-white/[0.04] px-3 text-[11.5px] font-semibold text-text-muted transition active:scale-95"
+        >
+          <span
+            className={cn(
+              'h-2 w-2 shrink-0 rounded-full',
+              connected ? 'bg-sky-400 shadow-[0_0_8px_rgb(74_222_155/0.9)]' : 'bg-rose-400',
+            )}
+          />
+          <span className="truncate">
             {connected ? `Connected · ${bt.connectedDevice?.name ?? 'Asif_ESP32_RGB'}` : 'Tap to connect ESP32'}
-            <Bluetooth className="h-3.5 w-3.5 text-sky-400/80" />
-          </button>
-        </div>
+          </span>
+          <Bluetooth className="h-3.5 w-3.5 shrink-0 text-sky-400/80" />
+        </button>
         {available.length > 0 && (
-          <span className="mb-1.5 shrink-0 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-[11.5px] font-bold text-sky-300">
+          <span className="ml-auto inline-flex h-9 shrink-0 items-center rounded-full border border-sky-400/25 bg-sky-400/10 px-3 text-[11.5px] font-bold text-sky-300">
             {available.length} ready
           </span>
         )}
@@ -372,7 +376,7 @@ export function MakeDrinkPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search drinks you can make..."
           aria-label="Search drinks"
-          className="input pr-11 pl-11"
+          className="input h-11 pr-11 pl-11 text-[14px]"
         />
         {query && (
           <button
@@ -407,7 +411,7 @@ export function MakeDrinkPage() {
             type="button"
             onClick={() => setCategory(c.id)}
             className={cn(
-              'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border text-[13px] font-bold transition active:scale-95',
+              'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border text-[12.5px] font-bold transition active:scale-95',
               category === c.id
                 ? 'border-transparent bg-gradient-to-b from-[#63edb1] to-[#34d399] text-[#03241a] shadow-[0_8px_20px_-10px_rgb(52_211_155/0.7)]'
                 : 'border-[color:var(--border-glass)] bg-white/[0.03] text-text-muted hover:text-text',
@@ -425,14 +429,6 @@ export function MakeDrinkPage() {
           </button>
         ))}
       </div>
-
-      {available.length > 0 && (
-        <p className="-mt-1 px-1 text-[11.5px] leading-snug text-text-muted">
-          <span className="font-bold text-sky-300">{available.length}</span> of {data.allRecipes.length}{' '}
-          drinks match the ingredients on your shelves — only fully matchable cocktails and
-          mocktails are listed.
-        </p>
-      )}
 
       {available.length === 0 ? (
         <EmptyDrinks onGoShelves={() => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
@@ -481,7 +477,7 @@ export function MakeDrinkPage() {
                 <Photo
                   src={hero.image}
                   alt={hero.name}
-                  className="h-[232px] w-full transition duration-700 group-hover:scale-[1.04]"
+                  className="h-[204px] w-full transition duration-700 group-hover:scale-[1.04]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#040a13] via-[#040a13]/45 to-black/5" />
                 <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-2.5 py-1 text-[10px] font-bold tracking-[0.12em] text-sky-200 uppercase backdrop-blur">
@@ -569,10 +565,6 @@ export function MakeDrinkPage() {
             </div>
           )}
 
-          <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11px] text-text-muted">
-            <Check className="h-3.5 w-3.5 text-sky-400" />
-            Showing only drinks every ingredient of which is on your shelves
-          </p>
         </>
       )}
     </div>
