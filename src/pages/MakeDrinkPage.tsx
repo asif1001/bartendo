@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bluetooth,
   Camera,
+  Droplet,
   Heart,
   Play,
   Search,
@@ -113,12 +114,11 @@ export function MakeDrinkPage() {
     // Glass capacities apply to glass-sized recipes (personal recipes).
     // Workbook strength recipes are authored for their own serve sizes.
     const overCapacity = variantKind === 'glass' && total > capacity;
+    // Get Ready (priming) and Clean Up are OPTIONAL helpers — they never block a pour.
     const canPour =
       connected &&
       plan.missing.length === 0 &&
       plan.uncalibrated.length === 0 &&
-      needsPriming.length === 0 &&
-      needsCleaning.length === 0 &&
       !overCapacity &&
       plan.items.length > 0;
 
@@ -300,20 +300,50 @@ export function MakeDrinkPage() {
                 onAction={() => openSettings('calibration')}
               />
             )}
-            {needsPriming.length > 0 && (
-              <IssueRow
-                text={`Hoses need priming: pump ${needsPriming.map((p) => p.pumpNo).join(', ')}.`}
-                actionLabel="Get Ready"
-                onAction={() => goTab('shelves', 'ready')}
-              />
-            )}
-            {needsCleaning.length > 0 && (
-              <IssueRow
-                text={`Clean Up required: pump ${needsCleaning.map((p) => p.pumpNo).join(', ')}.`}
-                actionLabel="Clean Up"
-                onAction={() => goTab('shelves', 'clean')}
-              />
-            )}
+          </div>
+        )}
+
+        {/* Optional helpers — Get Ready / Clean Up never block pouring */}
+        {(needsPriming.length > 0 || needsCleaning.length > 0) && (
+          <div className="rounded-2xl border border-sky-400/20 bg-sky-400/[0.04] p-3">
+            <p className="eyebrow mb-2 text-sky-300/90">Optional preparation</p>
+            <div className="space-y-2.5">
+              {needsPriming.length > 0 && (
+                <div className="flex items-start gap-2">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                  <p className="min-w-0 flex-1 text-[12px] leading-snug text-text-muted">
+                    Hose{needsPriming.length > 1 ? 's' : ''}{' '}
+                    <b className="text-text">{needsPriming.map((p) => p.pumpNo).join(', ')}</b> not
+                    primed yet. You can pour right away — or prime first with Get Ready for more
+                    accurate first shots.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => goTab('shelves', 'ready')}
+                    className="shrink-0 rounded-full bg-sky-400/15 px-3 py-1.5 text-[11px] font-bold text-sky-300 transition active:scale-95"
+                  >
+                    Get Ready
+                  </button>
+                </div>
+              )}
+              {needsCleaning.length > 0 && (
+                <div className="flex items-start gap-2">
+                  <Droplet className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                  <p className="min-w-0 flex-1 text-[12px] leading-snug text-text-muted">
+                    Pump{needsCleaning.length > 1 ? 's' : ''}{' '}
+                    <b className="text-text">{needsCleaning.map((p) => p.pumpNo).join(', ')}</b> used
+                    since the last clean — optional: run Clean Up whenever you like.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => goTab('shelves', 'clean')}
+                    className="shrink-0 rounded-full bg-sky-400/15 px-3 py-1.5 text-[11px] font-bold text-sky-300 transition active:scale-95"
+                  >
+                    Clean Up
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 

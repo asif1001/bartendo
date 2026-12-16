@@ -1146,7 +1146,7 @@ function CleanPopup({
       )}
 
       <p className="mt-3 text-center text-[10px] text-text-muted">
-        Drink preparation is blocked while pumps require cleaning.
+        Clean Up is optional — you can still pour drinks at any time.
       </p>
     </PopupShell>
   );
