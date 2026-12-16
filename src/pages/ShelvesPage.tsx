@@ -75,7 +75,7 @@ export function ShelvesPage() {
     setSavingAll(true);
     try {
       if (!connected) {
-        notify('info', 'Assignments saved locally â€” connect the ESP32 to sync them.');
+        notify('info', 'Assignments saved locally — connect the ESP32 to sync them.');
         return;
       }
       for (const p of data.pumps) {
@@ -207,8 +207,8 @@ export function ShelvesPage() {
                   <span className="block truncate text-[15px] font-bold">{ing.name}</span>
                   <span className="block text-[11px] text-text-muted">
                     {ing.category}
-                    {ing.source === 'personal' ? ' Â· personal' : ''}
-                    {usedBy ? ` Â· already on Pump ${usedBy.pumpNo}` : ''}
+                    {ing.source === 'personal' ? ' · personal' : ''}
+                    {usedBy ? ` · already on Pump ${usedBy.pumpNo}` : ''}
                   </span>
                 </span>
                 {active ? (
@@ -326,7 +326,7 @@ export function ShelvesPage() {
             </span>
             <h2 className="mt-2 text-[24px] leading-tight font-extrabold">{ing?.name ?? pump.ingredientId}</h2>
             <p className="text-[12px] text-text-muted">
-              Pump {pump.pumpNo} Â· {perMinute(pump) === null ? 'not calibrated' : `${perMinute(pump)!.toFixed(1)} ml/min`} Â·{' '}
+              Pump {pump.pumpNo} · {perMinute(pump) === null ? 'not calibrated' : `${perMinute(pump)!.toFixed(1)} ml/min`} ·{' '}
               {pump.dispenseForward ? 'Forward' : 'Reverse'}
             </p>
           </div>
@@ -437,11 +437,11 @@ export function ShelvesPage() {
         disabled={savingAll}
         className="btn-primary h-13 w-full py-3 text-[15px]"
       >
-        <Save className="h-4 w-4" /> {savingAll ? 'Savingâ€¦' : 'Save Assignments'}
+        <Save className="h-4 w-4" /> {savingAll ? 'Saving…' : 'Save Assignments'}
       </button>
       {!connected && (
         <p className="text-center text-[11px] text-text-muted">
-          ESP32 not connected â€” assignments are saved locally and sync when connected.
+          ESP32 not connected — assignments are saved locally and sync when connected.
         </p>
       )}
 
@@ -498,11 +498,15 @@ function usePumpRunner() {
     }
   };
 
-  /** Run a single pump for ms; supports pause/resume/cancel. Resolves true if completed. */
+  /** Run a single pump for ms; supports pause/resume/cancel. Resolves true if completed.
+   *  - direction omitted: timed POUR (dispensing direction) — used by Get Ready priming.
+   *  - direction 'F'/'B' given: explicit manual PUMP:ON direction (used by Clean Up to run
+   *    in REVERSE), stopped by the app timer + POUR:ABORT. Works with every firmware build. */
   const runPump = async (
     manager: ReturnType<typeof useApp>['manager'],
     pumpNo: number,
     ms: number,
+    direction?: 'F' | 'B',
   ): Promise<boolean> => {
     setCurrentPump(pumpNo);
     let remaining = ms;
@@ -515,8 +519,13 @@ function usePumpRunner() {
       }
       if (cancelRef.current) break;
       setRemainingMs(remaining);
-      const chunk = Math.min(remaining, 300_000);
-      await manager.sendCommand(pour([{ pumpNo, ms: chunk }]));
+      // Manual mode has a 120 s firmware auto-stop, so keep chunks below it.
+      const chunk = Math.min(remaining, direction ? 110_000 : 300_000);
+      if (direction) {
+        await manager.sendCommand(pumpOn(pumpNo, direction));
+      } else {
+        await manager.sendCommand(pour([{ pumpNo, ms: chunk }]));
+      }
       const start = Date.now();
       await new Promise<void>((resolve) => {
         const interval = window.setInterval(() => {
@@ -530,15 +539,13 @@ function usePumpRunner() {
         sleeperRef.current = { wake: () => { window.clearInterval(interval); resolve(); } };
       });
       const elapsed = Date.now() - start;
-      if (cancelRef.current) {
+      if (cancelRef.current || pauseRef.current) {
         await stopCurrent(manager);
-        break;
-      }
-      if (pauseRef.current && elapsed < chunk) {
-        await stopCurrent(manager);
-        remaining = chunk - elapsed;
+        remaining = Math.max(0, chunk - elapsed);
         continue;
       }
+      // Manual (reverse) runs have no firmware timer for this chunk — stop explicitly.
+      if (direction) await stopCurrent(manager);
       remaining -= chunk;
     }
     setCurrentPump(null);
@@ -684,7 +691,7 @@ function ReadyPopup({
     runner.sleeperRef.current?.wake?.();
     runner.setRunning(false);
     setPhase('confirm');
-    notify('info', 'Priming stopped â€” interrupted pumps are NOT marked ready.');
+    notify('info', 'Priming stopped — interrupted pumps are NOT marked ready.');
   };
 
   const finish = () => {
@@ -735,7 +742,7 @@ function ReadyPopup({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-bold">{ing?.name ?? p.ingredientId}</span>
                     <span className="block text-[11px] text-text-muted">
-                      Pump {p.pumpNo} Â· {p.primingSeconds} s Â· {p.isPrimed ? 'Ready' : 'Needs priming'}
+                      Pump {p.pumpNo} · {p.primingSeconds} s · {p.isPrimed ? 'Ready' : 'Needs priming'}
                     </span>
                   </span>
                 </label>
@@ -807,7 +814,7 @@ function ReadyPopup({
                           className="h-4 w-4 accent-[#4ade9b]"
                         />
                         <span className="flex-1 font-semibold">
-                          Pump {p.pumpNo} Â· {ingredientMap.get(p.ingredientId!)?.name}
+                          Pump {p.pumpNo} · {ingredientMap.get(p.ingredientId!)?.name}
                         </span>
                         <span className={cn('text-[11px] font-bold', done ? 'text-sky-300' : 'text-amber-300')}>
                           {done ? 'Ran' : 'Incomplete'}
@@ -831,9 +838,9 @@ function ReadyPopup({
 
 const CLEAN_STAGES = [
   { id: 1, title: 'Preparation', hint: 'Disconnect selected tubes from ingredient bottles and prepare waste containers.' },
-  { id: 2, title: 'Reverse drain', hint: 'Remaining liquid is pumped in reverse into the waste container â€” never back into the bottles.' },
-  { id: 3, title: 'Wash', hint: 'Connect the tubes to a suitable food-contact cleaning solution. Follow the cleaning product instructions.' },
-  { id: 4, title: 'Rinse', hint: 'Connect clean potable water and flush the hoses according to the cleaning product requirements.' },
+  { id: 2, title: 'Reverse drain', hint: 'Pumps run in REVERSE (backward) direction — remaining liquid is pumped into the waste container, never back into the ingredient bottles.' },
+  { id: 3, title: 'Reverse wash', hint: 'Connect the tubes to a suitable food-contact cleaning solution. Pumps run in REVERSE (backward) direction. Follow the cleaning product instructions.' },
+  { id: 4, title: 'Reverse rinse', hint: 'Connect clean potable water — pumps flush the hoses in REVERSE (backward) direction according to the cleaning product requirements.' },
   { id: 5, title: 'Sanitize & drain', hint: 'Follow the sanitizing solution manufacturer\'s instructions for concentration, contact time and final rinsing/draining.' },
 ] as const;
 
@@ -887,14 +894,11 @@ function CleanPopup({
       if (runner.cancelRef.current) break;
       const seconds =
         kind === 'drain' ? Math.max(1, p.reverseDrainSeconds) : Math.max(1, p.primingSeconds);
+      // Clean Up ALWAYS runs opposite to the configured dispensing direction
+      // (reverse / backward): forward-configured pump -> 'B', reversed pump -> 'F'.
+      const reverseDir: 'F' | 'B' = p.dispenseForward ? 'B' : 'F';
       try {
-        if (kind === 'drain') {
-          // Opposite of the configured dispensing direction, one pump at a time.
-          const dir = p.dispenseForward ? 'B' : 'F';
-          await runManualPump(manager, runner, p.pumpNo, dir, seconds * 1000);
-        } else {
-          await runner.runPump(manager, p.pumpNo, seconds * 1000);
-        }
+        await runner.runPump(manager, p.pumpNo, seconds * 1000, reverseDir);
       } catch {
         notify('error', `Pump ${p.pumpNo} failed during ${kind}.`);
         break;
@@ -903,32 +907,10 @@ function CleanPopup({
     runner.setRunning(false);
     setRunningStage(false);
     if (runner.cancelRef.current) {
-      notify('info', 'Cleaning stopped â€” pumps still require cleaning.');
+      notify('info', 'Cleaning stopped — pumps still require cleaning.');
     } else {
       setConfirmedStage(true);
     }
-  };
-
-  const runManualPump = async (
-    mgr: typeof manager,
-    r: ReturnType<typeof usePumpRunner>,
-    pumpNo: number,
-    direction: 'F' | 'B',
-    ms: number,
-  ) => {
-    await mgr.sendCommand(pumpOn(pumpNo, direction, ms));
-    await new Promise<void>((resolve) => {
-      const start = Date.now();
-      const id = window.setInterval(() => {
-        const left = Math.max(0, ms - (Date.now() - start));
-        // Reuse the runner's remaining display via direct state is internal; simple wait.
-        if (left <= 0 || r.cancelRef.current) {
-          window.clearInterval(id);
-          resolve();
-        }
-      }, 100);
-    });
-    if (r.cancelRef.current) await mgr.sendCommand('POUR:ABORT').catch(() => undefined);
   };
 
   const stopAll = async () => {
@@ -1007,11 +989,11 @@ function CleanPopup({
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-bold">
-                      Pump {p.pumpNo} Â· {ing?.name ?? 'Unassigned (previously used)'}
+                      Pump {p.pumpNo} · {ing?.name ?? 'Unassigned (previously used)'}
                     </span>
                     <span className="block text-[11px] text-text-muted">
-                      Drain {p.reverseDrainSeconds} s Â· Wash/Rinse {p.primingSeconds} s
-                      {p.requiresCleaning ? ' Â· needs cleaning' : ''}
+                      Drain {p.reverseDrainSeconds} s · Wash/Rinse {p.primingSeconds} s
+                      {p.requiresCleaning ? ' · needs cleaning' : ''}
                     </span>
                   </span>
                 </label>
@@ -1057,7 +1039,7 @@ function CleanPopup({
             else runner.sleeperRef.current?.wake?.();
           }}
           onConfirm={nextStage}
-          canConfirmText="Reverse drain completed â€” waste containers ready for the next step."
+          canConfirmText="Reverse drain completed — waste containers ready for the next step."
         />
       )}
 
@@ -1066,7 +1048,7 @@ function CleanPopup({
           runner={runner}
           runningStage={runningStage}
           confirmed={confirmedStage}
-          runLabel="Run wash cycle"
+          runLabel="Run reverse wash"
           onRun={() => void runStagePumps('wash')}
           onStop={() => void stopAll()}
           onPauseToggle={() => {
@@ -1077,7 +1059,7 @@ function CleanPopup({
             else runner.sleeperRef.current?.wake?.();
           }}
           onConfirm={nextStage}
-          canConfirmText="Wash cycle completed following the cleaning product instructions."
+          canConfirmText="Reverse wash cycle completed following the cleaning product instructions."
         />
       )}
 
@@ -1086,7 +1068,7 @@ function CleanPopup({
           runner={runner}
           runningStage={runningStage}
           confirmed={confirmedStage}
-          runLabel="Run rinse cycle"
+          runLabel="Run reverse rinse"
           onRun={() => void runStagePumps('rinse')}
           onStop={() => void stopAll()}
           onPauseToggle={() => {
