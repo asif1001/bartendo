@@ -31,6 +31,7 @@ import {
   configurePump,
   pour,
   pumpOff,
+  pumpOn,
   setPumpDirection,
 } from '../services/bluetooth/BLECommands';
 import type { PumpConfig } from '../types/pumps';
@@ -224,9 +225,12 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
     const run = active;
     setActive(null);
     if (run.kind === 'calibration') {
+      // The 60 s test runs as a manual forward/backward run — stop it on time.
+      void manager.sendCommand(abortPour()).catch(() => undefined);
       setPendingCalibration({ pumpNo: run.pumpNo, seconds: Math.round(run.totalMs / 1000), forward: run.forward });
       notify('info', `Pump ${run.pumpNo} finished (${run.forward ? 'Forward' : 'Reverse'}) — enter the ml you collected.`);
     } else if (run.kind === 'rotation') {
+      void manager.sendCommand(abortPour()).catch(() => undefined);
       notify('info', `${run.label} finished on pump ${run.pumpNo}.`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -331,8 +335,11 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
     // timed POUR so the 60-second test really runs in the chosen direction.
     const forward = pumps.find((p) => p.pumpNo === pumpNo)?.dispenseForward ?? true;
     try {
+      // Prefer the explicit-direction manual command (PUMP:ON:<n>:F|B) so the
+      // motor ALWAYS runs in the chosen direction — even on older firmware
+      // whose POUR ignores the saved direction. The app timer stops it at 60 s.
       await manager.sendCommand(setPumpDirection(pumpNo, forward ? 'F' : 'B'));
-      await manager.sendCommand(pour([{ pumpNo, ms: CALIBRATION_MS }]));
+      await manager.sendCommand(pumpOn(pumpNo, forward ? 'F' : 'B'));
       setPendingCalibration(null);
       setMeasuredMl('');
       setActive({ kind: 'calibration', pumpNo, totalMs: CALIBRATION_MS, endAt: Date.now() + CALIBRATION_MS, forward });
@@ -348,10 +355,12 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
   const runRotation = async (label: string, ms: number) => {
     if (!guard()) return;
     const pumpNo = selectedPump;
+    const forward = pumps.find((p) => p.pumpNo === pumpNo)?.dispenseForward ?? true;
     try {
-      await manager.sendCommand(pour([{ pumpNo, ms }]));
+      // Explicit direction (works with every firmware revision).
+      await manager.sendCommand(pumpOn(pumpNo, forward ? 'F' : 'B'));
       setActive({ kind: 'rotation', pumpNo, totalMs: ms, endAt: Date.now() + ms, label });
-      notify('info', `Pump ${pumpNo}: ${label} for ${Math.round(ms / 1000)} s (${pumps.find((p) => p.pumpNo === pumpNo)?.dispenseForward ? 'Forward' : 'Reverse'}).`);
+      notify('info', `Pump ${pumpNo}: ${label} for ${Math.round(ms / 1000)} s (${forward ? 'Forward' : 'Reverse'}).`);
     } catch {
       notify('error', 'Could not start the pump test.');
     }
