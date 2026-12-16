@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { configurePump, pour, pumpOn, setPumpDirection } from '../services/bluetooth/BLECommands';
+import { configurePump, pour, setPumpDirection } from '../services/bluetooth/BLECommands';
 import type { PumpConfig } from '../types/pumps';
 import { perMinute } from '../types/pumps';
 import type { Ingredient } from '../types/models';
@@ -472,25 +472,25 @@ function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
 
 /* ============================ Get Ready popup ============================ */
 
-function usePumpRunner() {
+function useBatchRunner() {
   const [running, setRunning] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [currentPump, setCurrentPump] = useState<number | null>(null);
   const [remainingMs, setRemainingMs] = useState(0);
+  const [activePumps, setActivePumps] = useState<number[]>([]);
   const cancelRef = useRef(false);
   const pauseRef = useRef(false);
   const sleeperRef = useRef<{ wake: () => void } | null>(null);
-  const tickRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       cancelRef.current = true;
-      sleeperRef.current?.wake();
-      if (tickRef.current) window.clearInterval(tickRef.current);
+      sleeperRef.current?.wake?.();
     };
   }, []);
 
-  const stopCurrent = async (manager: ReturnType<typeof useApp>['manager']) => {
+  type Mgr = ReturnType<typeof useApp>['manager'];
+
+  const abortPumps = async (manager: Mgr) => {
     try {
       await manager.sendCommand('POUR:ABORT');
     } catch {
@@ -498,59 +498,112 @@ function usePumpRunner() {
     }
   };
 
-  /** Run a single pump for ms; supports pause/resume/cancel. Resolves true if completed.
-   *  - direction omitted: timed POUR (dispensing direction) — used by Get Ready priming.
-   *  - direction 'F'/'B' given: explicit manual PUMP:ON direction (used by Clean Up to run
-   *    in REVERSE), stopped by the app timer + POUR:ABORT. Works with every firmware build. */
-  const runPump = async (
-    manager: ReturnType<typeof useApp>['manager'],
-    pumpNo: number,
-    ms: number,
-    direction?: 'F' | 'B',
+  const pauseableWait = () =>
+    new Promise<void>((resolve) => {
+      sleeperRef.current = { wake: resolve };
+      window.setTimeout(resolve, 150);
+    });
+
+  /**
+   * Run every listed pump SIMULTANEOUSLY — one multi-pump POUR command starts
+   * them all together, each with its own firmware timer.
+   *  - mode 'dispense' (Get Ready): uses each pump's configured dispensing direction.
+   *  - mode 'reverse' (Clean Up): temporarily flips each pump's direction on the
+   *    device to the opposite of its configured direction (PUMP:DIR), runs all
+   *    pumps together with POUR, then ALWAYS restores the configured direction.
+   * Supports pause / resume / stop. Resolves true if the batch completed.
+   */
+  const runBatch = async (
+    manager: Mgr,
+    items: Array<{ pumpNo: number; ms: number }>,
+    options: { mode: 'dispense' | 'reverse'; dispenseForward: Record<number, boolean> },
   ): Promise<boolean> => {
-    setCurrentPump(pumpNo);
-    let remaining = ms;
-    while (remaining > 0 && !cancelRef.current) {
-      while (pauseRef.current && !cancelRef.current) {
+    if (items.length === 0) return true;
+    const reverse = options.mode === 'reverse';
+    const remaining = new Map<number, number>(
+      items.map((i) => [i.pumpNo, Math.max(100, Math.min(600_000, Math.round(i.ms)))]),
+    );
+    setActivePumps(items.map((i) => i.pumpNo));
+    setRunning(true);
+    try {
+      if (reverse) {
+        // Flip device direction only (app pump config is not changed).
+        for (const it of items) {
+          const forward = options.dispenseForward[it.pumpNo] ?? true;
+          await manager.sendCommand(setPumpDirection(it.pumpNo, forward ? 'B' : 'F'));
+        }
+      }
+      while (!cancelRef.current) {
+        while (pauseRef.current && !cancelRef.current) await pauseableWait();
+        if (cancelRef.current) break;
+
+        const pairs = [...remaining.entries()]
+          .filter(([, ms]) => ms > 0)
+          .map(([pumpNo, ms]) => ({ pumpNo, ms: Math.min(ms, 600_000) }));
+        if (pairs.length === 0) break;
+
+        const chunkMs = Math.max(...pairs.map((p) => p.ms));
+        try {
+          await manager.sendCommand(pour(pairs));
+        } catch {
+          cancelRef.current = true;
+          break;
+        }
+        const start = Date.now();
+        setRemainingMs(chunkMs);
         await new Promise<void>((resolve) => {
-          sleeperRef.current = { wake: resolve };
-          window.setTimeout(resolve, 150);
+          const interval = window.setInterval(() => {
+            const left = Math.max(0, chunkMs - (Date.now() - start));
+            setRemainingMs(left);
+            if (left <= 0 || cancelRef.current || pauseRef.current) {
+              window.clearInterval(interval);
+              resolve();
+            }
+          }, 100);
+          sleeperRef.current = {
+            wake: () => {
+              window.clearInterval(interval);
+              resolve();
+            },
+          };
         });
-      }
-      if (cancelRef.current) break;
-      setRemainingMs(remaining);
-      // Manual mode has a 120 s firmware auto-stop, so keep chunks below it.
-      const chunk = Math.min(remaining, direction ? 110_000 : 300_000);
-      if (direction) {
-        await manager.sendCommand(pumpOn(pumpNo, direction));
-      } else {
-        await manager.sendCommand(pour([{ pumpNo, ms: chunk }]));
-      }
-      const start = Date.now();
-      await new Promise<void>((resolve) => {
-        const interval = window.setInterval(() => {
-          const left = Math.max(0, chunk - (Date.now() - start));
-          setRemainingMs(left);
-          if (left <= 0 || cancelRef.current || pauseRef.current) {
-            window.clearInterval(interval);
-            resolve();
+        const elapsed = Date.now() - start;
+        if (cancelRef.current || pauseRef.current) {
+          await abortPumps(manager);
+          for (const p of pairs) {
+            remaining.set(p.pumpNo, Math.max(0, (remaining.get(p.pumpNo) ?? 0) - Math.min(elapsed, p.ms)));
           }
-        }, 100);
-        sleeperRef.current = { wake: () => { window.clearInterval(interval); resolve(); } };
-      });
-      const elapsed = Date.now() - start;
-      if (cancelRef.current || pauseRef.current) {
-        await stopCurrent(manager);
-        remaining = Math.max(0, chunk - elapsed);
-        continue;
+          continue;
+        }
+        for (const p of pairs) remaining.set(p.pumpNo, Math.max(0, (remaining.get(p.pumpNo) ?? 0) - p.ms));
       }
-      // Manual (reverse) runs have no firmware timer for this chunk — stop explicitly.
-      if (direction) await stopCurrent(manager);
-      remaining -= chunk;
+    } finally {
+      await abortPumps(manager);
+      if (reverse) {
+        // Always restore the configured dispensing direction after a reverse batch.
+        for (const it of items) {
+          const forward = options.dispenseForward[it.pumpNo] ?? true;
+          try {
+            await manager.sendCommand(setPumpDirection(it.pumpNo, forward ? 'F' : 'B'));
+          } catch {
+            /* best effort — app re-syncs directions on next connect */
+          }
+        }
+      }
+      setActivePumps([]);
+      setRemainingMs(0);
+      setRunning(false);
+      setPaused(false);
+      pauseRef.current = false;
     }
-    setCurrentPump(null);
-    setRemainingMs(0);
-    return remaining <= 0 && !cancelRef.current;
+    return !cancelRef.current;
+  };
+
+  const pauseToggle = () => {
+    const next = !pauseRef.current;
+    pauseRef.current = next;
+    setPaused(next);
+    if (!next) sleeperRef.current?.wake?.();
   };
 
   return {
@@ -558,19 +611,20 @@ function usePumpRunner() {
     setRunning,
     paused,
     setPaused,
-    currentPump,
     remainingMs,
+    activePumps,
     cancelRef,
     pauseRef,
     sleeperRef,
-    runPump,
-    stopCurrent,
+    runBatch,
+    abortPumps,
+    pauseToggle,
     reset: () => {
       cancelRef.current = false;
       pauseRef.current = false;
       setPaused(false);
       setRunning(false);
-      setCurrentPump(null);
+      setActivePumps([]);
       setRemainingMs(0);
     },
   };
@@ -621,7 +675,7 @@ function ReadyPopup({
 }) {
   const { manager, bt, notify, data } = useApp();
   const connected = bt.connectionState === 'connected';
-  const runner = usePumpRunner();
+  const runner = useBatchRunner();
   const assigned = pumps.filter((p) => p.ingredientId !== null);
 
   const [selected, setSelected] = useState<Set<number>>(
@@ -655,40 +709,34 @@ function ReadyPopup({
     setPhase('running');
     setCompleted([]);
     setConfirmed(new Set());
-    for (const p of list) {
-      if (runner.cancelRef.current) break;
-      try {
-        const ok = await runner.runPump(manager, p.pumpNo, Math.max(1, p.primingSeconds) * 1000);
-        if (ok) {
-          setCompleted((prev) => [...prev, p.pumpNo]);
-          // Never mark primed until the user confirms liquid reached the outlet.
-          setConfirmed((prev) => {
-            const next = new Set(prev);
-            next.add(p.pumpNo);
-            return next;
-          });
-        }
-      } catch {
-        notify('error', `Pump ${p.pumpNo} failed during priming.`);
-        break;
+    const items = list.map((p) => ({
+      pumpNo: p.pumpNo,
+      ms: Math.max(1, p.primingSeconds) * 1000,
+    }));
+    const dispenseForward: Record<number, boolean> = {};
+    for (const p of assigned) dispenseForward[p.pumpNo] = p.dispenseForward;
+    try {
+      // All selected pumps run together in parallel (one multi-pump POUR command).
+      const ok = await runner.runBatch(manager, items, { mode: 'dispense', dispenseForward });
+      if (ok) {
+        const ids = list.map((p) => p.pumpNo);
+        setCompleted(ids);
+        // Never mark primed until the user confirms liquid reached the outlet.
+        setConfirmed(new Set(ids));
       }
+    } catch {
+      notify('error', 'Priming failed — check the connection.');
     }
     runner.setRunning(false);
     setPhase('confirm');
   };
 
-  const pauseToggle = () => {
-    const next = !runner.paused;
-    runner.setPaused(next);
-    runner.pauseRef.current = next;
-    if (next) void runner.stopCurrent(manager);
-    else runner.sleeperRef.current?.wake?.();
-  };
+  const pauseToggle = () => runner.pauseToggle();
 
   const stopAll = async () => {
     runner.cancelRef.current = true;
-    await runner.stopCurrent(manager);
     runner.sleeperRef.current?.wake?.();
+    await runner.abortPumps(manager);
     runner.setRunning(false);
     setPhase('confirm');
     notify('info', 'Priming stopped — interrupted pumps are NOT marked ready.');
@@ -709,8 +757,8 @@ function ReadyPopup({
   return (
     <PopupShell title="Get Ready" icon={<Sparkles className="h-5 w-5" />} onClose={onClose}>
       <p className="rounded-xl border border-amber-400/40 bg-amber-400/5 px-3 py-2.5 text-[12px] text-amber-100">
-        Place a waste cup under the outlet. Each selected pump runs one at a time in its dispensing
-        direction for its priming duration.
+        Place a waste cup under the outlet. <b>All selected pumps run together at the same time</b> in
+        their dispensing direction for their priming duration — much faster than one by one.
       </p>
 
       {phase === 'select' && (
@@ -763,24 +811,31 @@ function ReadyPopup({
 
       {(phase === 'running' || phase === 'confirm') && (
         <div className="mt-3">
-          {runner.currentPump !== null && (
+          {phase === 'running' && runner.activePumps.length > 0 && (
             <div className="rounded-xl border border-sky-400/50 bg-sky-400/10 p-4 text-center">
-              <p className="text-[12px] font-bold tracking-widest text-sky-300 uppercase">Priming</p>
-              <p className="mt-1 text-[22px] font-extrabold">Pump {runner.currentPump}</p>
+              <p className="text-[12px] font-bold tracking-widest text-sky-300 uppercase">
+                Priming · all together
+              </p>
+              <p className="mt-1 text-[18px] leading-tight font-extrabold">
+                Pump{runner.activePumps.length > 1 ? 's' : ''} {runner.activePumps.join(', ')}
+              </p>
               <p className="font-mono text-[26px] font-bold tabular-nums text-sky-300">
                 {Math.ceil(runner.remainingMs / 1000)}s
               </p>
+              {runner.paused && <p className="text-[11px] font-bold text-amber-300">PAUSED</p>}
             </div>
           )}
-          <div className="mt-3 flex gap-2">
-            <button type="button" onClick={pauseToggle} className="btn-secondary h-11 flex-1 text-[13px]">
-              {runner.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-              {runner.paused ? 'Resume' : 'Pause'}
-            </button>
-            <button type="button" onClick={() => void stopAll()} className="btn-danger-solid h-11 flex-1 text-[13px]">
-              <Square className="h-4 w-4" /> Stop
-            </button>
-          </div>
+          {phase === 'running' && (
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={pauseToggle} className="btn-secondary h-11 flex-1 text-[13px]">
+                {runner.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                {runner.paused ? 'Resume' : 'Pause'}
+              </button>
+              <button type="button" onClick={() => void stopAll()} className="btn-danger-solid h-11 flex-1 text-[13px]">
+                <Square className="h-4 w-4" /> Stop
+              </button>
+            </div>
+          )}
 
           {phase === 'confirm' && (
             <div className="mt-3">
@@ -838,9 +893,9 @@ function ReadyPopup({
 
 const CLEAN_STAGES = [
   { id: 1, title: 'Preparation', hint: 'Disconnect selected tubes from ingredient bottles and prepare waste containers.' },
-  { id: 2, title: 'Reverse drain', hint: 'Pumps run in REVERSE (backward) direction — remaining liquid is pumped into the waste container, never back into the ingredient bottles.' },
-  { id: 3, title: 'Reverse wash', hint: 'Connect the tubes to a suitable food-contact cleaning solution. Pumps run in REVERSE (backward) direction. Follow the cleaning product instructions.' },
-  { id: 4, title: 'Reverse rinse', hint: 'Connect clean potable water — pumps flush the hoses in REVERSE (backward) direction according to the cleaning product requirements.' },
+  { id: 2, title: 'Reverse drain', hint: 'All selected pumps run TOGETHER in REVERSE (backward) direction — remaining liquid is pumped into the waste container, never back into the ingredient bottles.' },
+  { id: 3, title: 'Reverse wash', hint: 'Connect the tubes to a suitable food-contact cleaning solution. All selected pumps run TOGETHER in REVERSE (backward) direction. Follow the cleaning product instructions.' },
+  { id: 4, title: 'Reverse rinse', hint: 'Connect clean potable water — all selected pumps flush the hoses TOGETHER in REVERSE (backward) direction according to the cleaning product requirements.' },
   { id: 5, title: 'Sanitize & drain', hint: 'Follow the sanitizing solution manufacturer\'s instructions for concentration, contact time and final rinsing/draining.' },
 ] as const;
 
@@ -855,7 +910,7 @@ function CleanPopup({
 }) {
   const { manager, bt, notify, data } = useApp();
   const connected = bt.connectionState === 'connected';
-  const runner = usePumpRunner();
+  const runner = useBatchRunner();
 
   // Include previously used pumps even if unassigned.
   const candidates = pumps.filter((p) => p.requiresCleaning || p.ingredientId !== null);
@@ -890,33 +945,32 @@ function CleanPopup({
     runner.reset();
     runner.setRunning(true);
     setRunningStage(true);
-    for (const p of selectedPumps) {
-      if (runner.cancelRef.current) break;
-      const seconds =
-        kind === 'drain' ? Math.max(1, p.reverseDrainSeconds) : Math.max(1, p.primingSeconds);
-      // Clean Up ALWAYS runs opposite to the configured dispensing direction
-      // (reverse / backward): forward-configured pump -> 'B', reversed pump -> 'F'.
-      const reverseDir: 'F' | 'B' = p.dispenseForward ? 'B' : 'F';
-      try {
-        await runner.runPump(manager, p.pumpNo, seconds * 1000, reverseDir);
-      } catch {
-        notify('error', `Pump ${p.pumpNo} failed during ${kind}.`);
-        break;
+    const items = selectedPumps.map((p) => ({
+      pumpNo: p.pumpNo,
+      ms:
+        Math.max(1, kind === 'drain' ? p.reverseDrainSeconds : p.primingSeconds) * 1000,
+    }));
+    const dispenseForward: Record<number, boolean> = {};
+    for (const p of pumps) dispenseForward[p.pumpNo] = p.dispenseForward;
+    try {
+      // ALL selected pumps run together, in REVERSE (opposite to dispensing direction).
+      const ok = await runner.runBatch(manager, items, { mode: 'reverse', dispenseForward });
+      if (ok) {
+        setConfirmedStage(true);
+      } else {
+        notify('info', 'Cleaning stopped — pumps still require cleaning.');
       }
+    } catch {
+      notify('error', 'Cleaning run failed — check the connection.');
     }
     runner.setRunning(false);
     setRunningStage(false);
-    if (runner.cancelRef.current) {
-      notify('info', 'Cleaning stopped — pumps still require cleaning.');
-    } else {
-      setConfirmedStage(true);
-    }
   };
 
   const stopAll = async () => {
     runner.cancelRef.current = true;
-    await runner.stopCurrent(manager);
     runner.sleeperRef.current?.wake?.();
+    await runner.abortPumps(manager);
     runner.setRunning(false);
     setRunningStage(false);
   };
@@ -1031,13 +1085,7 @@ function CleanPopup({
           confirmed={confirmedStage}
           onRun={() => void runStagePumps('drain')}
           onStop={() => void stopAll()}
-          onPauseToggle={() => {
-            const next = !runner.paused;
-            runner.setPaused(next);
-            runner.pauseRef.current = next;
-            if (next) void runner.stopCurrent(manager);
-            else runner.sleeperRef.current?.wake?.();
-          }}
+          onPauseToggle={() => runner.pauseToggle()}
           onConfirm={nextStage}
           canConfirmText="Reverse drain completed — waste containers ready for the next step."
         />
@@ -1051,13 +1099,7 @@ function CleanPopup({
           runLabel="Run reverse wash"
           onRun={() => void runStagePumps('wash')}
           onStop={() => void stopAll()}
-          onPauseToggle={() => {
-            const next = !runner.paused;
-            runner.setPaused(next);
-            runner.pauseRef.current = next;
-            if (next) void runner.stopCurrent(manager);
-            else runner.sleeperRef.current?.wake?.();
-          }}
+          onPauseToggle={() => runner.pauseToggle()}
           onConfirm={nextStage}
           canConfirmText="Reverse wash cycle completed following the cleaning product instructions."
         />
@@ -1071,13 +1113,7 @@ function CleanPopup({
           runLabel="Run reverse rinse"
           onRun={() => void runStagePumps('rinse')}
           onStop={() => void stopAll()}
-          onPauseToggle={() => {
-            const next = !runner.paused;
-            runner.setPaused(next);
-            runner.pauseRef.current = next;
-            if (next) void runner.stopCurrent(manager);
-            else runner.sleeperRef.current?.wake?.();
-          }}
+          onPauseToggle={() => runner.pauseToggle()}
           onConfirm={nextStage}
           canConfirmText="Rinsed with clean potable water."
         />
@@ -1127,7 +1163,7 @@ function StageRun({
   canConfirmText,
   runLabel,
 }: {
-  runner: ReturnType<typeof usePumpRunner>;
+  runner: ReturnType<typeof useBatchRunner>;
   runningStage: boolean;
   confirmed: boolean;
   onRun: () => void;
@@ -1139,11 +1175,18 @@ function StageRun({
 }) {
   return (
     <div className="mt-3">
-      {runner.currentPump !== null && (
+      {runningStage && runner.activePumps.length > 0 && (
         <div className="mb-3 rounded-xl border border-sky-400/50 bg-sky-400/10 p-4 text-center">
-          <p className="text-[11px] font-bold tracking-widest text-sky-300 uppercase">Running</p>
-          <p className="text-[20px] font-extrabold">Pump {runner.currentPump}</p>
-          <p className="font-mono text-[24px] font-bold text-sky-300">{Math.ceil(runner.remainingMs / 1000)}s</p>
+          <p className="text-[11px] font-bold tracking-widest text-sky-300 uppercase">
+            Reverse · all together
+          </p>
+          <p className="text-[17px] leading-tight font-extrabold">
+            Pump{runner.activePumps.length > 1 ? 's' : ''} {runner.activePumps.join(', ')}
+          </p>
+          <p className="font-mono text-[24px] font-bold tabular-nums text-sky-300">
+            {Math.ceil(runner.remainingMs / 1000)}s
+          </p>
+          {runner.paused && <p className="text-[11px] font-bold text-amber-300">PAUSED</p>}
         </div>
       )}
       {!runningStage && !confirmed && (

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Martini, Settings, Wine } from 'lucide-react';
 import { BluetoothManager, type ManagerEvent } from './services/bluetooth/BluetoothManager';
+import { setPumpDirection } from './services/bluetooth/BLECommands';
 import { BluetoothIndicator } from './components/BluetoothIndicator';
 import { TabBar, type TabSpec } from './components/TabBar';
 import { Toasts, type ToastEntry } from './components/Toasts';
@@ -67,6 +68,23 @@ export default function App() {
     manager.setEventListener(listener);
     return () => manager.setEventListener(null);
   }, [manager, notify]);
+
+  // On every BLE connect, make sure the device's pump directions match the app's
+  // saved configuration — restores directions if a reverse Clean Up was cut off.
+  const pumpsRef = useRef(data.pumps);
+  pumpsRef.current = data.pumps;
+  useEffect(() => {
+    if (bt.connectionState !== 'connected') return;
+    void (async () => {
+      try {
+        for (const p of pumpsRef.current) {
+          await manager.sendCommand(setPumpDirection(p.pumpNo, p.dispenseForward ? 'F' : 'B'));
+        }
+      } catch {
+        /* ignore — will re-sync on next connect */
+      }
+    })();
+  }, [bt.connectionState, manager]);
 
   // Appearance: light / dark / auto (system).
   useEffect(() => {
