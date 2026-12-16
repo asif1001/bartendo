@@ -36,7 +36,6 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
       onExit();
       return;
     }
-    const usedPumps = plan.items.map((i) => i.pumpNo);
     const engine = new PourEngine(
       plan.items,
       (cmd) => manager.sendCommand(cmd),
@@ -44,7 +43,6 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
       (res) => {
         setResult(res);
         if (res === 'completed') {
-          for (const n of usedPumps) data.updatePump(n, { requiresCleaning: true });
           data.recordHistory({
             recipeId: recipe.id,
             recipeName: recipe.name,
@@ -55,7 +53,6 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
           notify('success', 'Your drink is ready!');
           window.setTimeout(onExit, 2800);
         } else {
-          for (const n of usedPumps) data.updatePump(n, { requiresCleaning: true });
           data.recordHistory({
             recipeId: recipe.id,
             recipeName: recipe.name,
@@ -210,7 +207,7 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
       {result === 'stopped' ? (
         <div className="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4 text-center">
           <p className="text-[15px] font-bold text-rose-200">Pour stopped</p>
-          <p className="mt-1 text-[12px] text-text-muted">All pumps were commanded to stop. Used pumps are marked for cleaning.</p>
+          <p className="mt-1 text-[12px] text-text-muted">All pumps were commanded to stop.</p>
           <button type="button" onClick={onExit} className="btn-secondary mt-3 h-11 w-full text-[13px]">
             Return to Make Drink
           </button>
