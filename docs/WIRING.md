@@ -37,54 +37,67 @@ Default ingredient assignment (persisted in firmware config, changeable in app):
 
 ---
 
-## 2. Signal wiring — 16 wires (v1, jumpers on)
+## 2. Signal wiring — 16 wires (rewired Dec 2026, jumpers on)
 
 IN pins from ESP32 GPIOs to L298N terminals. The ESP32's 3.3 V logic drives
 both IN and (when later wired) EN reliably — the L298N's HIGH threshold is
 Vih ≈ 2.3 V, well below 3.3 V.
 
-### Driver 1 — Pump 1 (Rum, Motor A) & Pump 2 (Whisky, Motor B) — left rail
+### Driver 1 — Pump 1 (Motor A) & Pump 2 (Motor B)
 
-| Pump | Direction signal | ESP32 GPIO | L298N terminal |
-|---|---|---|---|
-| 1 | Forward / Reverse A | **GPIO 4 → IN1** | IN1 |
-| 1 | | **GPIO 5 → IN2** | IN2 |
-| 2 | Forward / Reverse B | **GPIO 6 → IN3** | IN3 |
-| 2 | | **GPIO 7 → IN4** | IN4 |
+| Pump | Signal | Wire colour | ESP32 GPIO | L298N terminal |
+|---|---|---|---|---|
+| 1 | Fwd / Rev A | Orange | **GPIO 18 → IN1** | 1 (IN1) |
+| 1 | | Yellow | **GPIO 17 → IN2** | 2 (IN2) |
+| 2 | Fwd / Rev B | Green | **GPIO 16 → IN3** | 3 (IN3) |
+| 2 | | Blue | **GPIO 15 → IN4** | 4 (IN4) |
 
-### Driver 2 — Pump 3 (Vodka, Motor A) & Pump 4 (Water, Motor B) — left rail
+Outputs: Out1 = Pump 1 black, Out2 = Pump 1 red · Out3 = Pump 2 black, Out4 = Pump 2 red.
 
-| Pump | Signal | ESP32 GPIO | L298N terminal |
-|---|---|---|---|
-| 3 | Fwd / Rev A | **GPIO 15 → IN1** | IN1 |
-| 3 | | **GPIO 16 → IN2** | IN2 |
-| 4 | Fwd / Rev B | **GPIO 17 → IN3** | IN3 |
-| 4 | | **GPIO 18 → IN4** | IN4 |
+### Driver 2 — Pump 3 (Motor A) & Pump 4 (Motor B)
 
-### Driver 3 — Pump 5 (Sprite, Motor A) & Pump 6 (Coke, Motor B) — left rail
+| Pump | Signal | Wire colour | ESP32 GPIO | L298N terminal |
+|---|---|---|---|---|
+| 3 | Fwd / Rev A | Orange | **GPIO 11 → IN1** | 1 (IN1) |
+| 3 | | Yellow | **GPIO 12 → IN2** | 2 (IN2) |
+| 4 | Fwd / Rev B | Green | **GPIO 13 → IN3** | 3 (IN3) |
+| 4 | | Blue | **GPIO 14 → IN4** | 4 (IN4) |
 
-| Pump | Signal | ESP32 GPIO | L298N terminal |
-|---|---|---|---|
-| 5 | Fwd / Rev A | **GPIO 13 → IN1** | IN1 |
-| 5 | | **GPIO 14 → IN2** | IN2 |
-| 6 | Fwd / Rev B | **GPIO 12 → IN3** | IN3 |
-| 6 | | **GPIO 11 → IN4** | IN4 |
+Outputs: Out1 = Pump 3 black, Out2 = Pump 3 red · **Out3 = Pump 4 red, Out4 = Pump 4 black** (reversed polarity — see note below).
 
-### Driver 4 — Pump 7 (Lemon, Motor A) & Pump 8 (Syrup, Motor B) — left rail + GPIO 21
+### Driver 3 — Pump 5 (Motor A) & Pump 6 (Motor B)
 
-| Pump | Signal | ESP32 GPIO | L298N terminal |
-|---|---|---|---|
-| 7 | Fwd / Rev A | **GPIO 8 → IN1** | IN1 |
-| 7 | | **GPIO 9 → IN2** | IN2 |
-| 8 | Fwd / Rev B | **GPIO 10 → IN3** | IN3 |
-| 8 | | **GPIO 21 → IN4** | IN4 |
+| Pump | Signal | Wire colour | ESP32 GPIO | L298N terminal |
+|---|---|---|---|---|
+| 5 | Fwd / Rev A | Orange | **GPIO 21 → IN1** | 1 (IN1) |
+| 5 | | Yellow | **GPIO 10 → IN2** | 2 (IN2) |
+| 6 | Fwd / Rev B | Green | **GPIO 9 → IN3** | 3 (IN3) |
+| 6 | | Blue | **GPIO 8 → IN4** | 4 (IN4) |
+
+Outputs: Out1 = Pump 5 black, Out2 = Pump 5 red · Out3 = Pump 6 black, Out4 = Pump 6 red.
+
+### Driver 4 — Pump 7 (Motor A) & Pump 8 (Motor B)
+
+| Pump | Signal | Wire colour | ESP32 GPIO | L298N terminal |
+|---|---|---|---|---|
+| 7 | Fwd / Rev A | Orange | **GPIO 7 → IN1** | 1 (IN1) |
+| 7 | | Yellow | **GPIO 6 → IN2** | 2 (IN2) |
+| 8 | Fwd / Rev B | Green | **GPIO 5 → IN3** | 3 (IN3) |
+| 8 | | Blue | **GPIO 4 → IN4** | 4 (IN4) |
+
+Outputs: Out1 = Pump 7 black, Out2 = Pump 7 red · **Out3 = Pump 8 red, Out4 = Pump 8 black** (reversed polarity — see note below).
+
+> ⚠️ **Pump 4 and Pump 8 output polarity is reversed** in this wiring (red on
+> Out3, black on Out4 — opposite to all other pumps). They will therefore
+> rotate the **opposite way** for the same IN signals. Don't rewire: in
+> **Settings → Calibration** select Pump 4 / Pump 8 and set its direction to
+> **Reverse** (or whichever direction actually pushes liquid out of the nozzle)
+> — the saved direction is used for all pours.
 
 > ⚠️ **Never use GPIO 38–42 for motors.** They are the ESP32-S3 JTAG pins
 > (MTCK/MTDO/MTDI/MTMS) with internal pull-ups; with the L298N EN jumpers
-> installed, a pump on those pins runs by itself at power-on. The earlier
-> revision of this document used 39/38/41/40 for pumps 7–8 — that was the
-> cause of the runaway pumps and has been fixed in both firmware and docs.
-> Also avoid 19/20 (native USB), 33–37 (octal PSRAM), 0/45/46 (strapping).
+> installed, a pump on those pins runs by itself at power-on. Also avoid 19/20
+> (native USB), 33–37 (octal PSRAM), 0/45/46 (strapping).
 
 > GPIO 17/18 appear on **both** expansion-board rails — they are the same pin
 > internally. Use whichever side is physically convenient (one wire only).

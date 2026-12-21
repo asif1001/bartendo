@@ -79,14 +79,16 @@ static const uint8_t LED_COUNT = 1;  // Single onboard addressable LED
 
 // ------------------------------ Pump config ---------------------------------
 static const uint8_t PUMP_COUNT = 8;
-// L298N direction pins per the agreed wiring (docs/WIRING.md §3, EN jumpers kept).
-// index 0 = Pump 1 … index 7 = Pump 8 (inA = forward terminal, inB = reverse).
-// NOTE: GPIO 38–42 are the ESP32-S3 JTAG pins (MTCK/MTDO/MTDI/MTMS) and carry
-// internal pull-ups — never use them for motor control (a pump wired there runs
-// by itself once the L298N EN jumper enables the bridge). Pumps 7/8 therefore
-// use 8/9/10/21, all free on this board.
-static const uint8_t PUMP_IN_A[PUMP_COUNT] = { 4, 6, 15, 17, 13, 12, 8, 10 };
-static const uint8_t PUMP_IN_B[PUMP_COUNT] = { 5, 7, 16, 18, 14, 11, 9, 21 };
+// L298N direction pins — REWIRED Dec 2026 (docs/WIRING.md §2, EN jumpers kept).
+// index 0 = Pump 1 … index 7 = Pump 8 (inA = forward terminal IN1/IN3,
+// inB = reverse terminal IN2/IN4).
+//   Driver 1: Pump 1 IN1=18 IN2=17 · Pump 2 IN3=16 IN4=15
+//   Driver 2: Pump 3 IN1=11 IN2=12 · Pump 4 IN3=13 IN4=14
+//   Driver 3: Pump 5 IN1=21 IN2=10 · Pump 6 IN3=9  IN4=8
+//   Driver 4: Pump 7 IN1=7  IN2=6  · Pump 8 IN3=5  IN4=4
+// NOTE: never use GPIO 38–42 (ESP32-S3 JTAG pins with internal pull-ups).
+static const uint8_t PUMP_IN_A[PUMP_COUNT] = { 18, 16, 11, 13, 21, 9, 7, 5 };
+static const uint8_t PUMP_IN_B[PUMP_COUNT] = { 17, 15, 12, 14, 10, 8, 6, 4 };
 
 // Safety limits (mirrors the app in BLECommands.ts)
 static const uint16_t POUR_MIN_MS = 100;
