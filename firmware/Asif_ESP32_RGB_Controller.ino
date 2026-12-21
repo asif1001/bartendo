@@ -86,9 +86,12 @@ static const uint8_t PUMP_COUNT = 8;
 //   Driver 2: Pump 3 IN1=11 IN2=12 · Pump 4 IN3=13 IN4=14
 //   Driver 3: Pump 5 IN1=21 IN2=10 · Pump 6 IN3=9  IN4=8
 //   Driver 4: Pump 7 IN1=7  IN2=6  · Pump 8 IN3=5  IN4=4
+// Pumps 1, 4, 6 and 8 ran backwards on first flash (wired polarity reversed
+// on those channels), so their A/B entries are swapped here — "Forward" in the
+// app now moves ALL eight pumps in the same physical direction.
 // NOTE: never use GPIO 38–42 (ESP32-S3 JTAG pins with internal pull-ups).
-static const uint8_t PUMP_IN_A[PUMP_COUNT] = { 18, 16, 11, 13, 21, 9, 7, 5 };
-static const uint8_t PUMP_IN_B[PUMP_COUNT] = { 17, 15, 12, 14, 10, 8, 6, 4 };
+static const uint8_t PUMP_IN_A[PUMP_COUNT] = { 17, 16, 11, 14, 21, 8, 7, 4 };
+static const uint8_t PUMP_IN_B[PUMP_COUNT] = { 18, 15, 12, 13, 10, 9, 6, 5 };
 
 // Safety limits (mirrors the app in BLECommands.ts)
 static const uint16_t POUR_MIN_MS = 100;

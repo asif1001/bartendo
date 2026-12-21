@@ -17,9 +17,10 @@
  *   - Send 'r' + Enter to restart the test.
  *   - Hard limit: every run is timed; nothing can run forever.
  *
- * Wiring (rewired Dec 2026 — must match docs/WIRING.md & the main firmware):
- *   Pump 1 18/17   Pump 2 16/15   Pump 3 11/12   Pump 4 13/14
- *   Pump 5 21/10   Pump 6 9/8     Pump 7 7/6     Pump 8 5/4
+ * Wiring (rewired Dec 2026; pumps 1,4,6,8 A/B swapped for correct forward):
+ *   Pump 1 17/18   Pump 2 16/15   Pump 3 11/12   Pump 4 14/13
+ *   Pump 5 21/10   Pump 6 8/9     Pump 7 7/6     Pump 8 4/5
+ *   (FWD pin / REV pin)
  *
  * Do NOT use GPIO 3/38-42/45/46 for motors (strapping / JTAG pins).
  */
@@ -27,8 +28,8 @@
 #include <Arduino.h>
 
 static const uint8_t PUMP_COUNT = 8;
-static const uint8_t PUMP_IN_A[PUMP_COUNT] = { 18, 16, 11, 13, 21, 9, 7, 5 };
-static const uint8_t PUMP_IN_B[PUMP_COUNT] = { 17, 15, 12, 14, 10, 8, 6, 4 };
+static const uint8_t PUMP_IN_A[PUMP_COUNT] = { 17, 16, 11, 14, 21, 8, 7, 4 };
+static const uint8_t PUMP_IN_B[PUMP_COUNT] = { 18, 15, 12, 13, 10, 9, 6, 5 };
 
 static const uint32_t FWD_MS = 3000;
 static const uint32_t REV_MS = 2000;
@@ -90,8 +91,8 @@ void setup() {
   Serial.println("==================================================");
   Serial.println("  BARTENDO PUMP TEST — all 8 pumps, one by one");
   Serial.println("==================================================");
-  Serial.println("Pins: 1=18/17 2=16/15 3=11/12 4=13/14");
-  Serial.println("      5=21/10 6=9/8   7=7/6   8=5/4");
+  Serial.println("Pins: 1=17/18 2=16/15 3=11/12 4=14/13");
+  Serial.println("      5=21/10 6=8/9   7=7/6   8=4/5");
   Serial.println("Send any key to abort. Make sure all tubes are in water.");
   Serial.println();
   delay(3000);  // time to step back

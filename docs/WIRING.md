@@ -87,12 +87,17 @@ Outputs: Out1 = Pump 5 black, Out2 = Pump 5 red · Out3 = Pump 6 black, Out4 = P
 
 Outputs: Out1 = Pump 7 black, Out2 = Pump 7 red · **Out3 = Pump 8 red, Out4 = Pump 8 black** (reversed polarity — see note below).
 
-> ⚠️ **Pump 4 and Pump 8 output polarity is reversed** in this wiring (red on
-> Out3, black on Out4 — opposite to all other pumps). They will therefore
-> rotate the **opposite way** for the same IN signals. Don't rewire: in
-> **Settings → Calibration** select Pump 4 / Pump 8 and set its direction to
-> **Reverse** (or whichever direction actually pushes liquid out of the nozzle)
-> — the saved direction is used for all pours.
+> ⚠️ **Channels wired with reversed polarity (pumps 1, 4, 6 and 8):**
+> on first test these four ran backwards compared to pumps 2, 3, 5, 7 (Pump 4
+> and Pump 8 have red/black swapped at Out3/Out4; Pump 1 and 6 behave the same
+> in the driver wiring). This is compensated **in firmware** — their A/B pin
+> entries are swapped:
+> `PUMP_IN_A = { 17, 16, 11, 14, 21, 8, 7, 4 }`
+> `PUMP_IN_B = { 18, 15, 12, 13, 10, 9, 6, 5 }`
+> so "Forward" in the app now turns all 8 pumps in the same physical direction.
+> No wires need changing. After flashing this build, set every pump's direction
+> to **Forward** in Settings → Calibration (any previously saved "Reverse" is no
+> longer needed).
 
 > ⚠️ **Never use GPIO 38–42 for motors.** They are the ESP32-S3 JTAG pins
 > (MTCK/MTDO/MTDI/MTMS) with internal pull-ups; with the L298N EN jumpers
