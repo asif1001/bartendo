@@ -1,5 +1,5 @@
 /**
- * Default catalogue — generated from `data/Cocktail_Recipes.xlsx` by
+ * Default catalogue — generated from the workbooks in `data/` by
  * `scripts/build-default-catalogue.mjs`. Ingredient photos come from
  * `src/data/ingredientImages.json` (Wikimedia Commons, freely licensed —
  * credits in `public/ingredients/credits.json` and
