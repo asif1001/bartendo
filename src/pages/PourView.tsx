@@ -211,7 +211,7 @@ export function PourView({ recipe, targetMl, onExit }: PourViewProps) {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="action-bar grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => (paused ? engineRef.current?.resume() : engineRef.current?.pause())}
