@@ -52,7 +52,7 @@ interface SettingsPageProps {
 
 type ActiveRun =
   | { kind: 'calibration'; pumpNo: number; totalMs: number; endAt: number; forward: boolean }
-  | { kind: 'rotation'; pumpNo: number; totalMs: number; endAt: number; label: string }
+  | { kind: 'rotation'; pumpNo: number; totalMs: number; endAt: number; label: string; forward: boolean }
   | { kind: 'sequence'; pumpNo: number; totalMs: number; endAt: number };
 
 type TileStatus = 'idle' | 'waiting' | 'running' | 'done';
@@ -93,10 +93,12 @@ function CountdownRing({
   remainingMs,
   totalMs,
   caption,
+  compact,
 }: {
   remainingMs: number;
   totalMs: number;
   caption?: string;
+  compact?: boolean;
 }) {
   const secs = Math.max(0, Math.ceil(remainingMs / 1000));
   const frac = totalMs > 0 ? Math.max(0, Math.min(1, remainingMs / totalMs)) : 0;
@@ -104,7 +106,7 @@ function CountdownRing({
   const C = 2 * Math.PI * R;
   return (
     <div className="flex flex-col items-center">
-      <div className="relative h-44 w-44">
+      <div className={cn('relative', compact ? 'h-32 w-32' : 'h-44 w-44')}>
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
           <circle cx="60" cy="60" r={R} className="fill-none stroke-[#1b2836]" strokeWidth="9" />
           <circle
@@ -119,7 +121,7 @@ function CountdownRing({
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-[46px] leading-none font-extrabold tracking-tight tabular-nums">
+          <span className={cn(compact ? 'text-[34px]' : 'text-[46px]', 'leading-none font-extrabold tracking-tight tabular-nums')}>
             {String(secs).padStart(2, '0')}
             <span className="ml-1 text-[20px] font-bold text-text-muted">s</span>
           </span>
@@ -134,10 +136,12 @@ function PumpChips({
   selected,
   onSelect,
   pumps,
+  disabled,
 }: {
   selected: number;
   onSelect: (n: number) => void;
   pumps: PumpConfig[];
+  disabled: boolean;
 }) {
   return (
     <div className="grid grid-cols-4 gap-2">
@@ -150,8 +154,9 @@ function PumpChips({
             type="button"
             onClick={() => onSelect(n)}
             aria-pressed={active}
+            disabled={disabled && !active}
             className={cn(
-              'flex h-[54px] flex-col items-center justify-center rounded-xl border text-[13px] font-bold transition active:scale-95',
+              'flex h-12 flex-col items-center justify-center rounded-xl border text-[13px] leading-tight font-bold transition active:scale-95 disabled:opacity-40',
               active
                 ? 'border-sky-400 bg-sky-400 text-[#04241a]'
                 : 'border-outline bg-surface-2 text-text',
@@ -159,7 +164,9 @@ function PumpChips({
           >
             <span>Pump {n}</span>
             <span className={cn('text-[10px] font-semibold', active ? 'text-[#04241a]/75' : 'text-text-muted')}>
-              {cfg?.mlPerSec == null ? 'no data' : `${(cfg.mlPerSec * 60).toFixed(0)} ml/m`}
+              {cfg?.mlPerSec == null
+                ? 'Not set'
+                : `${(cfg.mlPerSec * 60).toFixed(0)} · ${cfg.dispenseForward ? 'Fwd' : 'Rev'}`}
             </span>
           </button>
         );
@@ -177,6 +184,9 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
 
   const [selectedPump, setSelectedPump] = useState(1);
   const [measuredMl, setMeasuredMl] = useState('');
+  // Direction being tried out on the calibration screen. It is only written to
+  // the pump by "Save calibration & direction"; leaving or switching pump drops it.
+  const [draftForward, setDraftForward] = useState<boolean | null>(null);
   const [pendingCalibration, setPendingCalibration] = useState<{ pumpNo: number; seconds: number; forward: boolean } | null>(null);
   const [active, setActive] = useState<ActiveRun | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -211,9 +221,18 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
     return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    setDraftForward(null);
+  }, [selectedPump, view]);
+
+  const selectedConfig = pumps.find((p) => p.pumpNo === selectedPump) ?? pumps[0];
+  const savedForward = selectedConfig?.dispenseForward ?? true;
+  const pendingForSelected = pendingCalibration?.pumpNo === selectedPump ? pendingCalibration : null;
+  // A finished test fixes the direction its measurement belongs to.
+  const testForward = pendingForSelected?.forward ?? draftForward ?? savedForward;
+
   const remainingMs = active ? Math.max(0, active.endAt - now) : 0;
   const busy = !!active || seqRunning;
-  const activeRotationLabel = active && active.kind === 'rotation' ? active.label : null;
 
   useEffect(() => {
     wasBusyRef.current = busy;
@@ -330,23 +349,16 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
   const startCalibration = async () => {
     if (!guard()) return;
     const pumpNo = selectedPump;
-    // Direction selected for this pump (Forward, or Reverse when the hose is
-    // connected swapped output <-> input). Send it to the device BEFORE the
-    // timed POUR so the 60-second test really runs in the chosen direction.
-    const forward = pumps.find((p) => p.pumpNo === pumpNo)?.dispenseForward ?? true;
+    const forward = testForward;
     try {
       // Prefer the explicit-direction manual command (PUMP:ON:<n>:F|B) so the
       // motor ALWAYS runs in the chosen direction — even on older firmware
       // whose POUR ignores the saved direction. The app timer stops it at 60 s.
-      await manager.sendCommand(setPumpDirection(pumpNo, forward ? 'F' : 'B'));
+      // PUMP:DIR is not sent here: the saved direction changes only on save.
       await manager.sendCommand(pumpOn(pumpNo, forward ? 'F' : 'B'));
       setPendingCalibration(null);
       setMeasuredMl('');
       setActive({ kind: 'calibration', pumpNo, totalMs: CALIBRATION_MS, endAt: Date.now() + CALIBRATION_MS, forward });
-      notify(
-        'info',
-        `Pump ${pumpNo} running for 60 s in ${forward ? 'FORWARD' : 'REVERSE'} direction — collect the liquid in a measuring cup.`,
-      );
     } catch {
       notify('error', 'Could not start the calibration run.');
     }
@@ -355,12 +367,11 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
   const runRotation = async (label: string, ms: number) => {
     if (!guard()) return;
     const pumpNo = selectedPump;
-    const forward = pumps.find((p) => p.pumpNo === pumpNo)?.dispenseForward ?? true;
+    const forward = testForward;
     try {
       // Explicit direction (works with every firmware revision).
       await manager.sendCommand(pumpOn(pumpNo, forward ? 'F' : 'B'));
-      setActive({ kind: 'rotation', pumpNo, totalMs: ms, endAt: Date.now() + ms, label });
-      notify('info', `Pump ${pumpNo}: ${label} for ${Math.round(ms / 1000)} s (${forward ? 'Forward' : 'Reverse'}).`);
+      setActive({ kind: 'rotation', pumpNo, totalMs: ms, endAt: Date.now() + ms, label, forward });
     } catch {
       notify('error', 'Could not start the pump test.');
     }
@@ -401,6 +412,7 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
       calibratedAt: new Date().toISOString(),
     });
     setPendingCalibration(null);
+    setDraftForward(null);
     setMeasuredMl('');
     try {
       if (connected) {
@@ -409,27 +421,17 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
       }
       notify(
         'success',
-        `Pump ${pendingCalibration.pumpNo}: ${(mlPerSec * 60).toFixed(1)} ml/min · ${forward ? 'Forward' : 'Reverse'} direction saved (app + ESP32 flash + cloud).`,
+        `Pump ${pendingCalibration.pumpNo}: ${(mlPerSec * 60).toFixed(1)} ml/min · ${forward ? 'Forward' : 'Reverse'} direction saved${connected ? '' : ' in the app. The ESP32 gets it on connect'}.`,
       );
     } catch {
       notify('error', 'Saved locally, but the ESP32 rejected the calibration.');
     }
   };
 
-  const configureDirection = async (forward: boolean) => {
-    const p = pumps.find((x) => x.pumpNo === selectedPump)!;
-    data.updatePump(selectedPump, { dispenseForward: forward, isPrimed: false });
-    try {
-      if (connected) {
-        await manager.sendCommand(setPumpDirection(selectedPump, forward ? 'F' : 'B'));
-        notify('success', `Pump ${selectedPump} will dispense ${forward ? 'forward' : 'reverse'}. Priming reset.`);
-      } else {
-        notify('info', `Pump ${selectedPump} direction saved locally — it will sync on connect.`);
-      }
-      void p;
-    } catch {
-      notify('error', 'The ESP32 rejected the direction change.');
-    }
+  const discardCalibration = () => {
+    setPendingCalibration(null);
+    setDraftForward(null);
+    setMeasuredMl('');
   };
 
   const setPumpTiming = (key: 'primingSeconds' | 'reverseDrainSeconds', raw: string) => {
@@ -592,8 +594,6 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
   };
 
   const calibratedCount = useMemo(() => pumps.filter((p) => p.mlPerSec !== null).length, [pumps]);
-  const selectedConfig = pumps.find((p) => p.pumpNo === selectedPump) ?? pumps[0];
-  const calPendingForSelected = pendingCalibration?.pumpNo === selectedPump;
   const providerModels = aiModels.length > 0 ? aiModels : AI_PROVIDERS.find((p) => p.id === aiProvider)?.models ?? [];
 
   /* ================================ HOME ============================== */
@@ -861,200 +861,150 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
 
   /* ============================ CALIBRATION =========================== */
   if (view === 'calibration') {
+    const directionName = (forward: boolean) => (forward ? 'Forward' : 'Reverse');
+    const ml = Number.parseFloat(measuredMl.replace(',', '.'));
+    const calibrated = selectedConfig?.mlPerSec != null;
+    const primeSec = Math.max(1, selectedConfig?.primingSeconds ?? 5);
     return (
-      <div className="animate-rise space-y-4 pb-4">
+      <div className="animate-rise space-y-3">
         <ScreenHeader title="Calibration" onBack={() => onViewChange('home')} />
 
-        <Card>
-          <p className="mb-3 text-[14px] font-bold">Select pump to calibrate</p>
-          <PumpChips selected={selectedPump} onSelect={setSelectedPump} pumps={pumps} />
-        </Card>
-
-        {active && active.pumpNo === selectedPump && active.kind !== 'calibration' ? (
-          <Card className="!p-5">
-            <div className="flex flex-col items-center">
-              <p className="text-[12px] font-bold tracking-widest text-sky-400 uppercase">{activeRotationLabel ?? 'Test'}</p>
-              <p className="mt-1 mb-3 text-[22px] font-extrabold">Pump {active.pumpNo} running</p>
-              <CountdownRing remainingMs={remainingMs} totalMs={active.totalMs} />
-              <button type="button" onClick={() => void stopActive()} className="btn-danger-solid mt-4 h-12 w-full text-[14px]">
-                <Square className="h-4 w-4" /> Stop test
-              </button>
-            </div>
-          </Card>
-        ) : active?.kind === 'calibration' ? (
-          <Card className="!p-5">
-            <div className="flex flex-col items-center">
-              <p className="text-[12px] font-bold tracking-widest text-sky-400 uppercase">Active test</p>
-              <p className="mt-1 mb-3 text-[22px] font-extrabold">Pump {active.pumpNo} running</p>
-              <CountdownRing remainingMs={remainingMs} totalMs={active.totalMs} caption={`60 seconds · ${active.forward ? 'Forward' : 'Reverse'} direction · do not remove the measuring cup`} />
-              <button type="button" onClick={() => void stopEverything('Calibration run stopped.')} className="btn-danger-solid mt-4 h-12 w-full text-[14px]">
-                <Square className="h-4 w-4" /> Stop test
-              </button>
-            </div>
-          </Card>
-        ) : (
-          <Card>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[15px] font-bold">Pump {selectedPump}</p>
-                <p className="text-[12px] text-text-muted">
-                  {selectedConfig?.mlPerSec == null
-                    ? 'Not calibrated yet'
-                    : `Saved: ${selectedConfig.mlPerSec.toFixed(2)} ml/s · ${(selectedConfig.mlPerSec * 60).toFixed(1)} ml/min`}
-                </p>
-              </div>
-              <span className="rounded-full border border-outline bg-surface-2 px-3 py-1 text-[11px] font-semibold text-text-muted">
-                {selectedConfig?.dispenseForward ? 'Forward' : 'Reverse'}
-              </span>
-            </div>
-
-            {/* Direction */}
-            <p className="mt-4 mb-1 text-[11px] font-bold tracking-widest text-text-muted uppercase">
-              Calibration &amp; dispensing direction
-            </p>
-            <p className="mb-2 text-[11px] leading-relaxed text-text-muted">
-              The 60-second test, Test rotation and every future pour run in this direction. If the
-              hose is connected swapped (output ↔ input), choose <b>Reverse</b> — it is saved with
-              your ml calibration.
-            </p>
-            <div className="flex gap-2 rounded-2xl border border-outline bg-surface-2 p-1">
-              {[true, false].map((forward) => (
-                <button
-                  key={String(forward)}
-                  type="button"
-                  onClick={() => void configureDirection(forward)}
-                  className={cn(
-                    'segment',
-                    (selectedConfig?.dispenseForward ?? true) === forward
-                      ? 'bg-sky-400 text-[#04241a] shadow'
-                      : 'text-text-muted hover:text-text',
-                  )}
-                >
-                  {forward ? 'Forward' : 'Reverse'}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => void runRotation('Test rotation', ROTATION_TEST_MS)} disabled={!connected || busy} className="btn-secondary h-11 text-[13px]">
-                <RotateCw className="h-4 w-4 text-sky-400" /> Test rotation
-              </button>
-              <button type="button" onClick={() => void runRotation('Prime', Math.max(1, selectedConfig?.primingSeconds ?? 5) * 1000)} disabled={!connected || busy} className="btn-secondary h-11 text-[13px]">
-                <RotateCw className="h-4 w-4 text-amber-300" /> Prime
-              </button>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between rounded-xl border border-outline bg-surface-2 px-4 py-3">
-              <span className="flex items-center gap-2 text-[13px] font-semibold text-text-muted">
-                <Timer className="h-4 w-4 text-sky-400" /> 60-second test
-              </span>
-              <span className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    'rounded-full px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase',
-                    selectedConfig?.dispenseForward
-                      ? 'bg-sky-400/15 text-sky-300'
-                      : 'bg-amber-400/15 text-amber-300',
-                  )}
-                >
-                  {selectedConfig?.dispenseForward ? 'Forward' : 'Reverse'}
-                </span>
-                <span className="font-mono text-[15px] font-bold text-text">01:00</span>
-              </span>
-            </div>
-
-            <button type="button" onClick={() => void startCalibration()} disabled={!connected || busy} className="btn-primary mt-3 h-12 w-full text-[14px]">
-              <Play className="h-4 w-4" /> Start Calibration Test (60 s · {selectedConfig?.dispenseForward ? 'Forward' : 'Reverse'})
-            </button>
-            {!connected && <p className="mt-2 text-center text-[11px] text-text-muted">Connect the ESP32 to enable tests.</p>}
-          </Card>
-        )}
+        <PumpChips selected={selectedPump} onSelect={setSelectedPump} pumps={pumps} disabled={busy} />
 
         <Card>
-          <p className="mb-2 text-[14px] font-bold">Measured volume</p>
-          <div className="flex items-center gap-2 rounded-xl border border-outline bg-surface-2 px-4">
-            <input
-              value={measuredMl}
-              onChange={(e) => setMeasuredMl(e.target.value)}
-              inputMode="decimal"
-              placeholder="0.0"
-              aria-label="Measured millilitres"
-              disabled={!calPendingForSelected}
-              className="h-12 min-w-0 flex-1 bg-transparent text-[17px] font-semibold text-text outline-none placeholder:text-text-muted/50 disabled:opacity-50"
-            />
-            <span className="text-[13px] font-bold text-text-muted">mL</span>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-[16px] font-bold">Pump {selectedPump}</p>
+            <p className="text-[12px] font-semibold text-text-muted">
+              {calibrated
+                ? `Saved: ${(selectedConfig.mlPerSec! * 60).toFixed(1)} mL/min · ${directionName(savedForward)}`
+                : 'Not calibrated yet'}
+            </p>
           </div>
-          {calPendingForSelected && pendingCalibration && (
-            <p className="mb-2 flex items-center justify-between rounded-xl border border-outline bg-surface-2 px-3 py-2 text-[12px] font-semibold">
-              <span className="text-text-muted">Test direction</span>
-              <span
-                className={cn(
-                  'rounded-full px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase',
-                  pendingCalibration.forward ? 'bg-sky-400/15 text-sky-300' : 'bg-amber-400/15 text-amber-300',
-                )}
+
+          {active && active.kind !== 'sequence' ? (
+            <div className="mt-2 flex flex-col items-center">
+              <CountdownRing
+                compact
+                remainingMs={remainingMs}
+                totalMs={active.totalMs}
+                caption={
+                  active.kind === 'calibration'
+                    ? `${directionName(active.forward)} · keep the measuring cup in place`
+                    : `${active.label} · ${directionName(active.forward)}`
+                }
+              />
+              <button
+                type="button"
+                onClick={() => void (active.kind === 'calibration' ? stopEverything('Calibration run stopped.') : stopActive())}
+                className="btn-danger-solid mt-3 h-12 w-full text-[14px]"
               >
-                {pendingCalibration.forward ? 'Forward' : 'Reverse'}
-              </span>
-            </p>
+                <Square className="h-4 w-4" /> Stop test
+              </button>
+            </div>
+          ) : pendingForSelected ? (
+            <>
+              <p className="mt-3 text-[13px] font-semibold">
+                Test finished in {directionName(testForward)}. How much liquid did you collect?
+              </p>
+              <div className="mt-2 flex items-center gap-2 rounded-xl border border-outline bg-surface-2 px-4">
+                <input
+                  value={measuredMl}
+                  onChange={(e) => setMeasuredMl(e.target.value)}
+                  inputMode="decimal"
+                  placeholder="0.0"
+                  aria-label="Measured millilitres"
+                  className="h-12 min-w-0 flex-1 bg-transparent text-[17px] font-semibold text-text outline-none placeholder:text-text-muted/50"
+                />
+                <span className="text-[13px] font-bold text-text-muted">
+                  mL{ml > 0 && ` = ${((ml / pendingForSelected.seconds) * 60).toFixed(1)} mL/min`}
+                </span>
+              </div>
+              <button type="button" onClick={() => void saveCalibration()} className="btn-primary mt-3 h-12 w-full text-[14px]">
+                <Save className="h-4 w-4" /> Save calibration &amp; direction ({directionName(testForward)})
+              </button>
+              <button type="button" onClick={discardCalibration} className="mt-1 h-10 w-full text-[13px] font-semibold text-text-muted">
+                Discard this test
+              </button>
+            </>
+          ) : (
+            <>
+              <div role="group" aria-label="Test direction" className="mt-3 flex gap-1 rounded-2xl border border-outline bg-surface-2 p-1">
+                {[true, false].map((forward) => (
+                  <button
+                    key={String(forward)}
+                    type="button"
+                    onClick={() => setDraftForward(forward)}
+                    disabled={busy}
+                    aria-pressed={testForward === forward}
+                    className={cn(
+                      'segment',
+                      testForward === forward ? 'bg-sky-400 text-[#04241a] shadow' : 'text-text-muted hover:text-text',
+                    )}
+                  >
+                    {directionName(forward)}
+                  </button>
+                ))}
+              </div>
+              <p
+                role="status"
+                className={cn('mt-2 text-[12px] leading-snug', testForward !== savedForward ? 'text-amber-300' : 'text-text-muted')}
+              >
+                {testForward !== savedForward
+                  ? `Trying ${directionName(testForward)}. Not saved: drinks still use ${directionName(savedForward)} until you finish the 60 s test and save.`
+                  : 'Choose Reverse if the hose is connected the other way round. The direction is saved only with the calibration.'}
+              </p>
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => void runRotation('Test rotation', ROTATION_TEST_MS)} disabled={!connected || busy} className="btn-secondary h-11 text-[13px]">
+                  <RotateCw className="h-4 w-4 text-sky-400" /> Try {ROTATION_TEST_MS / 1000} s
+                </button>
+                <button type="button" onClick={() => void runRotation('Prime', primeSec * 1000)} disabled={!connected || busy} className="btn-secondary h-11 text-[13px]">
+                  <RotateCw className="h-4 w-4 text-amber-300" /> Prime {primeSec} s
+                </button>
+              </div>
+
+              {connected ? (
+                <button type="button" onClick={() => void startCalibration()} disabled={busy} className="btn-primary mt-2 h-12 w-full text-[14px]">
+                  <Play className="h-4 w-4" /> Start 60 s test ({directionName(testForward)})
+                </button>
+              ) : (
+                <button type="button" onClick={() => onViewChange('bluetooth')} className="btn-primary mt-2 h-12 w-full text-[14px]">
+                  <Bluetooth className="h-4 w-4" /> Connect machine to calibrate
+                </button>
+              )}
+              <p className="mt-2 text-center text-[11px] text-text-muted">
+                {pendingCalibration
+                  ? `Pump ${pendingCalibration.pumpNo} has a finished test waiting to be saved.`
+                  : 'Put a measuring cup under the outlet. You enter the mL and save after the test.'}
+              </p>
+            </>
           )}
-          <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
-            {calPendingForSelected && pendingCalibration ? (
-              (() => {
-                const ml = Number.parseFloat(measuredMl.replace(',', '.'));
-                const dir = pendingCalibration.forward ? 'Forward' : 'Reverse';
-                if (!Number.isFinite(ml) || ml <= 0)
-                  return `Test ran in ${dir} direction — saving stores the flow rate and this direction. Enter the volume you collected.`;
-                const perSec = ml / 60;
-                return `Calculated: ${perSec.toFixed(2)} ml/s · ${(perSec * 60).toFixed(1)} ml/min — saves ${dir} direction with the calibration.`;
-              })()
-            ) : pendingCalibration ? (
-              `A measurement for Pump ${pendingCalibration.pumpNo} (${pendingCalibration.forward ? 'Forward' : 'Reverse'}) is waiting — select Pump ${pendingCalibration.pumpNo} to save it.`
-            ) : (
-              'Choose the direction above (Reverse if the hose is swapped), run the 60-second test, then enter the collected volume.'
-            )}
-          </p>
-          <button type="button" onClick={() => void saveCalibration()} disabled={!calPendingForSelected} className="btn-secondary mt-3 h-12 w-full text-[14px]">
-            <Save className="h-4 w-4" /> Save calibration &amp; direction
-          </button>
         </Card>
 
-        <Card>
-          <p className="mb-3 text-[14px] font-bold">Hose timings · Pump {selectedPump}</p>
+        <Card className="!py-3">
           <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-semibold text-text-muted">Priming duration</span>
-              <div className="flex items-center rounded-xl border border-outline bg-surface-2 px-3">
-                <input
-                  type="number"
-                  min={1}
-                  max={120}
-                  value={selectedConfig?.primingSeconds ?? 5}
-                  onChange={(e) => setPumpTiming('primingSeconds', e.target.value)}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-bold outline-none"
-                />
-                <span className="text-[12px] text-text-muted">s</span>
-              </div>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-semibold text-text-muted">Reverse drain</span>
-              <div className="flex items-center rounded-xl border border-outline bg-surface-2 px-3">
-                <input
-                  type="number"
-                  min={1}
-                  max={120}
-                  value={selectedConfig?.reverseDrainSeconds ?? 5}
-                  onChange={(e) => setPumpTiming('reverseDrainSeconds', e.target.value)}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-bold outline-none"
-                />
-                <span className="text-[12px] text-text-muted">s</span>
-              </div>
-            </label>
+            {(
+              [
+                ['primingSeconds', 'Priming'],
+                ['reverseDrainSeconds', 'Drain'],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-[12px] font-semibold text-text-muted">
+                {label}
+                <span className="flex min-w-0 flex-1 items-center rounded-xl border border-outline bg-surface-2 px-3">
+                  <input
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={selectedConfig?.[key] ?? 5}
+                    onChange={(e) => setPumpTiming(key, e.target.value)}
+                    className="h-10 w-full min-w-0 bg-transparent text-[15px] font-bold text-text outline-none"
+                  />
+                  s
+                </span>
+              </label>
+            ))}
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
-            Calibration is saved in the app, posted to the ESP32 flash (NVS) and, when signed in,
-            to your Firebase device profile. If the ESP32 reports a different direction on connect,
-            the app re-sends this device's setting explicitly.
-          </p>
         </Card>
       </div>
     );
