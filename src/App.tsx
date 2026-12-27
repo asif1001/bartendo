@@ -35,6 +35,8 @@ export default function App() {
   const [settingsView, setSettingsView] = useState<SettingsView>('home');
   const [shelvesIntent, setShelvesIntent] = useState<ShelvesIntent>(null);
 
+  const [recipeToEdit, setRecipeToEdit] = useState<string | null>(null);
+
   const notify = useRef((type: 'success' | 'error' | 'info', message: string) => {
     const id = ++toastCounter;
     setToasts((prev) => [...prev.slice(-3), { type, message, id }]);
@@ -117,6 +119,12 @@ export default function App() {
       notify,
       user: auth.user,
       goTab,
+      editRecipe: (recipeId: string) => {
+        setRecipeToEdit(recipeId);
+        setTab('recipes');
+      },
+      recipeToEdit,
+      clearRecipeToEdit: () => setRecipeToEdit(null),
       openSettings: (view: SettingsView) => {
         setSettingsView(view);
         setTab('settings');
@@ -125,7 +133,7 @@ export default function App() {
       clearShelvesIntent: () => setShelvesIntent(null),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, manager, bt, notify, auth.user, shelvesIntent],
+    [data, manager, bt, notify, auth.user, shelvesIntent, recipeToEdit],
   );
 
   if (auth.loading) {

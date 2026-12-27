@@ -1,12 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  BookOpen,
   Camera,
   Check,
   Image as ImageIcon,
   Pencil,
   Plus,
+  RotateCcw,
   Save,
   Search,
   Share2,
@@ -25,6 +25,7 @@ import {
 } from '../types/models';
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { compressImageFile } from '../utils/image';
+import { sortForMenu } from '../services/matching';
 import { generateRecipeDraft } from '../services/ai';
 import { isLocalPhoto } from '../services/photoSync';
 import { StarInput, Stars } from '../components/Stars';
@@ -49,9 +50,13 @@ function blankIngredient(): Ingredient {
 }
 
 export function MakeRecipePage() {
-  const { data, notify } = useApp();
+  const { data, notify, goTab, recipeToEdit, clearRecipeToEdit } = useApp();
   const [screen, setScreen] = useState<Screen>('editor');
   const [editingId, setEditingId] = useState<string | null>(null);
+  /** Editing was started from a drink's page, so finishing returns to Make Drink. */
+  const [fromDrink, setFromDrink] = useState(false);
+  const [listTab, setListTab] = useState<'all' | 'mine'>('all');
+  const [listQuery, setListQuery] = useState('');
   const [name, setName] = useState('');
   const [category, setCategory] = useState<RecipeCategory>('mocktail');
   const [description, setDescription] = useState('');
@@ -80,6 +85,7 @@ export function MakeRecipePage() {
 
   const resetEditor = () => {
     setEditingId(null);
+    setFromDrink(false);
     setName('');
     setCategory('mocktail');
     setDescription('');
@@ -94,11 +100,47 @@ export function MakeRecipePage() {
     setName(recipe.name);
     setCategory(recipe.category);
     setDescription(recipe.description);
-    setRating(recipe.rating);
+    setRating(recipe.rating ?? undefined);
     setRows(recipe.ingredients.map((r) => ({ ...r })));
     setCoverImage(recipe.image);
     setCoverDataUrl(undefined);
     setScreen('editor');
+  };
+
+  useEffect(() => {
+    if (!recipeToEdit) return;
+    clearRecipeToEdit();
+    const recipe = data.allRecipes.find((r) => r.id === recipeToEdit);
+    if (!recipe) return;
+    loadRecipe(recipe);
+    setFromDrink(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recipeToEdit]);
+
+  // The list and each recipe open at the top; picking an ingredient keeps the place.
+  const inList = screen === 'list';
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [inList, editingId]);
+
+  /** Leave the editor for the place the drink was opened from. */
+  const closeEditor = () => {
+    const toDrinks = fromDrink;
+    resetEditor();
+    if (toDrinks) goTab('make');
+    else setScreen('list');
+  };
+
+  const isEdited = (id: string) => data.personalRecipes.some((r) => r.id === id);
+
+  /** Drops the user's copy; the shared drink shows again. Returns false if cancelled. */
+  const resetToOriginal = (id: string): boolean => {
+    const original = data.originalRecipe(id);
+    if (!original) return false;
+    if (!window.confirm(`Reset to the original ${original.name}? Your changes to this drink, including your photo, will be removed.`)) return false;
+    data.deleteRecipe(id);
+    notify('success', `${original.name} is back to the original recipe.`);
+    return true;
   };
 
   const totalMl = useMemo(() => withTotals({ ingredients: rows }).totalMl, [rows]);
@@ -162,6 +204,7 @@ export function MakeRecipePage() {
       return;
     }
     const existing = editingId ? data.personalRecipes.find((r) => r.id === editingId) : undefined;
+    const original = editingId ? data.originalRecipe(editingId) : undefined;
     const id = editingId ?? `personal-${Date.now()}`;
     const record: Recipe = withTotals({
       id,
@@ -174,16 +217,25 @@ export function MakeRecipePage() {
       isActive: true,
       version: 1,
       rating,
-      sourceRecipeId: existing?.sourceRecipeId,
+      sourceRecipeId: (existing ?? original)?.sourceRecipeId,
       shared: existing?.shared,
       sharedId: existing?.sharedId,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
     const saved = await data.saveRecipe(record, coverDataUrl);
-    notify('success', `${record.name} saved. It appears in Make Drink when all ingredients are assigned.`);
+    notify(
+      'success',
+      original
+        ? `${record.name} updated for you.`
+        : `${record.name} saved. It appears in Make Drink when all ingredients are assigned.`,
+    );
     if (data.cloudEnabled && isLocalPhoto(saved.image)) {
       notify('info', 'The photo could not be uploaded, so for now it shows on this device only.');
+    }
+    if (editingId) {
+      closeEditor();
+      return;
     }
     resetEditor();
     if (data.cloudEnabled && !saved.shared) setSharePrompt(saved);
@@ -203,6 +255,7 @@ export function MakeRecipePage() {
     try {
       const draft = await generateRecipeDraft(ai, data.allIngredients, 'cocktail or mocktail');
       setEditingId(null);
+      setFromDrink(false);
       setName(draft.name);
       setCategory(draft.category);
       setDescription(draft.description);
@@ -505,6 +558,14 @@ export function MakeRecipePage() {
 
   /* ================================ my recipes list ====================== */
   if (screen === 'list') {
+    const q = normalizeName(listQuery);
+    const source = listTab === 'all' ? sortForMenu(data.allRecipes, data.favourites) : data.personalRecipes;
+    const shown = source.filter(
+      (r) =>
+        !q ||
+        normalizeName(r.name).includes(q) ||
+        r.ingredients.some((i) => normalizeName(ingredientMap.get(i.ingredientId)?.name ?? '').includes(q)),
+    );
     return (
       <div className="animate-rise space-y-4 pb-4">
         <div className="flex items-center gap-3">
@@ -516,19 +577,77 @@ export function MakeRecipePage() {
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">My Recipes</h1>
-          <span className="ml-auto rounded-full border border-outline bg-surface px-3 py-1 text-[11px] font-bold text-text-muted">
-            {data.personalRecipes.length} personal
-          </span>
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">Edit a drink</h1>
         </div>
-        {data.personalRecipes.length === 0 ? (
+        <div className="flex gap-1 rounded-2xl border border-outline bg-surface p-1">
+          {(
+            [
+              ['all', `All drinks (${data.allRecipes.length})`],
+              ['mine', `My recipes (${data.personalRecipes.length})`],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setListTab(id)}
+              aria-pressed={listTab === id}
+              className={cn('segment', listTab === id ? 'bg-sky-400 text-[#04241a] shadow' : 'text-text-muted hover:text-text')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <input
+          value={listQuery}
+          onChange={(e) => setListQuery(e.target.value)}
+          type="search"
+          placeholder="Search by drink or ingredient"
+          aria-label="Search drinks to edit"
+          className="input px-4 text-[14px]"
+        />
+        {listTab === 'all' && (
+          <p className="px-1 text-[12px] text-text-muted">
+            Tap a drink to change its recipe. Your changes are only for you.
+          </p>
+        )}
+        {source.length > 0 && shown.length === 0 ? (
+          <p className="py-6 text-center text-[13px] text-text-muted">No drinks match “{listQuery.trim()}”.</p>
+        ) : listTab === 'all' ? (
+          <div className="space-y-2">
+            {shown.map((recipe) => (
+              <button
+                key={recipe.id}
+                type="button"
+                onClick={() => loadRecipe(recipe)}
+                aria-label={`Edit ${recipe.name}`}
+                className="flex w-full items-center gap-3 rounded-2xl border border-outline-soft bg-surface p-2.5 text-left transition active:scale-[0.99]"
+              >
+                <Photo src={recipe.image} alt="" className="h-12 w-12 shrink-0 rounded-xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-bold">{recipe.name}</span>
+                  <span className="block truncate text-[11px] text-text-muted">
+                    {recipe.ingredients
+                      .map((i) => `${ingredientMap.get(i.ingredientId)?.name ?? i.ingredientId} ${formatMl(i.ml)}`)
+                      .join(' · ')}
+                  </span>
+                </span>
+                {isEdited(recipe.id) && (
+                  <span className="shrink-0 rounded-full bg-sky-400/10 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+                    {data.originalRecipe(recipe.id) ? 'Edited' : 'Mine'}
+                  </span>
+                )}
+                <Pencil className="h-4 w-4 shrink-0 text-sky-300" />
+              </button>
+            ))}
+          </div>
+        ) : data.personalRecipes.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-outline bg-surface/60 p-8 text-center">
             <p className="text-[14px] font-bold">No personal recipes yet</p>
-            <p className="mt-1 text-[12px] text-text-muted">Create one with the recipe builder.</p>
+            <p className="mt-1 text-[12px] text-text-muted">Create one with the recipe builder, or edit any drink under All drinks.</p>
           </div>
         ) : (
           <div className="space-y-2">
-            {data.personalRecipes.map((recipe) => (
+            {shown.map((recipe) => (
               <div key={recipe.id} className="flex items-center gap-3 rounded-2xl border border-outline-soft bg-surface p-2.5">
                 <Photo src={recipe.image} alt={recipe.name} className="h-14 w-14 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1">
@@ -575,24 +694,30 @@ export function MakeRecipePage() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (data.originalRecipe(recipe.id)) {
+                      resetToOriginal(recipe.id);
+                      return;
+                    }
                     data.deleteRecipe(recipe.id);
                     notify('info', `${recipe.name} deleted.`);
                   }}
-                  aria-label={`Delete ${recipe.name}`}
+                  aria-label={data.originalRecipe(recipe.id) ? `Reset ${recipe.name} to original` : `Delete ${recipe.name}`}
+                  title={data.originalRecipe(recipe.id) ? 'Reset to original' : 'Delete'}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-400/30 bg-rose-500/10 text-rose-300"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  {data.originalRecipe(recipe.id) ? <RotateCcw className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
                 </button>
               </div>
             ))}
           </div>
         )}
-        {data.personalRecipes.length > 0 &&
+        {listTab === 'mine' &&
+          data.personalRecipes.length > 0 &&
           (confirmDeleteAll ? (
             <div className="space-y-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4">
               <p className="text-[13px] font-semibold">
                 Delete all {data.personalRecipes.length} of your recipes, including their photos and any
-                copies you shared? This can’t be undone.
+                copies you shared? Drinks you edited go back to the original. This can’t be undone.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -644,12 +769,39 @@ export function MakeRecipePage() {
         </h1>
         <button
           type="button"
-          onClick={() => setScreen('list')}
+          onClick={() => (editingId ? closeEditor() : setScreen('list'))}
           className="flex h-10 items-center gap-1.5 rounded-xl border border-outline bg-surface px-3 text-[12px] font-bold text-text-muted transition active:scale-95"
         >
-          <BookOpen className="h-4 w-4" /> My Recipes
+          {editingId ? (
+            <>
+              <X className="h-4 w-4" /> Cancel
+            </>
+          ) : (
+            <>
+              <Pencil className="h-4 w-4" /> Edit a drink
+            </>
+          )}
         </button>
       </div>
+
+      {editingId && data.originalRecipe(editingId) && (
+        <div className="flex items-center gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/5 px-3.5 py-2.5">
+          <p className="min-w-0 flex-1 text-[12px] leading-snug text-text-muted">
+            Your changes are only for you. Other users keep the original recipe.
+          </p>
+          {isEdited(editingId) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (resetToOriginal(editingId)) closeEditor();
+              }}
+              className="flex shrink-0 items-center gap-1.5 rounded-full bg-sky-400/10 px-3 py-1.5 text-[12px] font-bold text-sky-300 transition active:scale-95"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset to original
+            </button>
+          )}
+        </div>
+      )}
 
       <div>
         <label className="mb-1.5 block text-[13px] font-semibold" htmlFor="recipe-name">
@@ -822,9 +974,9 @@ export function MakeRecipePage() {
 
       <div className="space-y-2">
         <button type="button" onClick={() => void saveRecipe()} className="btn-primary h-13 w-full py-3 text-[15px]">
-          <Save className="h-4 w-4" /> Save Recipe
+          <Save className="h-4 w-4" /> {editingId ? 'Save changes' : 'Save Recipe'}
         </button>
-        {ai.createRecipes && (
+        {ai.createRecipes && !editingId && (
           <button
             type="button"
             onClick={() => void runAiDraft()}

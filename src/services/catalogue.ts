@@ -30,6 +30,11 @@ export function buildRecipeList(
   return [...map.values()];
 }
 
+/** The shared drink that a personal copy replaces, if there is one. */
+export function findOriginal(recipeId: string, defaults: Recipe[], community: Recipe[]): Recipe | undefined {
+  return defaults.find((r) => r.id === recipeId) ?? community.find((r) => r.id === recipeId);
+}
+
 /** Ingredients saved before the slider had three default amounts. */
 type StoredIngredient = Ingredient & { defaultMediumMl?: number };
 

@@ -3,6 +3,9 @@
 /* Class-based dark mode (html.dark / html.light) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Laptop browsers and small phones */
+@custom-variant short (@media (max-height: 700px));
+
 :root,
 .light {
   --app-bg: #f3f6f9;
@@ -213,6 +216,13 @@ img {
 }
 
 /* ---------- controls ---------- */
+/* Main action of a page; stays visible above the tab bar (68px) while it scrolls */
+.action-bar {
+  @apply sticky z-20 -mx-4 px-4 py-2.5 backdrop-blur-2xl;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  background: var(--nav-bg);
+}
+
 .btn-primary {
   @apply flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#66f0b6] to-[#34d399] text-[15px] font-bold text-[#03241a] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none;
   box-shadow:
