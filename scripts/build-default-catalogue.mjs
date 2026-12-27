@@ -100,9 +100,7 @@ function makeIngredient(name) {
 
 const IMAGE_BY_RECIPE = {
   V01: 'screwdriver',
-  V02: 'sea-breeze',
   W19: 'whiskey-sour',
-  W41: 'tom-collins',
 };
 
 /** Photos in public/drinks grouped by what the drink in them looks like. */

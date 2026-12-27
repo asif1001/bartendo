@@ -1,5 +1,5 @@
 {
-  "catalogueVersion": 2,
+  "catalogueVersion": 3,
   "ingredients": [
     {
       "ingredientId": "orange-juice",
@@ -145,7 +145,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "V02",
-      "imagePath": "drinks/sea-breeze.jpg"
+      "imagePath": "drinks/v02.jpg"
     },
     {
       "recipeId": "v03",
@@ -2605,7 +2605,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "W18",
-      "imagePath": "drinks/yellow-bird.jpg"
+      "imagePath": "drinks/w18.jpg"
     },
     {
       "recipeId": "w19",
@@ -3233,7 +3233,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "W38",
-      "imagePath": "drinks/fruit-cooler.jpg"
+      "imagePath": "drinks/yellow-bird.jpg"
     },
     {
       "recipeId": "w39",
@@ -3265,7 +3265,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "W39",
-      "imagePath": "drinks/pegu-club.jpg"
+      "imagePath": "drinks/fruit-cooler.jpg"
     },
     {
       "recipeId": "w40",
@@ -3297,7 +3297,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "W40",
-      "imagePath": "drinks/yellow-bird.jpg"
+      "imagePath": "drinks/pegu-club.jpg"
     },
     {
       "recipeId": "w41",
@@ -3329,7 +3329,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "W41",
-      "imagePath": "drinks/tom-collins.jpg"
+      "imagePath": "drinks/w41.jpg"
     },
     {
       "recipeId": "w42",
@@ -3869,7 +3869,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "W56",
-      "imagePath": "drinks/fruit-cooler.jpg"
+      "imagePath": "drinks/yellow-bird.jpg"
     },
     {
       "recipeId": "w57",
@@ -4237,7 +4237,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M03",
-      "imagePath": "drinks/pegu-club.jpg"
+      "imagePath": "drinks/fruit-cooler.jpg"
     },
     {
       "recipeId": "m04",
@@ -4641,7 +4641,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M16",
-      "imagePath": "drinks/yellow-bird.jpg"
+      "imagePath": "drinks/pegu-club.jpg"
     },
     {
       "recipeId": "m17",
@@ -4673,7 +4673,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M17",
-      "imagePath": "drinks/fruit-cooler.jpg"
+      "imagePath": "drinks/yellow-bird.jpg"
     },
     {
       "recipeId": "m18",
@@ -4705,7 +4705,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M18",
-      "imagePath": "drinks/pegu-club.jpg"
+      "imagePath": "drinks/fruit-cooler.jpg"
     },
     {
       "recipeId": "m19",
@@ -5413,7 +5413,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M38",
-      "imagePath": "drinks/yellow-bird.jpg"
+      "imagePath": "drinks/pegu-club.jpg"
     },
     {
       "recipeId": "m39",
@@ -5449,7 +5449,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M39",
-      "imagePath": "drinks/fruit-cooler.jpg"
+      "imagePath": "drinks/yellow-bird.jpg"
     },
     {
       "recipeId": "m40",
@@ -5485,7 +5485,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M40",
-      "imagePath": "drinks/pegu-club.jpg"
+      "imagePath": "drinks/fruit-cooler.jpg"
     },
     {
       "recipeId": "m41",
@@ -6121,7 +6121,7 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M56",
-      "imagePath": "drinks/yellow-bird.jpg"
+      "imagePath": "drinks/pegu-club.jpg"
     },
     {
       "recipeId": "m57",
