@@ -19,6 +19,7 @@ import {
   Save,
   Square,
   SunMoon,
+  Users,
   Timer,
   Trash2,
   TriangleAlert,
@@ -26,6 +27,8 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useApp, type SettingsView } from '../AppContext';
+import { PinInput } from '../components/PinInput';
+import { isValidPin } from '../services/guestLock';
 import {
   abortPour,
   configurePump,
@@ -86,6 +89,48 @@ function ScreenHeader({ title, onBack }: { title: string; onBack: () => void }) 
       </button>
       <h1 className="truncate text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{title}</h1>
     </div>
+  );
+}
+
+function GuestModeView({ onBack }: { onBack: () => void }) {
+  const { startGuestMode, notify, user } = useApp();
+  const [pin, setPin] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const differs = isValidPin(repeat) && pin !== repeat;
+
+  return (
+    <form
+      className="animate-rise space-y-4 pb-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        startGuestMode(pin)
+          .then(() => notify('success', 'Guest mode is on. Tap Unlock to leave it.'))
+          .catch(() => notify('error', 'Guest mode could not start in this browser.'));
+      }}
+    >
+      <ScreenHeader title="Guest mode" onBack={onBack} />
+      <p className="-mt-1 px-1 text-[13px] leading-relaxed text-text-muted">
+        Guests can choose a drink, connect the machine and pour. Shelves, Make Recipe, Settings and drink editing are
+        closed until you enter your PIN. This works on this device only.
+      </p>
+      <Card className="space-y-3">
+        <PinInput id="guest-pin" label="Choose a 4 digit PIN" value={pin} onChange={setPin} />
+        <PinInput id="guest-pin-repeat" label="Enter the PIN again" value={repeat} onChange={setRepeat} />
+        {differs && (
+          <p role="alert" className="text-[12.5px] font-semibold text-rose-400">
+            The two PINs are different.
+          </p>
+        )}
+        <p className="text-[12px] text-text-muted">
+          {user?.isLocal
+            ? 'Write the PIN down. It cannot be reset on this device.'
+            : 'If you forget the PIN, sign out and sign in again.'}
+        </p>
+      </Card>
+      <button type="submit" disabled={!isValidPin(pin) || pin !== repeat} className="btn-primary h-13 w-full text-[15px]">
+        Turn on guest mode
+      </button>
+    </form>
   );
 }
 
@@ -673,6 +718,21 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
           <ChevronRight className="h-5 w-5 shrink-0 text-text-muted" />
         </button>
 
+        <button
+          type="button"
+          onClick={() => onViewChange('guest')}
+          className="flex w-full items-center gap-3 rounded-2xl border border-outline-soft bg-surface p-4 text-left transition active:scale-[0.99]"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-sky-400">
+            <Users className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-bold">Guest mode</span>
+            <span className="block truncate text-[12px] text-text-muted">Guests can only choose and pour drinks</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-text-muted" />
+        </button>
+
         <Card>
           <p className="mb-2 flex items-center gap-2 text-[12px] font-bold tracking-[0.12em] text-text-muted uppercase">
             <Save className="h-4 w-4 text-sky-400" /> Saved pump configuration
@@ -707,6 +767,10 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
         <BluetoothCard manager={manager} state={bt} lastDevice={lastDevice} notify={notify} />
       </div>
     );
+  }
+
+  if (view === 'guest') {
+    return <GuestModeView onBack={() => onViewChange('home')} />;
   }
 
   /* ============================== ACCOUNT ============================= */

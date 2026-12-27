@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Martini, Settings, Wine } from 'lucide-react';
+import { BookOpen, LockOpen, Martini, Settings, Wine } from 'lucide-react';
 import { BluetoothManager, type ManagerEvent } from './services/bluetooth/BluetoothManager';
 import { setPumpDirection } from './services/bluetooth/BLECommands';
 import { BluetoothIndicator } from './components/BluetoothIndicator';
 import { TabBar, type TabSpec } from './components/TabBar';
+import { UnlockDialog } from './components/UnlockDialog';
 import { Toasts, type ToastEntry } from './components/Toasts';
 import { useBluetooth } from './hooks/useBluetooth';
 import { useSettings } from './hooks/useSettings';
 import { useAuth } from './hooks/useAuth';
 import { useAppData } from './hooks/useAppData';
 import { AppContext, type SettingsView, type ShelvesIntent, type TabId } from './AppContext';
+import { clearGuestLock, isGuestLocked, lockForGuests } from './services/guestLock';
 import { MakeDrinkPage } from './pages/MakeDrinkPage';
 import { ShelvesPage } from './pages/ShelvesPage';
 import { MakeRecipePage } from './pages/MakeRecipePage';
@@ -21,6 +23,12 @@ const TABS: Array<TabSpec<TabId>> = [
   { id: 'shelves', label: 'Shelves', icon: Wine },
   { id: 'recipes', label: 'Make Recipe', icon: BookOpen },
   { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+/** Guests get the drinks and the way out, nothing else. */
+const GUEST_TABS: Array<TabSpec<TabId | 'unlock'>> = [
+  TABS[0],
+  { id: 'unlock', label: 'Unlock', icon: LockOpen },
 ];
 
 let toastCounter = 0;
@@ -35,6 +43,8 @@ export default function App() {
   const [settingsView, setSettingsView] = useState<SettingsView>('home');
   const [shelvesIntent, setShelvesIntent] = useState<ShelvesIntent>(null);
 
+  const [guest, setGuest] = useState(isGuestLocked);
+  const [unlocking, setUnlocking] = useState(false);
   const [recipeToEdit, setRecipeToEdit] = useState<string | null>(null);
 
   const notify = useRef((type: 'success' | 'error' | 'info', message: string) => {
@@ -106,7 +116,17 @@ export default function App() {
     return () => mq?.removeEventListener?.('change', apply);
   }, [data.preferences.appearance]);
 
+  // Signing out ends guest mode; whoever comes back needs the account.
+  const signedOut = auth.configured && !auth.loading && !auth.user;
+  useEffect(() => {
+    if (!signedOut) return;
+    clearGuestLock();
+    setGuest(false);
+    setUnlocking(false);
+  }, [signedOut]);
+
   const goTab = (next: TabId, intent: ShelvesIntent = null) => {
+    if (guest && next !== 'make') return;
     setTab(next);
     if (next === 'shelves' && intent) setShelvesIntent(intent);
   };
@@ -119,13 +139,23 @@ export default function App() {
       notify,
       user: auth.user,
       goTab,
+      guest,
+      startGuestMode: async (pin: string) => {
+        await lockForGuests(pin);
+        setGuest(true);
+        setTab('make');
+        setSettingsView('home');
+      },
       editRecipe: (recipeId: string) => {
+        if (guest) return;
         setRecipeToEdit(recipeId);
         setTab('recipes');
       },
       recipeToEdit,
       clearRecipeToEdit: () => setRecipeToEdit(null),
       openSettings: (view: SettingsView) => {
+        // Guests may still connect the machine.
+        if (guest && view !== 'bluetooth') return;
         setSettingsView(view);
         setTab('settings');
       },
@@ -133,7 +163,7 @@ export default function App() {
       clearShelvesIntent: () => setShelvesIntent(null),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, manager, bt, notify, auth.user, shelvesIntent, recipeToEdit],
+    [data, manager, bt, notify, auth.user, shelvesIntent, recipeToEdit, guest],
   );
 
   if (auth.loading) {
@@ -195,8 +225,8 @@ export default function App() {
           {tab === 'recipes' && <MakeRecipePage />}
           {tab === 'settings' && (
             <SettingsPage
-              view={settingsView}
-              onViewChange={setSettingsView}
+              view={guest ? 'bluetooth' : settingsView}
+              onViewChange={(view) => (guest ? setTab('make') : setSettingsView(view))}
               onSignOut={async () => {
                 await auth.signOut();
               }}
@@ -210,7 +240,27 @@ export default function App() {
           )}
         </main>
 
-        <TabBar tabs={TABS} active={tab} onChange={(id) => goTab(id)} />
+        {guest ? (
+          <TabBar<TabId | 'unlock'>
+            tabs={GUEST_TABS}
+            active={tab}
+            onChange={(id) => (id === 'unlock' ? setUnlocking(true) : goTab(id))}
+          />
+        ) : (
+          <TabBar tabs={TABS} active={tab} onChange={(id) => goTab(id)} />
+        )}
+
+        {unlocking && (
+          <UnlockDialog
+            onClose={() => setUnlocking(false)}
+            onUnlocked={() => {
+              setGuest(false);
+              setUnlocking(false);
+              notify('success', 'Guest mode is off.');
+            }}
+            onSignOut={auth.configured ? () => void auth.signOut() : undefined}
+          />
+        )}
       </div>
     </AppContext.Provider>
   );

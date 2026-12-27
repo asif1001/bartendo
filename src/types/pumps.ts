@@ -23,6 +23,10 @@ export interface PumpConfig {
   isEnabled: boolean;
   /** ISO timestamp of last calibration. */
   calibratedAt?: string | null;
+  /** Size of the connected bottle in mL. null = its level is not tracked. */
+  bottleMl?: number | null;
+  /** Estimated mL left in that bottle. */
+  remainingMl?: number | null;
 }
 
 export const PUMP_COUNT = 8;
@@ -42,6 +46,8 @@ export function defaultPumpConfigs(): PumpConfig[] {
     requiresCleaning: false,
     isEnabled: true,
     calibratedAt: null,
+    bottleMl: null,
+    remainingMl: null,
   }));
 }
 

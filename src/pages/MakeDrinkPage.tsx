@@ -19,6 +19,7 @@ import { pourRange, scaleIngredients } from '../services/scaling';
 import type { Recipe } from '../types/models';
 import { POUR_STEP_ML } from '../types/models';
 import { buildPourItems } from '../services/pourEngine';
+import { findShortages } from '../services/bottles';
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { Card } from '../components/Card';
 import { compressImageFile } from '../utils/image';
@@ -41,7 +42,7 @@ const toOption = (o: AlcoholOption): FilterOption => ({
 });
 
 export function MakeDrinkPage() {
-  const { data, bt, notify, goTab, editRecipe, openSettings } = useApp();
+  const { data, bt, notify, goTab, editRecipe, openSettings, guest } = useApp();
   const connected = bt.connectionState === 'connected';
 
   const [query, setQuery] = useState('');
@@ -52,7 +53,7 @@ export function MakeDrinkPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Serve chosen on the slider; null = the recipe's default serve. */
   const [chosenMl, setChosenMl] = useState<number | null>(null);
-  const [pour, setPour] = useState<{ recipe: Recipe; targetMl: number } | null>(null);
+  const [pour, setPour] = useState<{ recipe: Recipe; targetMl: number; round: number } | null>(null);
   const drinkPhotoRef = useRef<HTMLInputElement | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const listScrollRef = useRef(0);
@@ -126,12 +127,14 @@ export function MakeDrinkPage() {
   if (pour) {
     return (
       <PourView
+        key={pour.round}
         recipe={pour.recipe}
         targetMl={pour.targetMl}
         onExit={() => {
           setPour(null);
           setSelectedId(null);
         }}
+        onPourAgain={() => setPour({ ...pour, round: pour.round + 1 })}
       />
     );
   }
@@ -154,9 +157,11 @@ export function MakeDrinkPage() {
       plan.uncalibrated.length === 0 &&
       plan.items.length > 0;
 
+    const shortages = findShortages(plan.items, data.pumps);
+
     const startPour = () => {
       if (!canPour) return;
-      setPour({ recipe: selected, targetMl });
+      setPour({ recipe: selected, targetMl, round: 1 });
     };
 
     return (
@@ -174,7 +179,7 @@ export function MakeDrinkPage() {
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2">
+            <div className={cn('flex items-center gap-2', guest && 'hidden')}>
               <button
                 type="button"
                 onClick={() => editRecipe(selected.id)}
@@ -319,14 +324,26 @@ export function MakeDrinkPage() {
               .map((id) => ingredientMap.get(id)?.name ?? id)
               .join(', ')}.`}
             actionLabel="Go to Shelves"
-            onAction={() => goTab('shelves')}
+            onAction={guest ? undefined : () => goTab('shelves')}
+          />
+        )}
+        {shortages.length > 0 && (
+          <IssueRow
+            text={`Not enough left: ${shortages
+              .map(
+                (s) =>
+                  `${ingredientMap.get(s.pump.ingredientId ?? '')?.name ?? `Pump ${s.pump.pumpNo}`} has about ${Math.round(s.remainingMl)} mL, this drink needs ${formatMl(s.neededMl)} mL`,
+              )
+              .join('; ')}. Choose a smaller size or change the bottle.`}
+            actionLabel="Shelves"
+            onAction={guest ? undefined : () => goTab('shelves')}
           />
         )}
         {plan.uncalibrated.length > 0 && (
           <IssueRow
             text={`Pump ${plan.uncalibrated.join(', ')} need${plan.uncalibrated.length === 1 ? 's' : ''} calibration.`}
             actionLabel="Calibration"
-            onAction={() => openSettings('calibration')}
+            onAction={guest ? undefined : () => openSettings('calibration')}
           />
         )}
 
@@ -338,7 +355,8 @@ export function MakeDrinkPage() {
               disabled={!canPour}
               className="btn-primary h-13 w-full text-[16px]"
             >
-              <Play className="h-5 w-5" fill="currentColor" /> Start Pour · {formatMl(targetMl)} mL
+              <Play className="h-5 w-5" fill="currentColor" />{' '}
+              {shortages.length > 0 ? 'Pour anyway' : 'Start Pour'} · {formatMl(targetMl)} mL
             </button>
           ) : (
             <button
@@ -432,7 +450,7 @@ export function MakeDrinkPage() {
       )}
 
       {available.length === 0 ? (
-        <EmptyDrinks onGoShelves={() => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
+        <EmptyDrinks onGoShelves={guest ? undefined : () => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
       ) : filtered.length === 0 ? (
         <Card className="py-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.04] text-text-muted">
@@ -498,6 +516,7 @@ export function MakeDrinkPage() {
               </button>
               <button
                 type="button"
+                disabled={guest}
                 onClick={() => data.toggleFavourite(hero.id)}
                 aria-label={
                   data.favourites.includes(hero.id) ? `Remove ${hero.name} from favourites` : `Add ${hero.name} to favourites`
@@ -551,6 +570,7 @@ export function MakeDrinkPage() {
                       </button>
                       <button
                         type="button"
+                        disabled={guest}
                         onClick={() => data.toggleFavourite(recipe.id)}
                         aria-label={
                           isFav ? `Remove ${recipe.name} from favourites` : `Add ${recipe.name} to favourites`
@@ -660,7 +680,8 @@ function EmptyDrinks({
   onGoShelves,
   hasAnyAssignment,
 }: {
-  onGoShelves: () => void;
+  /** Left out for guests, who cannot open Shelves. */
+  onGoShelves?: () => void;
   hasAnyAssignment: boolean;
 }) {
   return (
@@ -670,13 +691,17 @@ function EmptyDrinks({
       </div>
       <p className="mt-4 text-[17px] font-extrabold tracking-tight">No drinks available yet</p>
       <p className="mx-auto mt-1.5 max-w-[270px] text-[13px] leading-relaxed text-text-muted">
-        {hasAnyAssignment
-          ? 'Assign the remaining ingredients in Shelves to discover drinks you can make.'
-          : 'Assign ingredients in Shelves to discover available drinks.'}
+        {!onGoShelves
+          ? 'Ask the host to set up the machine.'
+          : hasAnyAssignment
+            ? 'Assign the remaining ingredients in Shelves to discover drinks you can make.'
+            : 'Assign ingredients in Shelves to discover available drinks.'}
       </p>
-      <button type="button" onClick={onGoShelves} className="btn-primary mx-auto mt-5 h-11 px-6 text-[13px]">
-        Go to Shelves <ArrowRight className="h-4 w-4" />
-      </button>
+      {onGoShelves && (
+        <button type="button" onClick={onGoShelves} className="btn-primary mx-auto mt-5 h-11 px-6 text-[13px]">
+          Go to Shelves <ArrowRight className="h-4 w-4" />
+        </button>
+      )}
     </Card>
   );
 }
