@@ -84,6 +84,7 @@ jobs:
 
   iphone:
     runs-on: macos-26
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -133,8 +134,15 @@ jobs:
               $([ "$TAG" = android ] || echo --prerelease)
           gh release edit "$TAG" --notes "$NOTES"
           gh release upload "$TAG" Bartendo.apk --clobber
+      - uses: actions/download-artifact@v4
+        if: github.ref != 'refs/heads/main'
+        with:
+          name: android-screen
+      - name: Add the test picture to the preview
+        if: github.ref != 'refs/heads/main'
+        run: gh release upload "$TAG" android.png --clobber
 
-  preview-screens:
+  iphone-screen:
     if: github.ref != 'refs/heads/main'
     needs: [publish, iphone]
     runs-on: ubuntu-latest
@@ -143,10 +151,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: '*-screen'
-          merge-multiple: true
-      - name: Add the test pictures to the preview release
-        run: gh release upload android-preview android.png iphone.png --clobber
+          name: iphone-screen
+      - name: Add the test picture to the preview
+        run: gh release upload android-preview iphone.png --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
