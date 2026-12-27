@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Bluetooth,
   Camera,
   ChevronDown,
   Heart,
@@ -45,6 +46,7 @@ export function MakeDrinkPage() {
   const [pour, setPour] = useState<{ recipe: Recipe; targetMl: number } | null>(null);
   const drinkPhotoRef = useRef<HTMLInputElement | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const listScrollRef = useRef(0);
 
   const ingredientMap = useMemo(
     () => new Map(data.allIngredients.map((i) => [i.id, i])),
@@ -88,6 +90,7 @@ export function MakeDrinkPage() {
   }, [available, activeType, minRating, query, ingredientMap]);
 
   const openDrink = (id: string) => {
+    listScrollRef.current = window.scrollY;
     setSelectedId(id);
     setChosenMl(null);
   };
@@ -101,6 +104,12 @@ export function MakeDrinkPage() {
       notify('info', 'Shelf assignments changed — showing only available drinks.');
     }
   }, [selectedId, selected, notify]);
+
+  // A drink and its pour open at the top; going back returns to the same place in the list.
+  const pouring = pour !== null;
+  useLayoutEffect(() => {
+    window.scrollTo(0, selectedId || pouring ? 0 : listScrollRef.current);
+  }, [selectedId, pouring]);
 
   if (pour) {
     return (
@@ -139,10 +148,10 @@ export function MakeDrinkPage() {
     };
 
     return (
-      <div className="animate-rise space-y-4 pb-4">
+      <div className="animate-rise space-y-3">
         {/* Hero */}
-        <div className="relative overflow-hidden rounded-[28px] border border-[color:var(--border-glass)] shadow-[0_28px_60px_-28px_rgb(0_0_0/0.9)]">
-          <Photo src={selected.image} alt={selected.name} className="h-[260px] w-full" />
+        <div className="relative overflow-hidden rounded-3xl border border-[color:var(--border-glass)]">
+          <Photo src={selected.image} alt={selected.name} className="h-[150px] w-full short:h-[116px]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/55 to-black/10" />
           <div className="absolute top-3 right-3 left-3 z-10 flex items-center justify-between">
             <button
@@ -201,28 +210,26 @@ export function MakeDrinkPage() {
                 .finally(() => setPhotoBusy(false));
             }}
           />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 pt-14">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-sky-200 uppercase backdrop-blur">
-              {recipeType(selected, ingredientMap)}
-            </span>
-            <h1 className="mt-2 text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-white">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-3">
+            <h1 className="line-clamp-2 text-[20px] leading-tight short:line-clamp-1 font-extrabold tracking-[-0.02em] text-white">
               {selected.name}
             </h1>
-            <Stars rating={selected.rating} className="mt-1.5 text-[16px]" />
-            <p className="mt-1 max-w-[92%] text-[12.5px] leading-snug text-white/70">{selected.description}</p>
+            <div className="mt-1 flex items-center gap-2 text-[11px] font-bold tracking-wide text-sky-200 uppercase">
+              <Stars rating={selected.rating} className="text-[14px]" />
+              {recipeType(selected, ingredientMap)}
+            </div>
+            <p className="mt-0.5 truncate text-[12px] text-white/70 short:hidden">{selected.description}</p>
           </div>
         </div>
 
         {/* Serve size */}
-        <Card>
-          <div className="flex items-end justify-between">
+        <Card className="!py-3">
+          <div className="flex items-center justify-between">
             <label htmlFor="serve-size" className="section-title">
               Drink size
             </label>
-            <span className="text-right">
-              <span className="text-[30px] leading-none font-extrabold tracking-tight tabular-nums">
-                {formatMl(targetMl)}
-              </span>
+            <span className="text-[26px] leading-none font-extrabold tracking-tight tabular-nums">
+              {formatMl(targetMl)}
               <span className="ml-1 text-[14px] font-bold text-text-muted">mL</span>
             </span>
           </div>
@@ -235,110 +242,97 @@ export function MakeDrinkPage() {
             value={targetMl}
             onChange={(e) => setChosenMl(Number(e.target.value))}
             aria-valuetext={`${formatMl(targetMl)} mL`}
-            className="mt-3 h-8 w-full cursor-pointer accent-sky-400"
+            className="mt-1 h-8 w-full cursor-pointer accent-sky-400"
           />
-          <div className="flex justify-between text-[11px] font-semibold text-text-muted">
+          <div className="flex h-6 items-center justify-between text-[11px] font-semibold text-text-muted">
             <span>{formatMl(range.min)} mL</span>
-            <span>{range.max} mL</span>
-          </div>
-          <div className="mt-2 flex h-8 items-center justify-between text-[12px] text-text-muted">
-            <span>
-              {targetMl === range.initial ? 'Default recipe size' : `${percent}% of every ingredient`}
-            </span>
-            {targetMl !== range.initial && (
+            {targetMl === range.initial ? (
+              <span>Default size</span>
+            ) : (
               <button
                 type="button"
                 onClick={() => setChosenMl(null)}
-                className="shrink-0 rounded-full bg-sky-400/10 px-3 py-1.5 font-bold text-sky-300 transition active:scale-95"
+                className="rounded-full bg-sky-400/10 px-3 py-1 font-bold text-sky-300 transition active:scale-95"
               >
-                Reset to {formatMl(range.initial)} mL
+                {percent}% · Reset to {formatMl(range.initial)} mL
               </button>
             )}
+            <span>{range.max} mL</span>
           </div>
         </Card>
 
         {/* Ingredients */}
-        <Card className="!p-0">
-          <div className="flex items-center justify-between px-4 pt-4 pb-2">
+        <Card className="!py-3">
+          <div className="flex items-center justify-between">
             <h2 className="section-title">Ingredients</h2>
-            <span className="pill">{selected.ingredients.length} items</span>
+            {alcoholMl > 0 && (
+              <span className="text-[11px] font-semibold text-text-muted">
+                Alcohol: {formatMl(alcoholMl)} mL
+              </span>
+            )}
           </div>
-          <div className="px-2">
+          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
             {scaled.map((row) => {
               const ing = ingredientMap.get(row.ingredientId);
               return (
-                <div
-                  key={row.ingredientId}
-                  className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-white/[0.02]"
-                >
-                  <IngredientPhoto ingredient={ing} className="h-10 w-10 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
-                    {ing?.name ?? row.ingredientId}
+                <div key={row.ingredientId} className="flex min-w-0 items-center gap-2.5">
+                  <IngredientPhoto ingredient={ing} className="h-9 w-9 shrink-0" />
+                  <span className="min-w-0 leading-tight">
+                    <span className="block truncate text-[13px] font-semibold">
+                      {ing?.name ?? row.ingredientId}
+                    </span>
+                    <span className="block text-[13px] font-bold text-sky-300 tabular-nums">
+                      {formatMl(row.ml)} mL
+                    </span>
                   </span>
-                  <span className="text-[14px] font-bold text-sky-300 tabular-nums">{formatMl(row.ml)} mL</span>
                 </div>
               );
             })}
           </div>
-          <div className="mt-2 flex items-center justify-between rounded-b-3xl border-t border-[color:var(--border-glass)] bg-white/[0.025] px-4 py-3.5">
-            <span className="text-[13px] font-bold tracking-wide text-text-muted uppercase">Total</span>
-            <span className="text-right">
-              <span className="block text-[17px] font-extrabold tabular-nums">{formatMl(targetMl)} mL</span>
-              {alcoholMl > 0 && (
-                <span className="block text-[11px] font-semibold text-text-muted">
-                  of which alcohol: {formatMl(alcoholMl)} mL
-                </span>
-              )}
-            </span>
-          </div>
         </Card>
 
         {/* Pre-pour validation */}
-        {!canPour && (
-          <div className="space-y-2">
-            {!connected && (
-              <IssueRow
-                text="ESP32 is not connected."
-                actionLabel="Bluetooth"
-                onAction={() => openSettings('bluetooth')}
-              />
-            )}
-            {plan.missing.length > 0 && (
-              <IssueRow
-                text={`Ingredients no longer assigned: ${plan.missing
-                  .map((id) => ingredientMap.get(id)?.name ?? id)
-                  .join(', ')}.`}
-                actionLabel="Go to Shelves"
-                onAction={() => goTab('shelves')}
-              />
-            )}
-            {plan.uncalibrated.length > 0 && (
-              <IssueRow
-                text={`Pump ${plan.uncalibrated.join(', ')} need${plan.uncalibrated.length === 1 ? 's' : ''} calibration.`}
-                actionLabel="Calibration"
-                onAction={() => openSettings('calibration')}
-              />
-            )}
-          </div>
+        {plan.missing.length > 0 && (
+          <IssueRow
+            text={`Ingredients no longer assigned: ${plan.missing
+              .map((id) => ingredientMap.get(id)?.name ?? id)
+              .join(', ')}.`}
+            actionLabel="Go to Shelves"
+            onAction={() => goTab('shelves')}
+          />
+        )}
+        {plan.uncalibrated.length > 0 && (
+          <IssueRow
+            text={`Pump ${plan.uncalibrated.join(', ')} need${plan.uncalibrated.length === 1 ? 's' : ''} calibration.`}
+            actionLabel="Calibration"
+            onAction={() => openSettings('calibration')}
+          />
         )}
 
-        <p className="flex items-start gap-2 px-1 text-[12px] leading-snug text-text-muted">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-          Place an empty glass that holds more than {formatMl(targetMl)} mL under the dispensing outlet
-          before pouring.
-        </p>
-
-        <button type="button" onClick={startPour} disabled={!canPour} className="btn-primary h-14 w-full text-[16px]">
-          <Play className="h-5 w-5" fill="currentColor" /> Start Pour
-        </button>
-
-        {plan.items.length > 0 && (
-          <p className="text-center text-[11px] leading-relaxed text-text-muted">
-            Estimated time ≈ {Math.ceil(plan.durationMs / 1000)} s · up to 4 pumps at once
-            <br />
-            Dispensed volumes are estimates based on calibrated flow rates.
+        <div className="action-bar">
+          {connected ? (
+            <button
+              type="button"
+              onClick={startPour}
+              disabled={!canPour}
+              className="btn-primary h-13 w-full text-[16px]"
+            >
+              <Play className="h-5 w-5" fill="currentColor" /> Start Pour · {formatMl(targetMl)} mL
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openSettings('bluetooth')}
+              className="btn-primary h-13 w-full text-[16px]"
+            >
+              <Bluetooth className="h-5 w-5" /> Connect machine to pour
+            </button>
+          )}
+          <p className="mt-1.5 text-center text-[11px] text-text-muted">
+            Use an empty glass bigger than {formatMl(targetMl)} mL
+            {plan.items.length > 0 && ` · about ${Math.ceil(plan.durationMs / 1000)} s`}
           </p>
-        )}
+        </div>
       </div>
     );
   }
