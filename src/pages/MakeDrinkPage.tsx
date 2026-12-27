@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Camera,
+  ChevronDown,
   Heart,
   Play,
   Search,
@@ -25,10 +26,10 @@ import { PourView } from './PourView';
 
 const ALL_TYPES = 'All';
 const RATING_FILTERS = [
-  { min: 0, label: 'All ★' },
-  { min: 5, label: '5 ★' },
-  { min: 4, label: '4+ ★' },
-  { min: 3, label: '3+ ★' },
+  { min: 0, label: 'All ratings' },
+  { min: 5, label: '5 stars' },
+  { min: 4, label: '4 stars and up' },
+  { min: 3, label: '3 stars and up' },
 ];
 
 export function MakeDrinkPage() {
@@ -348,51 +349,46 @@ export function MakeDrinkPage() {
 
   return (
     <div className="animate-rise space-y-3 pb-2">
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-text-muted" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search drinks..."
-            aria-label="Search drinks"
-            className="input h-11 pr-11 pl-11 text-[14px]"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label="Clear search"
-              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-white/[0.06] p-1.5 text-text-muted transition active:scale-90"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-        <select
-          value={minRating}
-          onChange={(e) => setMinRating(Number(e.target.value))}
-          aria-label="Star rating"
-          className={cn(
-            'w-24 shrink-0 rounded-2xl border border-outline bg-[color:var(--input-bg)] px-3 text-[13px] font-bold outline-none focus:border-sky-400/60',
-            minRating > 0 && 'text-amber-400',
-          )}
-        >
-          {RATING_FILTERS.map((f) => (
-            <option key={f.min} value={f.min}>
-              {f.label}
-            </option>
-          ))}
-        </select>
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-text-muted" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search drinks you can make..."
+          aria-label="Search drinks"
+          className="input h-11 pr-11 pl-11 text-[14px]"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Clear search"
+            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-white/[0.06] p-1.5 text-text-muted transition active:scale-90"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
-      <FilterRow label="Drink type">
-        {types.map((t) => (
-          <FilterChip key={t.name} active={activeType === t.name} onClick={() => setTypeFilter(t.name)}>
-            {t.name} <span className="opacity-65">{t.count}</span>
-          </FilterChip>
-        ))}
-      </FilterRow>
+      <div className="grid grid-cols-2 gap-2">
+        <FilterSelect
+          label="Drink type"
+          active={activeType !== ALL_TYPES}
+          value={activeType}
+          onChange={setTypeFilter}
+          options={types.map((t) => ({
+            value: t.name,
+            label: `${t.name === ALL_TYPES ? 'All drinks' : t.name} (${t.count})`,
+          }))}
+        />
+        <FilterSelect
+          label="Star rating"
+          active={minRating > 0}
+          value={String(minRating)}
+          onChange={(value) => setMinRating(Number(value))}
+          options={RATING_FILTERS.map((f) => ({ value: String(f.min), label: f.label }))}
+        />
+      </div>
 
       {available.length === 0 ? (
         <EmptyDrinks onGoShelves={() => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
@@ -526,37 +522,42 @@ export function MakeDrinkPage() {
   );
 }
 
-function FilterRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
-      {children}
-    </div>
-  );
-}
-
-function FilterChip({
+/** Dropdown filter, highlighted while it narrows the list. */
+function FilterSelect({
+  label,
   active,
-  onClick,
-  children,
+  value,
+  onChange,
+  options,
 }: {
+  label: string;
   active: boolean;
-  onClick: () => void;
-  children: ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'flex h-9 shrink-0 items-center gap-1 rounded-full border px-2 text-[11.5px] font-bold whitespace-nowrap transition active:scale-95',
-        active
-          ? 'border-transparent bg-gradient-to-b from-[#63edb1] to-[#34d399] text-[#03241a]'
-          : 'border-[color:var(--border-glass)] bg-white/[0.03] text-text-muted hover:text-text',
-      )}
-    >
-      {children}
-    </button>
+    <div className="relative min-w-0">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        className={cn(
+          'h-11 w-full appearance-none truncate rounded-2xl border bg-[color:var(--input-bg)] pr-9 pl-4 text-[13px] font-bold outline-none focus:border-sky-400',
+          active ? 'border-sky-400/70 text-sky-400' : 'border-outline text-text',
+        )}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value} className="bg-surface text-text">
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-text-muted"
+      />
+    </div>
   );
 }
 
