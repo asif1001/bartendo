@@ -50,7 +50,7 @@ export interface Recipe {
   totalMl: number;
   /** Fame rating, 1-5 stars. */
   rating?: number;
-  /** Alcohol base from the workbook, e.g. "Vodka" (see recipeType). */
+  /** Alcohol base from the workbook, e.g. "Vodka"; recipeType prefers the ingredients. */
   base?: string;
   isActive: boolean;
   version: number;

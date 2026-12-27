@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAvailableRecipes, isRecipeValidForMatching, recipeType, sortForMenu } from './matching';
+import { alcoholOptions, getAvailableRecipes, isRecipeValidForMatching, recipeType, sortForMenu } from './matching';
 import catalogue from '../data/defaultCatalogue.json';
 import type { PumpConfig } from '../types/pumps';
 import { MAX_POUR_ML, type Ingredient, type Recipe } from '../types/models';
@@ -131,12 +131,33 @@ describe('type and rating', () => {
     ingredients: ids.map((ingredientId) => ({ ingredientId, ml: 50 })),
   });
 
-  it('uses the workbook base, or derives the type from the spirits', () => {
+  it('names the alcohol or the mix, or says Mocktail', () => {
     expect(recipeType(recipes[0], byId)).toBe('Vodka');
     expect(recipeType(personal('cocktail', ['whisky-bourbon', 'vodka', 'soda-water']), byId)).toBe(
       'Vodka + Whiskey',
     );
     expect(recipeType(personal('mocktail', ['orange-juice', 'soda-water']), byId)).toBe('Mocktail');
+  });
+
+  it('groups cocktails by alcohol and by mix, and follows the shelf', () => {
+    const options = (ids: string[], map = byId) => {
+      const pumps = shelf(ids);
+      return alcoholOptions(getAvailableRecipes(recipes, pumps), pumps, map);
+    };
+    const all = catalogue.ingredients.map((i) => i.id);
+    expect(options(all)).toEqual({
+      single: [{ name: 'Vodka', count: 63 }, { name: 'Whiskey', count: 63 }],
+      mixed: [{ name: 'Vodka + Whiskey', count: 64 }],
+    });
+    expect(options(all.filter((id) => id !== 'whisky-bourbon'))).toEqual({
+      single: [{ name: 'Vodka', count: 63 }],
+      mixed: [],
+    });
+
+    const gin: Ingredient = { ...byId.get('vodka')!, id: 'personal-gin', name: 'Gin' };
+    const withGin = new Map(byId).set(gin.id, gin);
+    expect(options(['personal-gin', 'soda-water'], withGin).single).toEqual([{ name: 'Gin', count: 0 }]);
+    expect(recipeType(personal('cocktail', ['personal-gin', 'vodka']), withGin)).toBe('Gin + Vodka');
   });
 
   it('lists the best rated drinks first', () => {

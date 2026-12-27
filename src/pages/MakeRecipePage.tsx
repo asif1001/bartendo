@@ -73,6 +73,8 @@ export function MakeRecipePage() {
   // ingredient search / editor
   const [ingQuery, setIngQuery] = useState('');
   const [ingDraft, setIngDraft] = useState<Ingredient>(blankIngredient);
+  /** Answer to "Is this alcohol?"; undefined = not answered yet. */
+  const [ingAlcohol, setIngAlcohol] = useState<boolean | undefined>(undefined);
   const [ingImageDataUrl, setIngImageDataUrl] = useState<string | undefined>(undefined);
   const ingFileRef = useRef<HTMLInputElement | null>(null);
   const ingCameraRef = useRef<HTMLInputElement | null>(null);
@@ -168,6 +170,7 @@ export function MakeRecipePage() {
       notify('info', `${ing.name} is already in this recipe.`);
       return;
     }
+    if (ing.isAlcoholic) setCategory('cocktail');
     setRows((prev) => [
       ...prev,
       {
@@ -192,6 +195,9 @@ export function MakeRecipePage() {
         return `Enter a positive amount for ${ingredientMap.get(row.ingredientId)?.name ?? 'every ingredient'}.`;
       }
     }
+    const alcohol = rows.map((r) => ingredientMap.get(r.ingredientId)).find((i) => i?.isAlcoholic);
+    if (category === 'mocktail' && alcohol)
+      return `A mocktail has no alcohol. Choose Cocktail or remove ${alcohol.name}.`;
     if (overCapacity) return `Total exceeds the ${MAX_POUR_ML} mL maximum.`;
     return null;
   };
@@ -351,6 +357,7 @@ export function MakeRecipePage() {
                     type="button"
                     onClick={() => {
                       setIngDraft({ ...ing });
+                      setIngAlcohol(ing.isAlcoholic);
                       setIngImageDataUrl(undefined);
                       setScreen('ingredient');
                     }}
@@ -377,6 +384,7 @@ export function MakeRecipePage() {
             const draft = blankIngredient();
             if (ingQuery.trim()) draft.name = ingQuery.trim();
             setIngDraft(draft);
+            setIngAlcohol(undefined);
             setIngImageDataUrl(undefined);
             setScreen('ingredient');
           }}
@@ -392,6 +400,10 @@ export function MakeRecipePage() {
   /* ============================== ingredient edit ======================== */
   if (screen === 'ingredient') {
     const isExisting = ingDraft.id !== '';
+    // New: only a cocktail can need alcohol. Existing: own ingredients can be corrected.
+    const askAlcohol = isExisting
+      ? !data.defaultIngredients.some((i) => i.id === ingDraft.id)
+      : category === 'cocktail';
     const preview: Ingredient = {
       ...ingDraft,
       name: ingDraft.name || 'New ingredient',
@@ -421,6 +433,11 @@ export function MakeRecipePage() {
         notify('error', 'Enter a positive amount.');
         return;
       }
+      if (askAlcohol && ingAlcohol === undefined) {
+        notify('error', `Choose whether ${clean} is alcohol.`);
+        return;
+      }
+      const isAlcoholic = askAlcohol ? ingAlcohol === true : ingDraft.isAlcoholic;
       const slug = normalized.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ingredient';
       const id =
         ingDraft.id ||
@@ -432,6 +449,9 @@ export function MakeRecipePage() {
         id,
         name: clean,
         normalizedName: normalized,
+        isAlcoholic,
+        category:
+          isAlcoholic === ingDraft.isAlcoholic ? ingDraft.category : isAlcoholic ? 'spirit' : 'other',
         source: 'personal',
         isActive: true,
       };
@@ -473,6 +493,31 @@ export function MakeRecipePage() {
             className="h-12 w-full rounded-xl border border-outline bg-surface px-4 text-[15px] outline-none focus:border-sky-400/60"
           />
         </div>
+
+        {askAlcohol && (
+          <div>
+            <p id="is-alcohol" className="mb-1.5 text-[13px] font-semibold">Is this alcohol?</p>
+            <div role="group" aria-labelledby="is-alcohol" className="flex gap-1 rounded-2xl border border-outline bg-surface p-1">
+              {[true, false].map((value) => (
+                <button
+                  key={String(value)}
+                  type="button"
+                  onClick={() => setIngAlcohol(value)}
+                  aria-pressed={ingAlcohol === value}
+                  className={cn(
+                    'segment',
+                    ingAlcohol === value ? 'bg-sky-400 text-[#04241a] shadow' : 'text-text-muted hover:text-text',
+                  )}
+                >
+                  {value ? 'Yes, alcohol' : 'No'}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] text-text-muted">
+              Alcohol gets its own name in the Make Drink filter.
+            </p>
+          </div>
+        )}
 
         <div className="flex gap-3">
           <div className="h-32 w-32 shrink-0 overflow-hidden rounded-2xl border border-outline-soft">

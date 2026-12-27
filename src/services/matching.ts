@@ -41,17 +41,55 @@ export function pumpForIngredient(pumps: PumpConfig[], ingredientId: string): Pu
   return pumps.find((p) => p.isEnabled && p.ingredientId === ingredientId);
 }
 
-/** Drink type used by the filter: the alcohol base, or Mocktail. */
-export function recipeType(recipe: Recipe, ingredients: Map<string, Ingredient>): string {
-  if (recipe.base) return recipe.base;
-  if (recipe.category === 'mocktail') return 'Mocktail';
-  const spirits = recipe.ingredients
+/** Names of the alcoholic ingredients in a drink, in alphabetical order. */
+export function alcoholsIn(recipe: Recipe, ingredients: Map<string, Ingredient>): string[] {
+  return recipe.ingredients
     .map((row) => ingredients.get(row.ingredientId))
-    .filter((ing) => ing?.category === 'spirit')
+    .filter((ing) => ing?.isAlcoholic)
     .map((ing) => ing!.name)
     .sort();
-  if (spirits.length === 0) return 'Other cocktails';
-  return spirits.length > 2 ? 'Mixed spirits' : spirits.join(' + ');
+}
+
+export const MOCKTAIL = 'Mocktail';
+
+/** Drink type used by the filter: its alcohol ("Vodka"), its mix ("Vodka + Whiskey") or Mocktail. */
+export function recipeType(recipe: Recipe, ingredients: Map<string, Ingredient>): string {
+  const alcohols = alcoholsIn(recipe, ingredients);
+  if (alcohols.length > 0) return alcohols.join(' + ');
+  if (recipe.base) return recipe.base;
+  return recipe.category === 'mocktail' ? MOCKTAIL : 'Other cocktails';
+}
+
+export interface AlcoholOption {
+  name: string;
+  count: number;
+}
+
+/**
+ * Cocktail filter: one entry per alcohol and one per mix. An alcohol on the
+ * shelf is listed even when no drink uses it on its own yet.
+ */
+export function alcoholOptions(
+  available: Recipe[],
+  pumps: PumpConfig[],
+  ingredients: Map<string, Ingredient>,
+): { single: AlcoholOption[]; mixed: AlcoholOption[] } {
+  const counts = new Map<string, number>();
+  for (const id of availableIngredientIds(pumps)) {
+    const ing = ingredients.get(id);
+    if (ing?.isAlcoholic) counts.set(ing.name, 0);
+  }
+  for (const recipe of available) {
+    const type = recipeType(recipe, ingredients);
+    if (type !== MOCKTAIL) counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  const options = [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    single: options.filter((o) => !o.name.includes(' + ')),
+    mixed: options.filter((o) => o.name.includes(' + ')),
+  };
 }
 
 /** Favourites first, then best rated, then by name. Unrated drinks come last. */
