@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   ChevronRight,
   CirclePlus,
@@ -22,6 +23,7 @@ import { configurePump, pour, setPumpDirection } from '../services/bluetooth/BLE
 import type { PumpConfig } from '../types/pumps';
 import { perMinute } from '../types/pumps';
 import type { Ingredient } from '../types/models';
+import { getAvailableRecipes } from '../services/matching';
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { cn } from '../utils/format';
 
@@ -36,7 +38,7 @@ const LEVELS: Array<[number, number]> = [
 ];
 
 export function ShelvesPage() {
-  const { data, manager, bt, notify, shelvesIntent, clearShelvesIntent } = useApp();
+  const { data, manager, bt, notify, goTab, shelvesIntent, clearShelvesIntent } = useApp();
   const connected = bt.connectionState === 'connected';
   const [view, setView] = useState<View>('shelf');
   const [pumpNo, setPumpNo] = useState(1);
@@ -61,6 +63,10 @@ export function ShelvesPage() {
   );
 
   const pump = data.pumps.find((p) => p.pumpNo === pumpNo)!;
+  const availableCount = useMemo(
+    () => getAvailableRecipes(data.allRecipes, data.pumps).length,
+    [data.allRecipes, data.pumps],
+  );
   const assignedCount = data.pumps.filter((p) => p.ingredientId !== null).length;
 
   const syncPump = async (p: PumpConfig) => {
@@ -128,7 +134,14 @@ export function ShelvesPage() {
         notify('error', 'Assignment saved locally; device sync failed.');
       }
     }
-    notify('success', `${ingredient.name} assigned to Pump ${pumpNo}. Prime it with Get Ready.`);
+    const drinks = getAvailableRecipes(
+      data.allRecipes,
+      data.pumps.map((p) => (p.pumpNo === pumpNo ? next : p)),
+    ).length;
+    notify(
+      'success',
+      `${ingredient.name} assigned to Pump ${pumpNo}. ${drinks} drink${drinks === 1 ? '' : 's'} available now.`,
+    );
     setView('shelf');
   };
 
@@ -360,6 +373,19 @@ export function ShelvesPage() {
           {assignedCount} of 8 assigned
         </span>
       </div>
+
+      <button
+        type="button"
+        onClick={() => goTab('make')}
+        className="flex w-full items-center justify-between rounded-2xl border border-outline bg-surface px-4 py-3 text-left transition active:scale-[0.99]"
+      >
+        <span className="text-[14px] font-bold">
+          {availableCount === 0
+            ? 'No drinks available with these ingredients'
+            : `${availableCount} drink${availableCount === 1 ? '' : 's'} available with these ingredients`}
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-sky-400" />
+      </button>
 
       {/* Wooden shelf */}
       <div className="overflow-hidden rounded-[28px] border border-amber-900/50 bg-[linear-gradient(180deg,#2b1b0f,#140c07)] shadow-[0_28px_60px_-28px_rgb(0_0_0/0.9),inset_0_0_50px_rgb(0_0_0/0.6)]">

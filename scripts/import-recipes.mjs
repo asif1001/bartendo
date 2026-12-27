@@ -7,27 +7,28 @@
  *   $env:GOOGLE_APPLICATION_CREDENTIALS="path\to\service-account.json"
  *   node scripts/import-recipes.mjs ./approved-catalogue.json [--dry-run]
  *
- * Input JSON:
+ * Input JSON (catalogueVersion must be at least the app's, or the app ignores it):
  *   {
+ *     "catalogueVersion": 2,
  *     "ingredients": [{ "ingredientId": "ING001", "name": "Orange Juice", "normalizedName": "orange juice",
  *                        "category": "juice", "isAlcoholic": false,
  *                        "imagePath": "public/ingredients/ING001/cover.webp" }],
  *     "recipes": [{ "recipeId": "RCP001", "name": "Tropical Sunset", "category": "mocktail",
  *                   "description": "A bright citrus blend.",
  *                   "imagePath": "public/recipes/mocktails/RCP001/cover.webp",
- *                   "ingredients": [{ "ingredientId": "ING001", "smallMl": 60, "mediumMl": 90, "largeMl": 150 }] }]
+ *                   "rating": 4, "base": "Vodka",
+ *                   "ingredients": [{ "ingredientId": "ING001", "ml": 90 }] }]
  *   }
  *
  * The utility enforces the same rules as the app: 2–8 unique ingredients,
- * positive finite quantities, glass capacities (Small 118, Medium 177,
- * Large 296 mL), valid ingredient references, no base64 images.
+ * positive finite quantities, a total of at most 250 mL, ratings of 1-5, valid ingredient references, no base64 images.
  * Only use approved/licensed recipe content and images.
  */
 import { readFileSync } from 'node:fs';
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
-const CAPS = { smallMl: 118, mediumMl: 177, largeMl: 296 };
+const MAX_TOTAL_ML = 250;
 const file = process.argv[2];
 const dryRun = process.argv.includes('--dry-run');
 
@@ -43,6 +44,8 @@ if (!Array.isArray(data.ingredients) || !Array.isArray(data.recipes)) {
   console.error('Input must contain "ingredients" and "recipes" arrays.');
   process.exit(1);
 }
+
+if (!Number.isInteger(data.catalogueVersion)) errors.push('catalogueVersion (whole number) is required');
 
 const ingredientIds = new Set();
 for (const [i, ing] of data.ingredients.entries()) {
@@ -72,14 +75,11 @@ for (const [i, r] of data.recipes.entries()) {
     if (!ingredientIds.has(it.ingredientId)) errors.push(`${label}: unknown ingredientId ${it.ingredientId}`);
     if (seen.has(it.ingredientId)) errors.push(`${label}: duplicate ingredient ${it.ingredientId}`);
     seen.add(it.ingredientId);
-    for (const key of Object.keys(CAPS)) {
-      if (!Number.isFinite(it[key]) || it[key] <= 0) errors.push(`${label}: ${it.ingredientId}.${key} must be a positive number`);
-    }
+    if (!Number.isFinite(it.ml) || it.ml <= 0) errors.push(`${label}: ${it.ingredientId}.ml must be a positive number`);
   }
-  for (const key of Object.keys(CAPS)) {
-    const total = items.reduce((s, it) => s + (Number(it[key]) || 0), 0);
-    if (total > CAPS[key]) errors.push(`${label}: ${key} total ${total} exceeds ${CAPS[key]} mL`);
-  }
+  const totalMl = items.reduce((s, it) => s + (Number(it.ml) || 0), 0);
+  if (totalMl > MAX_TOTAL_ML) errors.push(`${label}: total ${totalMl} exceeds ${MAX_TOTAL_ML} mL`);
+  if (r.rating != null && ![1, 2, 3, 4, 5].includes(r.rating)) errors.push(`${label}: rating must be 1-5`);
   if (errors.length === 0) {
     cleanRecipes.push({
       ...r,
@@ -87,9 +87,8 @@ for (const [i, r] of data.recipes.entries()) {
       source: 'default',
       isActive: r.isActive ?? true,
       version: r.version ?? 1,
-      totalSmallMl: items.reduce((s, it) => s + it.smallMl, 0),
-      totalMediumMl: items.reduce((s, it) => s + it.mediumMl, 0),
-      totalLargeMl: items.reduce((s, it) => s + it.largeMl, 0),
+      totalMl,
+      catalogueVersion: data.catalogueVersion,
     });
   }
 }
@@ -116,7 +115,7 @@ for (const chunk of chunks(data.ingredients)) {
   const batch = db.batch();
   for (const ing of chunk) {
     const id = ing.ingredientId ?? ing.id;
-    batch.set(db.collection('defaultIngredients').doc(id), { ...ing, ingredientId: id, source: 'default', isActive: ing.isActive ?? true }, { merge: true });
+    batch.set(db.collection('defaultIngredients').doc(id), { ...ing, catalogueVersion: data.catalogueVersion, ingredientId: id, source: 'default', isActive: ing.isActive ?? true }, { merge: true });
   }
   await batch.commit();
   console.log(`Imported ${chunk.length} ingredients.`);

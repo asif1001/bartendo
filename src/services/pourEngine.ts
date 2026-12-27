@@ -13,8 +13,9 @@
  */
 import { abortPour, pour } from './bluetooth/BLECommands';
 import type { PumpConfig } from '../types/pumps';
-import type { GlassSize, Ingredient, Recipe } from '../types/models';
+import type { Ingredient, Recipe } from '../types/models';
 import { pumpForIngredient } from './matching';
+import { scaleIngredients } from './scaling';
 
 export const MAX_CONCURRENT_PUMPS = 4;
 export const MAX_CONTINUOUS_MS = 300_000;
@@ -49,18 +50,17 @@ export interface PourSnapshot {
 
 export type SendFn = (command: string) => Promise<void>;
 
-/** Validate and build pour items for a recipe at a given glass size. */
+/** Validate and build pour items for a recipe scaled to the requested serve. */
 export function buildPourItems(
   recipe: Recipe,
-  size: GlassSize,
+  targetMl: number,
   pumps: PumpConfig[],
 ): { items: PourItem[]; missing: string[]; uncalibrated: number[]; durationMs: number } {
-  const key = size === 'small' ? 'smallMl' : size === 'medium' ? 'mediumMl' : 'largeMl';
   const items: PourItem[] = [];
   const missing: string[] = [];
   const uncalibrated: number[] = [];
   let durationMs = 0;
-  for (const ing of recipe.ingredients) {
+  for (const ing of scaleIngredients(recipe, targetMl)) {
     const pump = pumpForIngredient(pumps, ing.ingredientId);
     if (!pump) {
       missing.push(ing.ingredientId);
@@ -70,7 +70,7 @@ export function buildPourItems(
       uncalibrated.push(pump.pumpNo);
       continue;
     }
-    const ml = ing[key];
+    const { ml } = ing;
     const ms = Math.max(100, Math.round((ml / pump.mlPerSec) * 1000));
     durationMs = Math.max(durationMs, ms);
     items.push({ pumpNo: pump.pumpNo, ingredientId: ing.ingredientId, ml, durationMs: ms });

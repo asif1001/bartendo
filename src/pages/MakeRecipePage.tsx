@@ -17,18 +17,17 @@ import {
 import { useApp } from '../AppContext';
 import type { Ingredient, Recipe, RecipeCategory, RecipeIngredient } from '../types/models';
 import {
-  GLASS_CAPACITY,
+  MAX_POUR_ML,
   MAX_RECIPE_INGREDIENTS,
   MIN_RECIPE_INGREDIENTS,
   normalizeName,
-  recipeTotal,
   withTotals,
-  GLASS_LABEL,
 } from '../types/models';
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { compressImageFile } from '../utils/image';
 import { generateRecipeDraft } from '../services/ai';
-import { cn } from '../utils/format';
+import { StarInput, Stars } from '../components/Stars';
+import { cn, formatMl } from '../utils/format';
 
 type Screen = 'editor' | 'search' | 'ingredient' | 'list';
 
@@ -44,9 +43,7 @@ function blankIngredient(): Ingredient {
     colour: INGREDIENT_COLOURS[Math.floor(Math.random() * INGREDIENT_COLOURS.length)],
     source: 'personal',
     isActive: true,
-    defaultSmallMl: 30,
-    defaultMediumMl: 45,
-    defaultLargeMl: 60,
+    defaultMl: 40,
   };
 }
 
@@ -57,6 +54,9 @@ export function MakeRecipePage() {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<RecipeCategory>('mocktail');
   const [description, setDescription] = useState('');
+  const [rating, setRating] = useState<number | undefined>(undefined);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
   const [rows, setRows] = useState<RecipeIngredient[]>([]);
   const [coverImage, setCoverImage] = useState<string | undefined>(undefined);
   const [coverDataUrl, setCoverDataUrl] = useState<string | undefined>(undefined);
@@ -82,6 +82,7 @@ export function MakeRecipePage() {
     setName('');
     setCategory('mocktail');
     setDescription('');
+    setRating(undefined);
     setRows([]);
     setCoverImage(undefined);
     setCoverDataUrl(undefined);
@@ -92,28 +93,22 @@ export function MakeRecipePage() {
     setName(recipe.name);
     setCategory(recipe.category);
     setDescription(recipe.description);
+    setRating(recipe.rating);
     setRows(recipe.ingredients.map((r) => ({ ...r })));
     setCoverImage(recipe.image);
     setCoverDataUrl(undefined);
     setScreen('editor');
   };
 
-  const totals = useMemo(
-    () => ({
-      small: recipeTotal({ ingredients: rows }, 'small'),
-      medium: recipeTotal({ ingredients: rows }, 'medium'),
-      large: recipeTotal({ ingredients: rows }, 'large'),
-    }),
-    [rows],
-  );
-  const totalsOver = (['small', 'medium', 'large'] as const).filter((s) => totals[s] > GLASS_CAPACITY[s]);
+  const totalMl = useMemo(() => withTotals({ ingredients: rows }).totalMl, [rows]);
+  const overCapacity = totalMl > MAX_POUR_ML;
 
-  const setRow = (ingredientId: string, key: 'smallMl' | 'mediumMl' | 'largeMl', raw: string) => {
+  const setRow = (ingredientId: string, raw: string) => {
     const value = raw === '' ? 0 : Number(raw);
     setRows((prev) =>
       prev.map((r) =>
         r.ingredientId === ingredientId
-          ? { ...r, [key]: Number.isFinite(value) ? Math.max(0, value) : 0 }
+          ? { ...r, ml: Number.isFinite(value) ? Math.max(0, value) : 0 }
           : r,
       ),
     );
@@ -135,9 +130,7 @@ export function MakeRecipePage() {
       ...prev,
       {
         ingredientId: ing.id,
-        smallMl: ing.defaultSmallMl,
-        mediumMl: ing.defaultMediumMl,
-        largeMl: ing.defaultLargeMl,
+        ml: ing.defaultMl,
       },
     ]);
     setScreen('editor');
@@ -153,16 +146,11 @@ export function MakeRecipePage() {
     if (new Set(rows.map((r) => r.ingredientId)).size !== rows.length)
       return 'Duplicate ingredients are not allowed.';
     for (const row of rows) {
-      for (const key of ['smallMl', 'mediumMl', 'largeMl'] as const) {
-        const v = row[key];
-        if (!Number.isFinite(v) || v <= 0) {
-          return `Enter a positive amount for ${ingredientMap.get(row.ingredientId)?.name ?? 'every ingredient'} in every glass size.`;
-        }
+      if (!Number.isFinite(row.ml) || row.ml <= 0) {
+        return `Enter a positive amount for ${ingredientMap.get(row.ingredientId)?.name ?? 'every ingredient'}.`;
       }
     }
-    if (totalsOver.length > 0) {
-      return `Total exceeds the ${totalsOver.map((s) => `${GLASS_LABEL[s]} (${GLASS_CAPACITY[s]} mL)`).join(', ')} glass capacity.`;
-    }
+    if (overCapacity) return `Total exceeds the ${MAX_POUR_ML} mL maximum.`;
     return null;
   };
 
@@ -184,7 +172,7 @@ export function MakeRecipePage() {
       ingredients: rows,
       isActive: true,
       version: 1,
-      variantKind: existing?.variantKind,
+      rating,
       sourceRecipeId: existing?.sourceRecipeId,
       shared: existing?.shared,
       sharedId: existing?.sharedId,
@@ -214,6 +202,7 @@ export function MakeRecipePage() {
       setName(draft.name);
       setCategory(draft.category);
       setDescription(draft.description);
+      setRating(undefined);
       setRows(draft.ingredients);
       setCoverImage(undefined);
       setCoverDataUrl(undefined);
@@ -375,11 +364,9 @@ export function MakeRecipePage() {
         notify('error', `“${duplicate.name}” already exists — reuse it instead of creating a duplicate.`);
         return;
       }
-      for (const key of ['defaultSmallMl', 'defaultMediumMl', 'defaultLargeMl'] as const) {
-        if (!Number.isFinite(ingDraft[key]) || ingDraft[key] <= 0) {
-          notify('error', 'Enter positive amounts for Small, Medium and Large.');
-          return;
-        }
+      if (!Number.isFinite(ingDraft.defaultMl) || ingDraft.defaultMl <= 0) {
+        notify('error', 'Enter a positive amount.');
+        return;
       }
       const slug = normalized.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ingredient';
       const id =
@@ -470,35 +457,27 @@ export function MakeRecipePage() {
         />
 
         <div>
-          <h2 className="mb-2 text-[15px] font-bold">Amount per glass</h2>
+          <h2 className="mb-2 text-[15px] font-bold">Suggested amount</h2>
           <div className="space-y-2.5">
-            {(
-              [
-                ['Small', 'defaultSmallMl'],
-                ['Medium', 'defaultMediumMl'],
-                ['Large', 'defaultLargeMl'],
-              ] as const
-            ).map(([label, key]) => (
-              <div key={key} className="flex items-center justify-between gap-3">
-                <span className="text-[14px] font-semibold">{label}</span>
-                <div className="flex w-40 items-center rounded-xl border border-outline bg-surface px-3">
-                  <input
-                    type="number"
-                    min={1}
-                    value={ingDraft[key] || ''}
-                    onChange={(e) =>
-                      setIngDraft((prev) => ({
-                        ...prev,
-                        [key]: Math.max(0, Math.round(Number(e.target.value) || 0)),
-                      }))
-                    }
-                    aria-label={`${label} mL`}
-                    className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-bold outline-none"
-                  />
-                  <span className="text-[12px] font-bold text-text-muted">mL</span>
-                </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[14px] font-semibold">Added to a recipe as</span>
+              <div className="flex w-40 items-center rounded-xl border border-outline bg-surface px-3">
+                <input
+                  type="number"
+                  min={1}
+                  value={ingDraft.defaultMl || ''}
+                  onChange={(e) =>
+                    setIngDraft((prev) => ({
+                      ...prev,
+                      defaultMl: Math.max(0, Math.round(Number(e.target.value) || 0)),
+                    }))
+                  }
+                  aria-label="Suggested amount in mL"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-bold outline-none"
+                />
+                <span className="text-[12px] font-bold text-text-muted">mL</span>
               </div>
-            ))}
+            </div>
           </div>
         </div>
 
@@ -551,8 +530,9 @@ export function MakeRecipePage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-bold">{recipe.name}</p>
                   <p className="text-[11px] text-text-muted">
-                    {recipe.category} · {recipe.ingredients.length} ingredients · {recipe.totalMediumMl} mL
+                    {recipe.category} · {recipe.ingredients.length} ingredients · {formatMl(recipe.totalMl)} mL
                   </p>
+                  <Stars rating={recipe.rating} className="mt-0.5 text-[11px]" />
                 </div>
                 {recipe.shared ? (
                   <span
@@ -603,6 +583,49 @@ export function MakeRecipePage() {
             ))}
           </div>
         )}
+        {data.personalRecipes.length > 0 &&
+          (confirmDeleteAll ? (
+            <div className="space-y-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4">
+              <p className="text-[13px] font-semibold">
+                Delete all {data.personalRecipes.length} of your recipes, including their photos and any
+                copies you shared? This can’t be undone.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={deletingAll}
+                  onClick={() => setConfirmDeleteAll(false)}
+                  className="btn-secondary h-11 text-[13px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingAll}
+                  onClick={async () => {
+                    setDeletingAll(true);
+                    const complete = await data.deleteAllRecipes();
+                    setDeletingAll(false);
+                    setConfirmDeleteAll(false);
+                    resetEditor();
+                    if (complete) notify('success', 'All your recipes were deleted.');
+                    else notify('error', 'Your recipes were deleted, but a shared copy could not be removed.');
+                  }}
+                  className="btn-danger-solid h-11 text-[13px]"
+                >
+                  {deletingAll ? 'Deleting…' : 'Delete all'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteAll(true)}
+              className="btn-danger h-12 w-full text-[14px]"
+            >
+              <Trash2 className="h-4 w-4" /> Delete all my recipes
+            </button>
+          ))}
       </div>
     );
   }
@@ -709,6 +732,13 @@ export function MakeRecipePage() {
         />
       </div>
 
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[13px] font-semibold">
+          Star rating <span className="font-normal text-text-muted">(optional)</span>
+        </span>
+        <StarInput value={rating} onChange={setRating} />
+      </div>
+
       {/* Ingredients table */}
       <div>
         <div className="mb-2 flex items-baseline justify-between">
@@ -719,15 +749,13 @@ export function MakeRecipePage() {
         </div>
         {rows.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-outline bg-surface/50 p-5 text-center text-[12px] text-text-muted">
-            No ingredients yet — add 2 to 8 ingredients with amounts for each glass size.
+            No ingredients yet — add 2 to 8 ingredients with the amount of each in the default serve.
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-outline-soft bg-surface">
-            <div className="grid grid-cols-[1fr_58px_58px_58px_28px] gap-1 border-b border-outline-soft bg-surface-2 px-2.5 py-2 text-[10px] font-bold tracking-wide text-text-muted uppercase">
+            <div className="grid grid-cols-[1fr_84px_28px] gap-1 border-b border-outline-soft bg-surface-2 px-2.5 py-2 text-[10px] font-bold tracking-wide text-text-muted uppercase">
               <span>Ingredient</span>
-              <span className="text-center">Small</span>
-              <span className="text-center">Medium</span>
-              <span className="text-center">Large</span>
+              <span className="text-center">Amount (mL)</span>
               <span />
             </div>
             {rows.map((row) => {
@@ -735,24 +763,21 @@ export function MakeRecipePage() {
               return (
                 <div
                   key={row.ingredientId}
-                  className="grid grid-cols-[1fr_58px_58px_58px_28px] items-center gap-1 border-b border-outline-soft px-2.5 py-2 last:border-b-0"
+                  className="grid grid-cols-[1fr_84px_28px] items-center gap-1 border-b border-outline-soft px-2.5 py-2 last:border-b-0"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <IngredientPhoto ingredient={ing} className="h-9 w-9 shrink-0" />
                     <span className="min-w-0 truncate text-[12px] font-semibold">{ing?.name ?? row.ingredientId}</span>
                   </div>
-                  {(['smallMl', 'mediumMl', 'largeMl'] as const).map((key) => (
-                    <input
-                      key={key}
-                      type="number"
-                      min={1}
-                      inputMode="numeric"
-                      value={row[key] || ''}
-                      onChange={(e) => setRow(row.ingredientId, key, e.target.value)}
-                      aria-label={`${ing?.name ?? row.ingredientId} ${key}`}
-                      className="h-9 w-full rounded-lg border border-outline bg-surface-2 text-center text-[12px] font-bold outline-none focus:border-sky-400/60"
-                    />
-                  ))}
+                  <input
+                    type="number"
+                    min={1}
+                    inputMode="numeric"
+                    value={row.ml || ''}
+                    onChange={(e) => setRow(row.ingredientId, e.target.value)}
+                    aria-label={`${ing?.name ?? row.ingredientId} mL`}
+                    className="h-9 w-full rounded-lg border border-outline bg-surface-2 text-center text-[12px] font-bold outline-none focus:border-sky-400/60"
+                  />
                   <button
                     type="button"
                     onClick={() => removeRow(row.ingredientId)}
@@ -764,22 +789,20 @@ export function MakeRecipePage() {
                 </div>
               );
             })}
-            <div className="grid grid-cols-[1fr_58px_58px_58px_28px] gap-1 bg-surface-2 px-2.5 py-2.5 text-[12px] font-extrabold">
+            <div className="grid grid-cols-[1fr_84px_28px] gap-1 bg-surface-2 px-2.5 py-2.5 text-[12px] font-extrabold">
               <span>Total</span>
-              {(['small', 'medium', 'large'] as const).map((s) => (
-                <span key={s} className={cn('text-center text-[11px]', totals[s] > GLASS_CAPACITY[s] ? 'text-rose-400' : 'text-sky-300')}>
-                  {totals[s]}
-                </span>
-              ))}
+              <span className={cn('text-center', overCapacity ? 'text-rose-400' : 'text-sky-300')}>
+                {formatMl(totalMl)}
+              </span>
               <span />
             </div>
           </div>
         )}
-        {totalsOver.length > 0 && (
-          <p className="mt-1.5 text-[11px] font-semibold text-rose-400">
-            {totalsOver.map((s) => `${GLASS_LABEL[s]} exceeds ${GLASS_CAPACITY[s]} mL`).join(' · ')}
-          </p>
-        )}
+        <p className={cn('mt-1.5 text-[11px]', overCapacity ? 'font-semibold text-rose-400' : 'text-text-muted')}>
+          {overCapacity
+            ? `Total exceeds the ${MAX_POUR_ML} mL maximum.`
+            : 'The total is the default serve. The slider in Make Drink scales every ingredient from it.'}
+        </p>
         <button
           type="button"
           disabled={rows.length >= MAX_RECIPE_INGREDIENTS}

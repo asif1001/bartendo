@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getAvailableRecipes, isRecipeValidForMatching } from './matching';
+import { getAvailableRecipes, isRecipeValidForMatching, recipeType, sortByRating } from './matching';
 import catalogue from '../data/defaultCatalogue.json';
 import type { PumpConfig } from '../types/pumps';
-import type { Recipe } from '../types/models';
+import { MAX_POUR_ML, type Ingredient, type Recipe } from '../types/models';
 
 const recipes = catalogue.recipes as unknown as Recipe[];
 
@@ -23,32 +23,34 @@ function shelf(ids: Array<string | null>): PumpConfig[] {
 const names = (list: Recipe[]) => list.map((r) => r.name).sort();
 
 describe('default catalogue integrity', () => {
-  it('contains the approved workbook catalogue', () => {
-    expect(catalogue.ingredients.length).toBe(127);
-    expect(catalogue.recipes.length).toBe(39);
-    expect(recipes.filter((r) => r.category === 'cocktail')).toHaveLength(24);
-    expect(recipes.filter((r) => r.category === 'mocktail')).toHaveLength(15);
+  it('contains the workbook catalogue', () => {
+    expect(catalogue.ingredients).toHaveLength(8);
+    expect(recipes).toHaveLength(190);
+    const count = (base: string) => recipes.filter((r) => r.base === base).length;
+    expect([count('Vodka'), count('Whiskey'), count('Vodka + Whiskey')]).toEqual([63, 63, 64]);
   });
 
-  it('every recipe has 2-8 unique, existing, positive ingredients', () => {
+  it('every recipe has 2-8 unique, existing, positive ingredients, a rating and a photo', () => {
     const ingredientIds = new Set(catalogue.ingredients.map((i) => i.id));
-    const recipeIds = new Set<string>();
+    expect(new Set(recipes.map((r) => r.id)).size).toBe(recipes.length);
     for (const r of recipes) {
-      expect(recipeIds.has(r.id), `duplicate recipe id ${r.id}`).toBe(false);
-      recipeIds.add(r.id);
       expect(isRecipeValidForMatching(r), `${r.name} invalid for matching`).toBe(true);
-      expect(r.ingredients.length).toBeGreaterThanOrEqual(2);
-      expect(r.ingredients.length).toBeLessThanOrEqual(8);
-      const ids = r.ingredients.map((i) => i.ingredientId);
-      expect(new Set(ids).size, `${r.name} duplicate ingredients`).toBe(ids.length);
       for (const item of r.ingredients) {
         expect(ingredientIds.has(item.ingredientId), `${r.name}: unknown ${item.ingredientId}`).toBe(true);
-        expect(item.smallMl).toBeGreaterThan(0);
-        expect(item.mediumMl).toBeGreaterThan(0);
-        expect(item.largeMl).toBeGreaterThan(0);
+        expect(item.ml).toBeGreaterThan(0);
       }
-      expect(r.totalMediumMl).toBe(r.ingredients.reduce((s, i) => s + i.mediumMl, 0));
+      expect(r.totalMl).toBe(r.ingredients.reduce((s, i) => s + i.ml, 0));
+      expect(r.totalMl).toBeLessThanOrEqual(MAX_POUR_ML);
+      expect([1, 2, 3, 4, 5]).toContain(r.rating);
+      expect(r.image).toMatch(/^drinks\/.+\.jpg$/);
     }
+  });
+
+  it('retired items are not in the current catalogue', () => {
+    const recipeIds = new Set(recipes.map((r) => r.id));
+    const ingredientIds = new Set(catalogue.ingredients.map((i) => i.id));
+    expect(catalogue.retired.recipeIds.some((id) => recipeIds.has(id))).toBe(false);
+    expect(catalogue.retired.ingredients.some((i) => ingredientIds.has(i.id))).toBe(false);
   });
 });
 
@@ -58,16 +60,12 @@ describe('getAvailableRecipes — shelf matching', () => {
   });
 
   it('shows no drinks with a single ingredient', () => {
-    expect(getAvailableRecipes(recipes, shelf(['white-rum']))).toHaveLength(0);
+    expect(getAvailableRecipes(recipes, shelf(['vodka']))).toHaveLength(0);
   });
 
-  it('shows only fully-matching drinks for a mojito shelf (both categories)', () => {
-    const result = getAvailableRecipes(
-      recipes,
-      shelf(['white-rum', 'lime-juice', 'mint-syrup', 'soda-water']),
-    );
-    expect(names(result)).toEqual(['Classic Mojito', 'Virgin Mojito']);
-    expect(result.map((r) => r.category).sort()).toEqual(['cocktail', 'mocktail']);
+  it('shows every drink when all eight ingredients are assigned', () => {
+    const all = shelf(catalogue.ingredients.map((i) => i.id));
+    expect(getAvailableRecipes(recipes, all)).toHaveLength(190);
   });
 
   it('unassigned pump slots and unrelated ingredients do not hide matching drinks', () => {
@@ -79,49 +77,19 @@ describe('getAvailableRecipes — shelf matching', () => {
   });
 
   it('disabled pumps do not count their ingredient as available', () => {
-    const pumps = shelf(['white-rum', 'lime-juice', 'mint-syrup', 'soda-water']);
-    pumps[3].isEnabled = false; // soda water disabled
-    const result = getAvailableRecipes(recipes, pumps);
-    expect(names(result)).toEqual([]);
-  });
-
-  it('shows matching drinks from both categories for an 8-bottle shelf', () => {
-    const result = getAvailableRecipes(
-      recipes,
-      shelf([
-        'white-rum',
-        'lime-juice',
-        'mint-syrup',
-        'soda-water',
-        'vodka',
-        'orange-juice',
-        'cranberry-juice',
-        'lemon-juice',
-      ]),
-    );
-    expect(names(result)).toEqual([
-      'Classic Mojito',
-      'Cranberry Spritzer',
-      'Screwdriver',
-      'Virgin Mojito',
-    ]);
-  });
-
-  it('removing an ingredient hides the affected drinks immediately', () => {
-    const full = shelf(['white-rum', 'lime-juice', 'mint-syrup', 'soda-water']);
-    expect(getAvailableRecipes(recipes, full)).toHaveLength(2);
-    full[0].ingredientId = null; // remove white rum
-    expect(names(getAvailableRecipes(recipes, full))).toEqual(['Virgin Mojito']);
-    full[1].ingredientId = null; // remove lime juice
-    expect(names(getAvailableRecipes(recipes, full))).toEqual([]);
-  });
-
-  it('reassigning an ingredient brings matching drinks back', () => {
-    const pumps = shelf([]);
+    const pumps = shelf(['vodka', 'orange-juice']);
+    pumps[1].isEnabled = false;
     expect(getAvailableRecipes(recipes, pumps)).toHaveLength(0);
-    pumps[4].ingredientId = 'vodka';
-    pumps[5].ingredientId = 'orange-juice';
+  });
+
+  it('removing an ingredient hides its drinks and reassigning brings them back', () => {
+    const pumps = shelf(['vodka', 'orange-juice', 'cranberry-juice']);
+    const before = ['Madras', 'Screwdriver', 'Vodka Cranberry'];
+    expect(names(getAvailableRecipes(recipes, pumps))).toEqual(before);
+    pumps[2].ingredientId = null;
     expect(names(getAvailableRecipes(recipes, pumps))).toEqual(['Screwdriver']);
+    pumps[7].ingredientId = 'cranberry-juice';
+    expect(names(getAvailableRecipes(recipes, pumps))).toEqual(before);
   });
 
   it('no result ever misses an ingredient, and no valid recipe is wrongly hidden', () => {
@@ -147,5 +115,34 @@ describe('getAvailableRecipes — shelf matching', () => {
         expect(resultIds.has(r.id), `${r.name} availability mismatch`).toBe(allOnShelf);
       }
     }
+  });
+});
+
+describe('type and rating', () => {
+  const byId = new Map(catalogue.ingredients.map((i) => [i.id, i as Ingredient]));
+  const personal = (category: Recipe['category'], ids: string[]): Recipe => ({
+    ...recipes[0],
+    base: undefined,
+    category,
+    ingredients: ids.map((ingredientId) => ({ ingredientId, ml: 50 })),
+  });
+
+  it('uses the workbook base, or derives the type from the spirits', () => {
+    expect(recipeType(recipes[0], byId)).toBe('Vodka');
+    expect(recipeType(personal('cocktail', ['whisky-bourbon', 'vodka', 'soda-water']), byId)).toBe(
+      'Vodka + Whiskey',
+    );
+    expect(recipeType(personal('mocktail', ['orange-juice', 'soda-water']), byId)).toBe('Mocktail');
+  });
+
+  it('lists the best rated drinks first', () => {
+    const top = sortByRating(recipes).slice(0, 5);
+    expect(names(top)).toEqual([
+      'Screwdriver',
+      'Vodka Cranberry',
+      'Vodka Soda',
+      'Whiskey Highball',
+      'Whiskey Sour',
+    ]);
   });
 });

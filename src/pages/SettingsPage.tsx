@@ -846,7 +846,7 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
           <div className="h-px bg-outline-soft" />
           <ToggleRow
             title="Create recipes"
-            subtitle="Generate recipe drafts (quantities for all three glass sizes) for your review."
+            subtitle="Generate recipe drafts for your review."
             checked={aiCreate}
             onChange={setAiCreate}
           />

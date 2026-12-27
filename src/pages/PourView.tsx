@@ -2,30 +2,30 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Pause, Play, Square } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { PourEngine, buildPourItems, type PourSnapshot } from '../services/pourEngine';
-import type { GlassSize, Recipe } from '../types/models';
+import type { Recipe } from '../types/models';
 import { IngredientPhoto } from '../components/Photo';
-import { cn } from '../utils/format';
+import { cn, formatMl } from '../utils/format';
 
 interface PourViewProps {
   recipe: Recipe;
-  size: GlassSize;
+  /** Requested serve in mL. */
+  targetMl: number;
   onExit: () => void;
 }
 
 /** Live drink preparation — estimated progress from calibrated flow rates. */
-export function PourView({ recipe, size, onExit }: PourViewProps) {
+export function PourView({ recipe, targetMl, onExit }: PourViewProps) {
   const { data, manager, bt, notify } = useApp();
   const [snapshot, setSnapshot] = useState<PourSnapshot | null>(null);
   const [result, setResult] = useState<'completed' | 'stopped' | null>(null);
   const engineRef = useRef<PourEngine | null>(null);
   const startedRef = useRef(false);
-  const planRef = useRef(buildPourItems(recipe, size, data.pumps));
+  const planRef = useRef(buildPourItems(recipe, targetMl, data.pumps));
 
   const ingredientMap = useMemo(
     () => new Map(data.allIngredients.map((i) => [i.id, i])),
     [data.allIngredients],
   );
-  const targetMl = planRef.current.items.reduce((s, i) => s + i.ml, 0);
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -46,8 +46,7 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
           data.recordHistory({
             recipeId: recipe.id,
             recipeName: recipe.name,
-            glass: size,
-            totalMl: plan.items.reduce((s, i) => s + i.ml, 0),
+            totalMl: targetMl,
             status: 'completed',
           });
           notify('success', 'Your drink is ready!');
@@ -56,8 +55,7 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
           data.recordHistory({
             recipeId: recipe.id,
             recipeName: recipe.name,
-            glass: size,
-            totalMl: plan.items.reduce((s, i) => s + i.ml, 0),
+            totalMl: targetMl,
             status: 'stopped',
           });
         }
@@ -120,7 +118,7 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
         <p className="text-[11px] font-bold tracking-[0.18em] text-sky-400 uppercase">Pouring</p>
         <h1 className="mt-0.5 text-[24px] leading-tight font-extrabold tracking-tight">{recipe.name}</h1>
         <p className="text-[12px] text-text-muted">
-          {size} glass · {targetMl} mL · volumes are estimates from calibrated flow rates
+          {targetMl} mL · volumes are estimates from calibrated flow rates
         </p>
       </div>
 
@@ -182,7 +180,7 @@ export function PourView({ recipe, size, onExit }: PourViewProps) {
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-[13px] font-bold">{ing?.name ?? item.ingredientId}</span>
                     <span className="shrink-0 text-[12px] font-semibold text-text-muted">
-                      {item.dispensedMl.toFixed(0)} of {item.ml} mL
+                      {item.dispensedMl.toFixed(0)} of {formatMl(item.ml)} mL
                     </span>
                   </div>
                   <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1b2836]">

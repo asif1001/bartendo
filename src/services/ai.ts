@@ -1,6 +1,6 @@
 /** Optional AI assistance (OpenAI-compatible chat completions). */
-import type { AiSettings, GlassSize, Ingredient, RecipeIngredient } from '../types/models';
-import { GLASS_CAPACITY } from '../types/models';
+import type { AiSettings, Ingredient, RecipeIngredient } from '../types/models';
+import { MAX_POUR_ML } from '../types/models';
 
 export interface AiRecipeDraft {
   name: string;
@@ -76,7 +76,7 @@ export async function generateRecipeDraft(
       {
         role: 'system',
         content:
-          'You are a bartender assistant. Reply ONLY with strict JSON: {"name":string,"category":"cocktail"|"mocktail","description":string,"ingredients":[{"ingredientId":string,"smallMl":number,"mediumMl":number,"largeMl":number}]}. Use only the ingredient ids provided. 2 to 8 ingredients. small totals <= 118, medium <= 177, large <= 296.',
+          'You are a bartender assistant. Reply ONLY with strict JSON: {"name":string,"category":"cocktail"|"mocktail","description":string,"ingredients":[{"ingredientId":string,"ml":number}]}. Use only the ingredient ids provided. 2 to 8 ingredients. The amounts must add up to 200.',
       },
       {
         role: 'user',
@@ -100,22 +100,15 @@ export async function generateRecipeDraft(
       const ing = byId.get(id);
       const clamp = (v: unknown) => Math.max(1, Math.round(Number(v)));
       return ing
-        ? { ingredientId: id, smallMl: clamp(r.smallMl), mediumMl: clamp(r.mediumMl), largeMl: clamp(r.largeMl) }
+        ? { ingredientId: id, ml: clamp(r.ml) }
         : null;
     })
     .filter((r): r is RecipeIngredient => r !== null);
   const seen = new Set<string>();
   const unique = rows.filter((r) => (seen.has(r.ingredientId) ? false : (seen.add(r.ingredientId), true)));
   if (unique.length < 2 || unique.length > 8) throw new Error('AI draft had an invalid number of ingredients.');
-  const totals: Record<GlassSize, number> = {
-    small: unique.reduce((s, r) => s + r.smallMl, 0),
-    medium: unique.reduce((s, r) => s + r.mediumMl, 0),
-    large: unique.reduce((s, r) => s + r.largeMl, 0),
-  };
-  for (const size of ['small', 'medium', 'large'] as GlassSize[]) {
-    if (totals[size] > GLASS_CAPACITY[size]) {
-      throw new Error(`AI draft exceeded the ${size} glass capacity — please tweak it or try again.`);
-    }
+  if (unique.reduce((sum, r) => sum + r.ml, 0) > MAX_POUR_ML) {
+    throw new Error(`AI draft exceeded ${MAX_POUR_ML} mL — please try again.`);
   }
   return {
     name: (raw.name ?? 'AI Recipe').slice(0, 60),
