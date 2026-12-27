@@ -10,11 +10,11 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | A2 | Firmware compile (unchanged, esp32 core 3.3.12) | ✅ passes (previous session) |
 | A3 | App loads in local mode, no console errors | ✅ |
 | A4 | Matching: no assignment → empty state “No drinks available yet.” | ✅ |
-| A5 | Matching: assign white rum, lime juice, mint syrup, soda water → only fully matching workbook drinks (Classic Mojito) | ✅ logic (catalogue validated: 39 recipes / 127 ingredients) |
-| A6 | Matching engine unit rule (2–8 unique ids, active, every id assigned) | ✅ `npm test` — 11 vitest cases pass (incl. 300 random shelf combinations) |
+| A5 | Matching: assign vodka, orange juice, cranberry juice → Madras, Screwdriver, Vodka Cranberry | ✅ logic (catalogue validated: 190 recipes / 8 ingredients) |
+| A6 | Matching engine unit rule (2–8 unique ids, active, every id assigned) | ✅ `npm test` — vitest cases pass (incl. 300 random shelf combinations) |
 | A7 | Assign flow: search → select → confirm tube → assign → priming invalidated | ✅ |
 | A8 | Duplicate ingredient prevented in Shelves + Recipes | ✅ code |
-| A9 | Recipe validation (name, 2–8, positive, capacity 118/177/296 red highlight) | ✅ code |
+| A9 | Recipe validation (name, 2–8, positive, 250 mL maximum red highlight) | ✅ code |
 | A10 | Pour engine: max 4 concurrent, 300 s chunks, pause=abort+remaining, resume=re-issue | ✅ code (`services/pourEngine.ts`) |
 | A11 | Firestore + Storage security rules files present and consistent with schema | ✅ files (deploy needs your project) |
 
@@ -33,7 +33,7 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | Create personal recipe | Saved under correct UID | 🟡 local verified path; Firestore path pending project |
 | Login with another account | Private data inaccessible | 🟡 rules enforce owner-only; pending project |
 | Create ninth ingredient | Addition prevented | ✅ (Add button disabled at 8; max constant) |
-| Small recipe exceeds 118 mL | Saving prevented | ✅ |
+| Recipe exceeds 250 mL | Saving prevented | ✅ |
 | Bluetooth disconnected | Dispensing prevented | ✅ pre-pour validation; 🟡 physical |
 | Uncalibrated pump | Dispensing prevented | ✅ pre-pour validation |
 | Empty hose | Priming required | ✅ validation; 🟡 physical hose test |
@@ -59,7 +59,7 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | H4 | Shelves: assign ingredients; Save Assignments | Serial shows `PUMP:CFG`/`PUMP:DIR` |
 | H5 | Get Ready on empty hoses | one pump at a time, stops by firmware timer; confirm → “Ready” |
 | H6 | Make Drink: only drinks with all ingredients assigned | counts match expectation |
-| H7 | Select drink → glass size → Start Pour | pumps run ≤4 together, stop at computed times, progress tracks estimate |
+| H7 | Select drink → set the size slider → Start Pour | pumps run ≤4 together, stop at computed times, progress tracks estimate |
 | H8 | Pause mid-pour | pumps stop instantly; Resume continues remaining time |
 | H9 | Stop Pour | all stop; STATUS read shows no `POUR:RUNNING` |
 | H10 | Disconnect phone mid-pour | all pumps stop; reconnect does not auto-resume |

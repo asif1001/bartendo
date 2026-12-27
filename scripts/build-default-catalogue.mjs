@@ -1,20 +1,28 @@
 #!/usr/bin/env node
 /**
- * Builds the default catalogue (seed + Firestore import file) from the
- * approved recipe workbook:
- *   data/8_Pump_Bartender_Recipe_Database.xlsx
+ * Builds the default catalogue (app seed + Firestore import file) from the
+ * recipe workbook data/Cocktail_Recipes.xlsx.
  *
- * Usage:  npm i --no-save xlsx  &&  node scripts/build-default-catalogue.mjs
+ * To add or change drinks: edit the "All Cocktails" sheet (or replace the file
+ * with a newer copy that keeps the same headings) and run
  *
- * - Reads the Ingredient Library, Cocktail Recipes (Light/Standard/Hard),
- *   Mocktail Recipes and Drink Menu sheets.
- * - Resolves recipe-sheet short names to canonical library names and adds the
- *   three recipe-sheet ingredients that were missing from the library.
- * - Validates 2–8 unique ingredients per recipe and positive amounts.
- * - Writes src/data/defaultCatalogue.json (app seed) and
- *   docs/default-catalogue-import.json (input for scripts/import-recipes.mjs).
+ *   npm i --no-save xlsx && npm run catalogue:build
+ *
+ * Sheet format, one drink per row:
+ *   Recipe ID | Cocktail name | Alcohol base | <Ingredient> (ml) … | Total (ml)
+ *   | Serving note | Fame rating (★★★☆☆ or 1–5)
+ * Every "<name> (ml)" column except "Total (ml)" is an ingredient, so a new
+ * ingredient only needs a new column. 0 or blank means "not used".
+ *
+ * Photo of a drink, first match wins:
+ *   1. public/drinks/<recipe id in lower case>.jpg, e.g. public/drinks/v07.jpg
+ *   2. IMAGE_BY_RECIPE below
+ *   3. a photo of a similar-looking drink, chosen from its ingredients
+ *
+ * Drinks and ingredients that disappear from the workbook move to "retired",
+ * so pumps and personal recipes that still use them keep a readable name.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -23,341 +31,266 @@ const require = createRequire(import.meta.url);
 const XLSX = require('xlsx');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const XLSX_PATH = resolve(root, 'data/8_Pump_Bartender_Recipe_Database.xlsx');
+const WORKBOOK = 'data/Cocktail_Recipes.xlsx';
+const SHEET = 'All Cocktails';
 const OUT_SEED = resolve(root, 'src/data/defaultCatalogue.json');
 const OUT_IMPORT = resolve(root, 'docs/default-catalogue-import.json');
 
-/* ----------------------------- normalisation ----------------------------- */
+const MIN_INGREDIENTS = 2;
+const MAX_INGREDIENTS = 8;
+const MAX_SERVE_ML = 250;
 
 const slug = (name) =>
   name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
 const normalizeName = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** Recipe-sheet short names -> canonical Ingredient Library names. */
-const ALIASES = {
-  'Fresh lime juice': 'Lime juice',
-  'Blue curaçao': 'Blue curaçao (alcoholic)',
-  Tequila: 'Tequila blanco',
-  Whiskey: 'Whisky / bourbon',
-  'Egg white (optional)': 'Egg white / pasteurised egg white',
-  Gin: 'London dry gin',
-  'Orange curaçao': 'Cointreau / orange liqueur',
-  'Orgeat syrup': 'Orgeat (almond) syrup',
-};
-
-/** Ingredients referenced by recipes but absent from the library. */
-const SUPPLEMENTAL = [
-  { name: 'Apple liqueur', type: 'Liqueur / aperitif', alcohol: 'Yes', category: 'Liqueurs & aperitifs', colour: '#84cc16' },
-  { name: 'Berry syrup', type: 'Syrup', alcohol: 'No', category: 'Syrups & sweeteners', colour: '#be123c' },
-  { name: 'Cucumber juice', type: 'Juice / puree', alcohol: 'No', category: 'Fruit juices & purees', colour: '#86efac' },
-];
-
-/** Workbook recipes -> existing project drink photos in public/drinks. */
-const IMAGE_BY_RECIPE = {
-  'classic-mojito': 'mojito',
-  'blue-lagoon': 'blue-lagoon',
-  margarita: 'margarita',
-  cosmopolitan: 'cosmopolitan',
-  'sex-on-the-beach': 'sex-on-the-beach',
-  'pina-colada': 'pina-colada',
-  daiquiri: 'daiquiri',
-  'whiskey-sour': 'whiskey-sour',
-  'tequila-sunrise': 'tequila-sunrise',
-  screwdriver: 'screwdriver',
-  'gin-fizz': 'gin-fizz',
-  'tom-collins': 'tom-collins',
-  'dark-n-stormy': 'dark-and-stormy',
-  'cuba-libre': 'cuba-libre',
-  'long-island-iced-tea': 'long-island-iced-tea',
-  paloma: 'paloma',
-  'mai-tai': 'mai-tai',
-};
-
-const CATEGORY_MAP = {
-  Spirit: 'spirit',
-  'Liqueur / aperitif': 'liqueur',
-  'Juice / puree': 'juice',
-  Syrup: 'syrup',
-  Mixer: 'mixer',
-  'Bitters / modifier': 'other',
-  'Fresh garnish': 'other',
-  'Garnish / finishing': 'other',
-  'Dairy / creamy mixer': 'mixer',
-  'Specialty / manual': 'other',
-};
-
-const PALETTE = {
-  spirit: ['#d97706', '#b45309', '#a16207', '#92400e', '#ca8a04'],
-  liqueur: ['#f97316', '#fb923c', '#c2410c', '#e11d48', '#7c3aed', '#0d9488'],
-  juice: ['#f59e0b', '#facc15', '#fde047', '#fb7185', '#84cc16', '#fb923c'],
-  syrup: ['#dc2626', '#be123c', '#7c3aed', '#0ea5e9', '#16a34a', '#eab308'],
-  mixer: ['#38bdf8', '#bae6fd', '#d97706', '#f472b6', '#4ade80'],
-  other: ['#94a3b8', '#64748b', '#a3b7c4'],
-};
-
-const DEFAULT_SIZES = {
-  spirit: [30, 45, 60],
-  liqueur: [15, 30, 45],
-  juice: [20, 30, 45],
-  syrup: [10, 15, 25],
-  mixer: [60, 90, 120],
-  other: [10, 20, 30],
-};
-
-const hash = (s) => {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-};
-
-if (!existsSync(XLSX_PATH)) {
-  console.error('Workbook not found:', XLSX_PATH);
-  process.exit(1);
-}
-const wb = XLSX.readFile(XLSX_PATH);
-const sheetRows = (name) =>
-  XLSX.utils
-    .sheet_to_json(wb.Sheets[name], { defval: '' })
-    .filter((r) => String(r['Ingredient'] ?? r['Recipe ID'] ?? '').trim() !== '');
-
 /* ------------------------------ ingredients ------------------------------ */
 
-const libraryRows = sheetRows('Ingredient Library');
-const ingredients = [];
-const byName = new Map();
-const usedIds = new Set();
+/** Keeps ids that existing pump assignments already use. */
+const ID_BY_NAME = { whiskey: 'whisky-bourbon' };
 
-function makeIngredient({ name, type, alcohol, colour }) {
-  const category = CATEGORY_MAP[type] ?? 'other';
-  const idBase = slug(name) || `ingredient-${ingredients.length + 1}`;
-  let id = idBase;
-  let n = 2;
-  while (usedIds.has(id)) id = `${idBase}-${n++}`;
-  usedIds.add(id);
-  const [Sm, Md, Lg] = DEFAULT_SIZES[category] ?? DEFAULT_SIZES.other;
-  const palette = PALETTE[category] ?? PALETTE.other;
+const KNOWN = {
+  vodka: { category: 'spirit', colour: '#93c5fd' },
+  whiskey: { category: 'spirit', colour: '#b45309' },
+  'orange juice': { category: 'juice', colour: '#fb923c' },
+  'cranberry juice': { category: 'juice', colour: '#e11d48' },
+  'apple juice': { category: 'juice', colour: '#eab308' },
+  'lemon juice': { category: 'juice', colour: '#fde047' },
+  'sugar syrup': { category: 'syrup', colour: '#fcd34d' },
+  'soda water': { category: 'mixer', colour: '#38bdf8' },
+};
+
+const DEFAULT_ML = { spirit: 40, liqueur: 30, juice: 80, syrup: 10, mixer: 80, wine: 80, other: 20 };
+
+/** Best guess for ingredients added to the workbook later. */
+function guessCategory(name) {
+  if (/syrup|grenadine|honey/.test(name)) return 'syrup';
+  if (/juice|puree/.test(name)) return 'juice';
+  if (/vodka|whisk|bourbon|gin\b|rum\b|tequila|brandy|cognac/.test(name)) return 'spirit';
+  if (/liqueur|triple sec|cura[cç]ao|aperol|campari|amaretto|vermouth/.test(name)) return 'liqueur';
+  if (/wine|prosecco|champagne/.test(name)) return 'wine';
+  if (/soda|water|cola|tonic|lemonade|ginger|milk|cream/.test(name)) return 'mixer';
+  return 'other';
+}
+
+function makeIngredient(name) {
+  const normalizedName = normalizeName(name);
+  const known = KNOWN[normalizedName];
+  const category = known?.category ?? guessCategory(normalizedName);
   return {
-    id,
+    id: ID_BY_NAME[normalizedName] ?? slug(name),
     name: name.trim(),
-    normalizedName: normalizeName(name),
+    normalizedName,
     category,
-    isAlcoholic: alcohol === 'Yes',
-    colour: colour ?? palette[hash(name) % palette.length],
+    isAlcoholic: ['spirit', 'liqueur', 'wine'].includes(category),
+    colour: known?.colour ?? '#94a3b8',
     source: 'default',
     isActive: true,
-    defaultSmallMl: Sm,
-    defaultMediumMl: Md,
-    defaultLargeMl: Lg,
+    defaultMl: DEFAULT_ML[category],
   };
 }
 
-for (const row of libraryRows) {
-  const name = String(row['Ingredient']).trim();
-  if (byName.has(name)) continue;
-  const ing = makeIngredient({
-    name,
-    type: String(row['Ingredient Type']).trim(),
-    alcohol: String(row['Contains Alcohol?']).trim(),
-  });
-  byName.set(name, ing);
-  ingredients.push(ing);
-}
-for (const s of SUPPLEMENTAL) {
-  if (byName.has(s.name)) continue;
-  const ing = makeIngredient({ name: s.name, type: s.type, alcohol: s.alcohol, colour: s.colour });
-  byName.set(s.name, ing);
-  ingredients.push(ing);
-}
+/* --------------------------------- photos -------------------------------- */
 
-function resolveIngredient(name) {
-  const canonical = ALIASES[name] ?? name;
-  const ing = byName.get(canonical) ?? byName.get(name);
-  if (!ing) throw new Error(`Unknown ingredient in recipe: "${name}"`);
-  return ing;
-}
-
-/* -------------------------------- recipes -------------------------------- */
-
-const menuRows = sheetRows('Drink Menu');
-const serviceNote = new Map(menuRows.map((r) => [r['Recipe ID'], String(r['Service note'] ?? '').trim()]));
-const manualGarnish = new Map(menuRows.map((r) => [r['Recipe ID'], String(r['Garnish / manual items'] ?? '').trim()]));
-const drinkType = new Map(menuRows.map((r) => [r['Recipe ID'], String(r['Type'] ?? '').trim().toLowerCase()]));
-
-const cocktailsRaw = sheetRows('Cocktail Recipes');
-const mocktailsRaw = sheetRows('Mocktail Recipes');
-
-const recipes = [];
-const recipeIdSet = new Set();
-
-function nextRecipeId(name) {
-  const base = slug(name) || `recipe-${recipes.length + 1}`;
-  let id = base;
-  let n = 2;
-  while (recipeIdSet.has(id)) id = `${base}-${n++}`;
-  recipeIdSet.add(id);
-  return id;
-}
-
-const cleanDescription = (text) => {
-  const s = text
-    .replace(/,?\s*garnish as listed on drink menu\.?/gi, '')
-    .replace(/\s+/g, ' ')
-    .replace(/[;,.\s]+$/g, '')
-    .trim()
-    .slice(0, 149);
-  return s ? `${s}${/[.!?]$/.test(s) ? '' : '.'}` : '';
+const IMAGE_BY_RECIPE = {
+  V01: 'screwdriver',
+  W19: 'whiskey-sour',
 };
 
-/* Cocktails: Light -> small, Standard -> medium, Hard -> large */
-{
-  const groups = new Map();
-  for (const r of cocktailsRaw) {
-    const key = `${r['Recipe ID']}|${r['Drink Name']}`;
-    if (!groups.has(key)) groups.set(key, { id: r['Recipe ID'], name: r['Drink Name'], Light: [], Standard: [], Hard: [] });
-    const amount = Number(r['Amount (ml)']);
-    if (!Number.isFinite(amount) || amount <= 0) throw new Error(`Invalid amount for ${key} ${r['Ingredient']}`);
-    const rec = groups.get(key);
-    if (!rec[r['Strength']]) throw new Error(`Unknown strength "${r['Strength']}" in ${key}`);
-    rec[r['Strength']].push({ name: String(r['Ingredient']).trim(), ml: amount, note: String(r['Method / service note'] ?? '').trim() });
+/** Photos in public/drinks grouped by what the drink in them looks like. */
+const LOOKS = {
+  orange: ['harvey-wallbanger', 'orangeade', 'screwdriver', 'apello', 'mimosa'],
+  red: ['sea-breeze', 'bramble', 'cosmopolitan', 'pysch-vitamin-light'],
+  sunset: ['sex-on-the-beach', 'afterglow', 'tequila-sunrise', 'paloma', 'salty-dog', 'greyhound'],
+  apple: ['fruit-cooler', 'pegu-club', 'yellow-bird'],
+  clear: ['gin-fizz', 'rail-splitter', 'kamikaze', 'gimlet', 'french-75'],
+  amber: ['godfather', 'tequila-sour', 'whiskey-sour', 'dark-and-stormy', 'godmother'],
+  whiskey: ['old-fashioned', 'dry-rob-roy', 'boulevardier', 'manhattan'],
+};
+
+function lookOf(amounts) {
+  const ml = (name) => amounts.get(name) ?? 0;
+  if (ml('cranberry juice') > 0) {
+    return ml('orange juice') > 0 || ml('apple juice') > 0 ? 'sunset' : 'red';
   }
-  for (const rec of groups.values()) {
-    const light = new Map(rec.Light.map((i) => [i.name, i.ml]));
-    const std = new Map(rec.Standard.map((i) => [i.name, i.ml]));
-    const hard = new Map(rec.Hard.map((i) => [i.name, i.ml]));
-    const order = rec.Standard.map((i) => i.name);
-    if (order.length < 2 || order.length > 8) throw new Error(`${rec.name}: ingredient count ${order.length} outside 2-8`);
-    if (new Set(order).size !== order.length) throw new Error(`${rec.name}: duplicate ingredient`);
-    for (const n of order) {
-      if (!light.has(n) || !hard.has(n)) throw new Error(`${rec.name}: "${n}" missing in Light/Hard variants`);
-    }
-    if (light.size !== order.length || hard.size !== order.length) throw new Error(`${rec.name}: variant ingredients differ`);
-    const rows = order.map((n) => ({
-      ingredient: resolveIngredient(n),
-      smallMl: light.get(n),
-      mediumMl: std.get(n),
-      largeMl: hard.get(n),
-    }));
-    const id = nextRecipeId(rec.name);
-    const total = (k) => rows.reduce((s, r) => s + r[k], 0);
-    const method = rec.Standard[0]?.note || '';
-    recipes.push({
-      id,
-      name: rec.name.trim(),
-      category: 'cocktail',
-      description: cleanDescription(method),
-      source: 'default',
-      image: IMAGE_BY_RECIPE[id] ? `drinks/${IMAGE_BY_RECIPE[id]}.jpg` : undefined,
-      ingredients: rows.map((r) => ({
-        ingredientId: r.ingredient.id,
-        smallMl: r.smallMl,
-        mediumMl: r.mediumMl,
-        largeMl: r.largeMl,
-      })),
-      totalSmallMl: total('smallMl'),
-      totalMediumMl: total('mediumMl'),
-      totalLargeMl: total('largeMl'),
-      isActive: true,
-      version: 1,
-      variantKind: 'strength',
-      sourceRecipeId: rec.id,
-    });
-  }
+  if (ml('orange juice') > 0) return 'orange';
+  if (ml('apple juice') > 0) return 'apple';
+  if (ml('whiskey') === 0) return 'clear';
+  return ml('soda water') > 0 || ml('lemon juice') > 0 ? 'amber' : 'whiskey';
 }
 
-/* Mocktails: single amount -> stored identically in all three columns,
- * variantKind "single" so the UI shows one "Standard" serve. */
-{
-  const groups = new Map();
-  for (const r of mocktailsRaw) {
-    const key = `${r['Recipe ID']}|${r['Drink Name']}`;
-    if (!groups.has(key)) groups.set(key, { id: r['Recipe ID'], name: r['Drink Name'], rows: [], note: '' });
-    const amount = Number(r['Amount (ml)']);
-    if (!Number.isFinite(amount) || amount <= 0) throw new Error(`Invalid amount for ${key} ${r['Ingredient']}`);
-    const rec = groups.get(key);
-    rec.rows.push({ name: String(r['Ingredient']).trim(), ml: amount });
-    rec.note = rec.note || String(r['Method / service note'] ?? '').trim();
+const lookCounter = {};
+function photoFor(recipeId, amounts) {
+  const own = `drinks/${recipeId.toLowerCase()}.jpg`;
+  if (existsSync(resolve(root, 'public', own))) return own;
+  let photo = IMAGE_BY_RECIPE[recipeId];
+  if (!photo) {
+    const look = lookOf(amounts);
+    lookCounter[look] = (lookCounter[look] ?? -1) + 1;
+    photo = LOOKS[look][lookCounter[look] % LOOKS[look].length];
   }
-  for (const rec of groups.values()) {
-    const order = rec.rows.map((i) => i.name);
-    if (order.length < 2 || order.length > 8) throw new Error(`${rec.name}: ingredient count ${order.length} outside 2-8`);
-    if (new Set(order).size !== order.length) throw new Error(`${rec.name}: duplicate ingredient`);
-    const rows = rec.rows.map((i) => ({ ingredient: resolveIngredient(i.name), ml: i.ml }));
-    const id = nextRecipeId(rec.name);
-    const total = rows.reduce((s, r) => s + r.ml, 0);
-    recipes.push({
-      id,
-      name: rec.name.trim(),
-      category: 'mocktail',
-      description: cleanDescription(rec.note),
-      source: 'default',
-      image: IMAGE_BY_RECIPE[id] ? `drinks/${IMAGE_BY_RECIPE[id]}.jpg` : undefined,
-      ingredients: rows.map((r) => ({
-        ingredientId: r.ingredient.id,
-        smallMl: r.ml,
-        mediumMl: r.ml,
-        largeMl: r.ml,
-      })),
-      totalSmallMl: total,
-      totalMediumMl: total,
-      totalLargeMl: total,
-      isActive: true,
-      version: 1,
-      variantKind: 'single',
-      sourceRecipeId: rec.id,
-    });
-  }
+  const path = `drinks/${photo}.jpg`;
+  if (!existsSync(resolve(root, 'public', path))) throw new Error(`${recipeId}: missing photo ${path}`);
+  return path;
 }
+
+/* -------------------------------- workbook ------------------------------- */
+
+const wb = XLSX.read(readFileSync(resolve(root, WORKBOOK)));
+if (!wb.Sheets[SHEET]) throw new Error(`Sheet "${SHEET}" not found in ${WORKBOOK}`);
+const grid = XLSX.utils.sheet_to_json(wb.Sheets[SHEET], { header: 1, defval: '' });
+const headerIndex = grid.findIndex((row) => row.some((c) => String(c).trim() === 'Recipe ID'));
+if (headerIndex < 0) throw new Error('Heading row with "Recipe ID" not found');
+const header = grid[headerIndex].map((c) => String(c).trim());
+
+const column = (name) => {
+  const i = header.indexOf(name);
+  if (i < 0) throw new Error(`Column "${name}" not found`);
+  return i;
+};
+const COL = {
+  id: column('Recipe ID'),
+  name: column('Cocktail name'),
+  base: column('Alcohol base'),
+  note: column('Serving note'),
+  rating: column('Fame rating'),
+};
+const ingredientColumns = header
+  .map((title, index) => ({ index, name: title.match(/^(.+?)\s*\(ml\)$/i)?.[1] }))
+  .filter((c) => c.name && c.name.toLowerCase() !== 'total')
+  .map((c) => ({ index: c.index, ingredient: makeIngredient(c.name) }));
+
+function parseRating(value, label) {
+  const text = String(value).trim();
+  const rating = /★/.test(text) ? (text.match(/★/g) ?? []).length : Number(text);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error(`${label}: rating "${text}" is not 1-5 stars`);
+  }
+  return rating;
+}
+
+function describe(used, note) {
+  const spiritsFirst = [...used].sort((a, b) => b.ingredient.isAlcoholic - a.ingredient.isAlcoholic);
+  const names = spiritsFirst.map(({ ingredient }) =>
+    ingredient.category === 'spirit' ? ingredient.name : ingredient.name.toLowerCase(),
+  );
+  const list = `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
+  return /^proposed/i.test(note) || !note ? list : `${list} ${note}.`;
+}
+
+const recipes = [];
+const seenIds = new Set();
+for (const row of grid.slice(headerIndex + 1)) {
+  const sourceId = String(row[COL.id]).trim();
+  if (!sourceId) continue;
+  const name = String(row[COL.name]).trim();
+  const label = `${sourceId} ${name}`;
+  const id = slug(sourceId);
+  if (!name) throw new Error(`${sourceId}: name is missing`);
+  if (seenIds.has(id)) throw new Error(`${label}: duplicate Recipe ID`);
+  seenIds.add(id);
+
+  const used = [];
+  for (const { index, ingredient } of ingredientColumns) {
+    const ml = row[index] === '' ? 0 : Number(row[index]);
+    if (!Number.isFinite(ml) || ml < 0) throw new Error(`${label}: invalid ${ingredient.name} amount`);
+    if (ml > 0) used.push({ ingredient, ml });
+  }
+  if (used.length < MIN_INGREDIENTS || used.length > MAX_INGREDIENTS) {
+    throw new Error(`${label}: ${used.length} ingredients (allowed ${MIN_INGREDIENTS}-${MAX_INGREDIENTS})`);
+  }
+  const totalMl = used.reduce((sum, u) => sum + u.ml, 0);
+  if (totalMl > MAX_SERVE_ML) throw new Error(`${label}: total ${totalMl} ml is over ${MAX_SERVE_ML} ml`);
+
+  recipes.push({
+    id,
+    name,
+    category: used.some((u) => u.ingredient.isAlcoholic) ? 'cocktail' : 'mocktail',
+    base: String(row[COL.base]).trim() || undefined,
+    rating: parseRating(row[COL.rating], label),
+    description: describe(used, String(row[COL.note]).trim()),
+    source: 'default',
+    image: photoFor(sourceId, new Map(used.map((u) => [u.ingredient.normalizedName, u.ml]))),
+    ingredients: used.map((u) => ({ ingredientId: u.ingredient.id, ml: u.ml })),
+    totalMl,
+    isActive: true,
+    version: 1,
+    sourceRecipeId: sourceId,
+  });
+}
+
+const usedIngredientIds = new Set(recipes.flatMap((r) => r.ingredients.map((i) => i.ingredientId)));
+const ingredients = ingredientColumns
+  .map((c) => c.ingredient)
+  .filter((i) => usedIngredientIds.has(i.id));
+
+/* ---------------------- retired items and version ------------------------ */
+
+const previous = existsSync(OUT_SEED) ? JSON.parse(readFileSync(OUT_SEED, 'utf8')) : {};
+const retiredIngredients = new Map(
+  [...(previous.retired?.ingredients ?? []), ...(previous.ingredients ?? [])]
+    .filter((i) => !usedIngredientIds.has(i.id))
+    .map((i) => [
+      i.id,
+      {
+        id: i.id,
+        name: i.name,
+        normalizedName: i.normalizedName,
+        category: i.category,
+        isAlcoholic: i.isAlcoholic,
+        colour: i.colour,
+        source: 'default',
+        isActive: true,
+        defaultMl: i.defaultMl ?? i.defaultMediumMl,
+      },
+    ]),
+);
+const retired = {
+  ingredients: [...retiredIngredients.values()],
+  recipeIds: [
+    ...new Set([
+      ...(previous.retired?.recipeIds ?? []),
+      ...(previous.recipes ?? []).map((r) => r.id),
+    ]),
+  ].filter((id) => !seenIds.has(id)),
+};
+
+const content = JSON.stringify({ ingredients, recipes, retired });
+const previousContent = JSON.stringify({
+  ingredients: previous.ingredients,
+  recipes: previous.recipes,
+  retired: previous.retired,
+});
+const previousVersion = previous.catalogueVersion ?? 1;
+/** Goes up on every change; the app ignores older copies cached or in Firestore. */
+const catalogueVersion = content === previousContent ? previousVersion : previousVersion + 1;
 
 /* -------------------------------- outputs -------------------------------- */
 
-const catalogue = {
-  generatedFrom: 'data/8_Pump_Bartender_Recipe_Database.xlsx',
-  generatedAt: new Date().toISOString().slice(0, 10),
-  ingredients,
-  recipes,
-};
-writeFileSync(OUT_SEED, JSON.stringify(catalogue, null, 2) + '\n');
+writeFileSync(
+  OUT_SEED,
+  `${JSON.stringify({ generatedFrom: WORKBOOK, catalogueVersion, ingredients, recipes, retired }, null, 2)}\n`,
+);
 
 /* Firestore import format (scripts/import-recipes.mjs) */
-const importFile = {
-  ingredients: ingredients.map((i) => ({
-    ingredientId: i.id,
-    name: i.name,
-    normalizedName: i.normalizedName,
-    category: i.category,
-    isAlcoholic: i.isAlcoholic,
-    imagePath: null,
-    source: 'default',
-    isActive: true,
-  })),
-  recipes: recipes.map((r) => ({
-    recipeId: r.id,
-    name: r.name,
-    category: r.category,
-    description: r.description,
-    imagePath: r.image ?? null,
-    ingredients: r.ingredients,
-    totalSmallMl: r.totalSmallMl,
-    totalMediumMl: r.totalMediumMl,
-    totalLargeMl: r.totalLargeMl,
-    variantKind: r.variantKind,
-    isActive: true,
-    version: 1,
-  })),
-};
-writeFileSync(OUT_IMPORT, JSON.stringify(importFile, null, 2) + '\n');
+writeFileSync(
+  OUT_IMPORT,
+  `${JSON.stringify(
+    {
+      catalogueVersion,
+      ingredients: ingredients.map(({ id, ...i }) => ({ ingredientId: id, ...i, imagePath: null })),
+      recipes: recipes.map(({ id, image, ...r }) => ({ recipeId: id, ...r, imagePath: image })),
+    },
+    null,
+    2,
+  )}\n`,
+);
 
-const cocktails = recipes.filter((r) => r.category === 'cocktail');
-const mocktails = recipes.filter((r) => r.category === 'mocktail');
-console.log(`Ingredients: ${ingredients.length} (library ${libraryRows.length} + supplemental ${SUPPLEMENTAL.length})`);
-console.log(`Recipes: ${recipes.length} (cocktails ${cocktails.length}, mocktails ${mocktails.length})`);
-console.log(`Written: ${OUT_SEED}`);
-console.log(`Written: ${OUT_IMPORT}`);
+console.log(`Catalogue version ${catalogueVersion}: ${recipes.length} drinks, ${ingredients.length} ingredients`);
+console.log(`Retired: ${retired.recipeIds.length} drinks, ${retired.ingredients.length} ingredients`);

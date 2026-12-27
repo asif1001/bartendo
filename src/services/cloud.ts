@@ -119,6 +119,26 @@ export async function deleteUserImage(path: string): Promise<void> {
   }
 }
 
+/**
+ * Take a shared recipe out of the community list. Projects that still run the
+ * older security rules refuse the delete, so fall back to deactivating it.
+ */
+export async function removeCommunityRecipe(uid: string, recipeId: string): Promise<boolean> {
+  if (!isFirebaseConfigured || !db) return false;
+  const target = doc(db, 'communityRecipes', recipeId);
+  try {
+    await deleteDoc(target);
+  } catch {
+    try {
+      await setDoc(target, { isActive: false, ownerUid: uid }, { merge: true });
+    } catch {
+      return false;
+    }
+  }
+  await deleteUserImage(`community/${uid}/${recipeId}/cover.jpg`);
+  return true;
+}
+
 const USER_SUBCOLLECTIONS = [
   'recipes',
   'ingredients',

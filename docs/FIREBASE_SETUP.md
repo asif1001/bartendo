@@ -114,8 +114,8 @@ node scripts/import-recipes.mjs path\to\approved-catalogue.json --dry-run
 node scripts/import-recipes.mjs path\to\approved-catalogue.json
 ```
 
-The importer validates 2–8 unique ingredients, positive amounts, glass
-capacities (118 / 177 / 296 mL), ingredient references and forbids base64
+The importer validates 2–8 unique ingredients, positive amounts,
+a total of at most 250 mL, ingredient references and forbids base64
 images. It never touches personal recipes. Only import approved/licensed content.
 When `defaultRecipes`/`defaultIngredients` contain documents, signed-in clients
 download and cache them (older cache is used offline); otherwise the bundled

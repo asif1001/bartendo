@@ -59,8 +59,9 @@ service cloud.firestore {
         && request.resource.data.ingredients.size() >= 2
         && request.resource.data.ingredients.size() <= 8
         && noInlineImages(request.resource.data);
-      allow update, delete: if signedIn() && resource.data.ownerUid == request.auth.uid
+      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
         && noInlineImages(request.resource.data);
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
     // ---------- private user data ----------------------------------------------
