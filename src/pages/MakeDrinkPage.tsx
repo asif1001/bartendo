@@ -14,11 +14,12 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { getAvailableRecipes, recipeType, sortForMenu } from '../services/matching';
+import { alcoholOptions, getAvailableRecipes, MOCKTAIL, recipeType, sortForMenu, type AlcoholOption } from '../services/matching';
 import { pourRange, scaleIngredients } from '../services/scaling';
 import type { Recipe } from '../types/models';
 import { POUR_STEP_ML } from '../types/models';
 import { buildPourItems } from '../services/pourEngine';
+import { findShortages } from '../services/bottles';
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { Card } from '../components/Card';
 import { compressImageFile } from '../utils/image';
@@ -26,7 +27,7 @@ import { Stars } from '../components/Stars';
 import { cn, formatMl } from '../utils/format';
 import { PourView } from './PourView';
 
-const ALL_TYPES = 'All';
+type Kind = 'all' | 'cocktail' | 'mocktail';
 const RATING_FILTERS = [
   { min: 0, label: 'All ratings' },
   { min: 5, label: '5 stars' },
@@ -34,17 +35,25 @@ const RATING_FILTERS = [
   { min: 3, label: '3 stars and up' },
 ];
 
+const toOption = (o: AlcoholOption): FilterOption => ({
+  value: o.name,
+  label: o.count > 0 ? `${o.name} (${o.count})` : `${o.name} (no drinks yet)`,
+  disabled: o.count === 0,
+});
+
 export function MakeDrinkPage() {
-  const { data, bt, notify, goTab, editRecipe, openSettings } = useApp();
+  const { data, bt, notify, goTab, editRecipe, openSettings, guest } = useApp();
   const connected = bt.connectionState === 'connected';
 
   const [query, setQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState(ALL_TYPES);
+  const [kind, setKind] = useState<Kind>('all');
+  /** One alcohol or mix inside Cocktails; '' = all. */
+  const [alcohol, setAlcohol] = useState('');
   const [minRating, setMinRating] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Serve chosen on the slider; null = the recipe's default serve. */
   const [chosenMl, setChosenMl] = useState<number | null>(null);
-  const [pour, setPour] = useState<{ recipe: Recipe; targetMl: number } | null>(null);
+  const [pour, setPour] = useState<{ recipe: Recipe; targetMl: number; round: number } | null>(null);
   const drinkPhotoRef = useRef<HTMLInputElement | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const listScrollRef = useRef(0);
@@ -60,27 +69,30 @@ export function MakeDrinkPage() {
     [data.allRecipes, data.pumps, data.favourites],
   );
 
-  const types = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of available) {
-      const type = recipeType(r, ingredientMap);
-      counts.set(type, (counts.get(type) ?? 0) + 1);
-    }
-    return [
-      { name: ALL_TYPES, count: available.length },
-      ...[...counts].map(([name, count]) => ({ name, count })).sort(
-        (a, b) => a.name.split('+').length - b.name.split('+').length || a.name.localeCompare(b.name),
-      ),
-    ];
-  }, [available, ingredientMap]);
-  // The chosen type can disappear when the shelf changes.
-  const activeType = types.some((t) => t.name === typeFilter) ? typeFilter : ALL_TYPES;
+  const alcohols = useMemo(
+    () => alcoholOptions(available, data.pumps, ingredientMap),
+    [available, data.pumps, ingredientMap],
+  );
+  const cocktailCount = [...alcohols.single, ...alcohols.mixed].reduce((sum, o) => sum + o.count, 0);
+  const kinds: Array<{ id: Kind; label: string; count: number }> = [
+    { id: 'all', label: 'All', count: available.length },
+    { id: 'cocktail', label: 'Cocktails', count: cocktailCount },
+    { id: 'mocktail', label: 'Mocktails', count: available.length - cocktailCount },
+  ];
+  // A chosen filter can become empty when the shelf changes.
+  const activeKind = kinds.find((k) => k.id === kind)?.count ? kind : 'all';
+  const activeAlcohol =
+    activeKind === 'cocktail' &&
+    [...alcohols.single, ...alcohols.mixed].some((o) => o.name === alcohol && o.count > 0)
+      ? alcohol
+      : '';
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return available.filter((r) => {
       const type = recipeType(r, ingredientMap);
-      if (activeType !== ALL_TYPES && type !== activeType) return false;
+      if (activeKind !== 'all' && (type === MOCKTAIL) !== (activeKind === 'mocktail')) return false;
+      if (activeAlcohol && type !== activeAlcohol) return false;
       if ((r.rating ?? 0) < minRating) return false;
       if (!q) return true;
       if ([r.name, r.description, type].some((text) => text.toLowerCase().includes(q))) return true;
@@ -88,7 +100,7 @@ export function MakeDrinkPage() {
         (ingredientMap.get(i.ingredientId)?.name ?? '').toLowerCase().includes(q),
       );
     });
-  }, [available, activeType, minRating, query, ingredientMap]);
+  }, [available, activeKind, activeAlcohol, minRating, query, ingredientMap]);
 
   const openDrink = (id: string) => {
     listScrollRef.current = window.scrollY;
@@ -115,12 +127,14 @@ export function MakeDrinkPage() {
   if (pour) {
     return (
       <PourView
+        key={pour.round}
         recipe={pour.recipe}
         targetMl={pour.targetMl}
         onExit={() => {
           setPour(null);
           setSelectedId(null);
         }}
+        onPourAgain={() => setPour({ ...pour, round: pour.round + 1 })}
       />
     );
   }
@@ -143,9 +157,11 @@ export function MakeDrinkPage() {
       plan.uncalibrated.length === 0 &&
       plan.items.length > 0;
 
+    const shortages = findShortages(plan.items, data.pumps);
+
     const startPour = () => {
       if (!canPour) return;
-      setPour({ recipe: selected, targetMl });
+      setPour({ recipe: selected, targetMl, round: 1 });
     };
 
     return (
@@ -163,7 +179,7 @@ export function MakeDrinkPage() {
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2">
+            <div className={cn('flex items-center gap-2', guest && 'hidden')}>
               <button
                 type="button"
                 onClick={() => editRecipe(selected.id)}
@@ -308,14 +324,26 @@ export function MakeDrinkPage() {
               .map((id) => ingredientMap.get(id)?.name ?? id)
               .join(', ')}.`}
             actionLabel="Go to Shelves"
-            onAction={() => goTab('shelves')}
+            onAction={guest ? undefined : () => goTab('shelves')}
+          />
+        )}
+        {shortages.length > 0 && (
+          <IssueRow
+            text={`Not enough left: ${shortages
+              .map(
+                (s) =>
+                  `${ingredientMap.get(s.pump.ingredientId ?? '')?.name ?? `Pump ${s.pump.pumpNo}`} has about ${Math.round(s.remainingMl)} mL, this drink needs ${formatMl(s.neededMl)} mL`,
+              )
+              .join('; ')}. Choose a smaller size or change the bottle.`}
+            actionLabel="Shelves"
+            onAction={guest ? undefined : () => goTab('shelves')}
           />
         )}
         {plan.uncalibrated.length > 0 && (
           <IssueRow
             text={`Pump ${plan.uncalibrated.join(', ')} need${plan.uncalibrated.length === 1 ? 's' : ''} calibration.`}
             actionLabel="Calibration"
-            onAction={() => openSettings('calibration')}
+            onAction={guest ? undefined : () => openSettings('calibration')}
           />
         )}
 
@@ -327,7 +355,8 @@ export function MakeDrinkPage() {
               disabled={!canPour}
               className="btn-primary h-13 w-full text-[16px]"
             >
-              <Play className="h-5 w-5" fill="currentColor" /> Start Pour · {formatMl(targetMl)} mL
+              <Play className="h-5 w-5" fill="currentColor" />{' '}
+              {shortages.length > 0 ? 'Pour anyway' : 'Start Pour'} · {formatMl(targetMl)} mL
             </button>
           ) : (
             <button
@@ -356,49 +385,72 @@ export function MakeDrinkPage() {
 
   return (
     <div className="animate-rise space-y-3 pb-2">
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-text-muted" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search drinks you can make..."
-          aria-label="Search drinks"
-          className="input h-11 pr-11 pl-11 text-[14px]"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label="Clear search"
-            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-white/[0.06] p-1.5 text-text-muted transition active:scale-90"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-text-muted" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search drinks..."
+            aria-label="Search drinks"
+            className="input h-11 pr-11 pl-11 text-[14px]"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-white/[0.06] p-1.5 text-text-muted transition active:scale-90"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <div className="w-[146px] shrink-0">
+          <FilterSelect
+            label="Star rating"
+            active={minRating > 0}
+            value={String(minRating)}
+            onChange={(value) => setMinRating(Number(value))}
+            options={RATING_FILTERS.map((f) => ({ value: String(f.min), label: f.label }))}
+          />
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <FilterSelect
-          label="Drink type"
-          active={activeType !== ALL_TYPES}
-          value={activeType}
-          onChange={setTypeFilter}
-          options={types.map((t) => ({
-            value: t.name,
-            label: `${t.name === ALL_TYPES ? 'All drinks' : t.name} (${t.count})`,
-          }))}
-        />
-        <FilterSelect
-          label="Star rating"
-          active={minRating > 0}
-          value={String(minRating)}
-          onChange={(value) => setMinRating(Number(value))}
-          options={RATING_FILTERS.map((f) => ({ value: String(f.min), label: f.label }))}
-        />
+      <div role="group" aria-label="Kind of drink" className="flex gap-1 rounded-2xl border border-outline bg-surface p-1">
+        {kinds.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            onClick={() => setKind(k.id)}
+            disabled={k.count === 0}
+            aria-pressed={activeKind === k.id}
+            className={cn(
+              'segment !px-1',
+              activeKind === k.id ? 'bg-sky-400 text-[#04241a] shadow' : 'text-text-muted hover:text-text',
+            )}
+          >
+            {k.label} <span className="text-[11px] opacity-75">{k.count}</span>
+          </button>
+        ))}
       </div>
+
+      {activeKind === 'cocktail' && (
+        <FilterSelect
+          label="Alcohol"
+          active={activeAlcohol !== ''}
+          value={activeAlcohol}
+          onChange={setAlcohol}
+          options={[{ value: '', label: 'All alcohol' }]}
+          groups={[
+            { label: 'One alcohol', options: alcohols.single.map(toOption) },
+            { label: 'Mixed', options: alcohols.mixed.map(toOption) },
+          ]}
+        />
+      )}
 
       {available.length === 0 ? (
-        <EmptyDrinks onGoShelves={() => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
+        <EmptyDrinks onGoShelves={guest ? undefined : () => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
       ) : filtered.length === 0 ? (
         <Card className="py-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.04] text-text-muted">
@@ -416,7 +468,8 @@ export function MakeDrinkPage() {
             type="button"
             onClick={() => {
               setQuery('');
-              setTypeFilter(ALL_TYPES);
+              setKind('all');
+              setAlcohol('');
               setMinRating(0);
             }}
             className="mt-3 rounded-full bg-sky-400/10 px-4 py-2 text-[12px] font-bold text-sky-300 transition active:scale-95"
@@ -463,6 +516,7 @@ export function MakeDrinkPage() {
               </button>
               <button
                 type="button"
+                disabled={guest}
                 onClick={() => data.toggleFavourite(hero.id)}
                 aria-label={
                   data.favourites.includes(hero.id) ? `Remove ${hero.name} from favourites` : `Add ${hero.name} to favourites`
@@ -516,6 +570,7 @@ export function MakeDrinkPage() {
                       </button>
                       <button
                         type="button"
+                        disabled={guest}
                         onClick={() => data.toggleFavourite(recipe.id)}
                         aria-label={
                           isFav ? `Remove ${recipe.name} from favourites` : `Add ${recipe.name} to favourites`
@@ -537,6 +592,18 @@ export function MakeDrinkPage() {
   );
 }
 
+interface FilterOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+const renderOption = (o: FilterOption) => (
+  <option key={o.value} value={o.value} disabled={o.disabled} className="bg-surface text-text">
+    {o.label}
+  </option>
+);
+
 /** Dropdown filter, highlighted while it narrows the list. */
 function FilterSelect({
   label,
@@ -544,12 +611,14 @@ function FilterSelect({
   value,
   onChange,
   options,
+  groups = [],
 }: {
   label: string;
   active: boolean;
   value: string;
   onChange: (value: string) => void;
-  options: Array<{ value: string; label: string }>;
+  options: FilterOption[];
+  groups?: Array<{ label: string; options: FilterOption[] }>;
 }) {
   return (
     <div className="relative min-w-0">
@@ -558,15 +627,18 @@ function FilterSelect({
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
         className={cn(
-          'h-11 w-full appearance-none truncate rounded-2xl border bg-[color:var(--input-bg)] pr-9 pl-4 text-[13px] font-bold outline-none focus:border-sky-400',
+          'h-12 w-full appearance-none truncate rounded-2xl border bg-[color:var(--input-bg)] pr-9 pl-4 text-[13px] font-bold outline-none focus:border-sky-400',
           active ? 'border-sky-400/70 text-sky-400' : 'border-outline text-text',
         )}
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-surface text-text">
-            {o.label}
-          </option>
-        ))}
+        {options.map(renderOption)}
+        {groups
+          .filter((g) => g.options.length > 0)
+          .map((g) => (
+            <optgroup key={g.label} label={g.label} className="bg-surface text-text">
+              {g.options.map(renderOption)}
+            </optgroup>
+          ))}
       </select>
       <ChevronDown
         aria-hidden
@@ -608,7 +680,8 @@ function EmptyDrinks({
   onGoShelves,
   hasAnyAssignment,
 }: {
-  onGoShelves: () => void;
+  /** Left out for guests, who cannot open Shelves. */
+  onGoShelves?: () => void;
   hasAnyAssignment: boolean;
 }) {
   return (
@@ -618,13 +691,17 @@ function EmptyDrinks({
       </div>
       <p className="mt-4 text-[17px] font-extrabold tracking-tight">No drinks available yet</p>
       <p className="mx-auto mt-1.5 max-w-[270px] text-[13px] leading-relaxed text-text-muted">
-        {hasAnyAssignment
-          ? 'Assign the remaining ingredients in Shelves to discover drinks you can make.'
-          : 'Assign ingredients in Shelves to discover available drinks.'}
+        {!onGoShelves
+          ? 'Ask the host to set up the machine.'
+          : hasAnyAssignment
+            ? 'Assign the remaining ingredients in Shelves to discover drinks you can make.'
+            : 'Assign ingredients in Shelves to discover available drinks.'}
       </p>
-      <button type="button" onClick={onGoShelves} className="btn-primary mx-auto mt-5 h-11 px-6 text-[13px]">
-        Go to Shelves <ArrowRight className="h-4 w-4" />
-      </button>
+      {onGoShelves && (
+        <button type="button" onClick={onGoShelves} className="btn-primary mx-auto mt-5 h-11 px-6 text-[13px]">
+          Go to Shelves <ArrowRight className="h-4 w-4" />
+        </button>
+      )}
     </Card>
   );
 }

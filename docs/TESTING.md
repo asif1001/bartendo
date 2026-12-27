@@ -17,6 +17,8 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | A9 | Recipe validation (name, 2–8, positive, 250 mL maximum red highlight) | ✅ code |
 | A10 | Pour engine: max 4 concurrent, 300 s chunks, pause=abort+remaining, resume=re-issue | ✅ code (`services/pourEngine.ts`) |
 | A11 | Firestore + Storage security rules files present and consistent with schema | ✅ files (deploy needs your project) |
+| A12 | Bottle levels: complete, paused and stopped pours subtract the amount that ran; low and shortage limits | ✅ `npm test`; 🟡 accuracy on the real machine |
+| A13 | Guest mode: PIN lock, wrong PIN, 30 s wait after five wrong tries | ✅ `npm test` |
 
 ## Acceptance checklist (master prompt §20)
 

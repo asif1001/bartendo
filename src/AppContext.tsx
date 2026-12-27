@@ -10,7 +10,8 @@ export type SettingsView =
   | 'ai'
   | 'bluetooth'
   | 'sequence'
-  | 'account';
+  | 'account'
+  | 'guest';
 export type ShelvesIntent = 'ready' | 'clean' | null;
 export type Notify = (type: 'success' | 'error' | 'info', message: string) => void;
 
@@ -20,6 +21,9 @@ export interface AppContextValue {
   bt: BluetoothState;
   notify: Notify;
   user: AppUser | null;
+  /** Guest mode is on: only choosing, connecting and pouring are open. */
+  guest: boolean;
+  startGuestMode: (pin: string) => Promise<void>;
   goTab: (tab: TabId, shelvesIntent?: ShelvesIntent) => void;
   /** Opens the recipe editor with this drink loaded. */
   editRecipe: (recipeId: string) => void;

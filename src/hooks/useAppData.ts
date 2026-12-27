@@ -28,6 +28,7 @@ import type {
 } from '../types/models';
 import { DEFAULT_PREFERENCES, withTotals } from '../types/models';
 import { normalizePumps, type PumpConfig } from '../types/pumps';
+import { remainingAfter, type Dispensed } from '../services/bottles';
 
 const DEVICE_ID = 'esp32';
 const DEFAULT_INGREDIENTS_KEY = `defaultIngredients:catalogue-${CATALOGUE_VERSION}`;
@@ -58,6 +59,8 @@ export interface AppData {
   saveIngredient: (ingredient: Ingredient, imageDataUrl?: string) => Promise<Ingredient>;
   deleteIngredient: (ingredientId: string) => void;
   updatePump: (pumpNo: number, patch: Partial<Omit<PumpConfig, 'pumpNo'>>) => void;
+  /** Subtract liquid that left the bottles from the tracked bottle levels. */
+  consumeLiquid: (dispensed: Dispensed[]) => void;
   updatePreferences: (patch: Partial<Preferences>) => void;
   recordHistory: (record: Omit<PreparationRecord, 'id' | 'completedAt'>) => void;
 }
@@ -449,17 +452,19 @@ export function useAppData(user: AppUser | null): AppData {
   );
 
   /* -------------------------------- pumps ------------------------------- */
-  const updatePump = useCallback(
-    (pumpNo: number, patch: Partial<Omit<PumpConfig, 'pumpNo'>>) => {
+  /** Applies a change to every pump; returning the same object leaves that pump alone. */
+  const changePumps = useCallback(
+    (change: (pump: PumpConfig) => PumpConfig) => {
       setPumps((prev) => {
-        const updated = prev.map((p) => (p.pumpNo === pumpNo ? { ...p, ...patch } : p));
+        const updated = prev.map(change);
+        const changed = updated.filter((pump, i) => pump !== prev[i]);
+        if (changed.length === 0) return prev;
         saveJSON(k.pumps, updated);
         if (cloudEnabled) {
-          const pump = updated.find((p) => p.pumpNo === pumpNo);
-          if (pump) {
-            writeCloud(`users/${uid}/devices/${DEVICE_ID}/pumps`, String(pumpNo), {
+          for (const pump of changed) {
+            writeCloud(`users/${uid}/devices/${DEVICE_ID}/pumps`, String(pump.pumpNo), {
               ...pump,
-              pumpNumber: pumpNo,
+              pumpNumber: pump.pumpNo,
               deviceId: DEVICE_ID,
               updatedAt: new Date().toISOString(),
             } as unknown as Record<string, unknown>);
@@ -469,6 +474,22 @@ export function useAppData(user: AppUser | null): AppData {
       });
     },
     [cloudEnabled, uid, k.pumps],
+  );
+
+  const updatePump = useCallback(
+    (pumpNo: number, patch: Partial<Omit<PumpConfig, 'pumpNo'>>) =>
+      changePumps((p) => (p.pumpNo === pumpNo ? { ...p, ...patch } : p)),
+    [changePumps],
+  );
+
+  const consumeLiquid = useCallback(
+    (dispensed: Dispensed[]) =>
+      changePumps((p) => {
+        const ml = dispensed.reduce((sum, d) => (d.pumpNo === p.pumpNo ? sum + d.ml : sum), 0);
+        const remainingMl = remainingAfter(p, ml);
+        return remainingMl === null ? p : { ...p, remainingMl };
+      }),
+    [changePumps],
   );
 
   /* ----------------------------- preferences ---------------------------- */
@@ -554,6 +575,7 @@ export function useAppData(user: AppUser | null): AppData {
     saveIngredient,
     deleteIngredient,
     updatePump,
+    consumeLiquid,
     updatePreferences,
     recordHistory,
   };

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Pause, Play, Square } from 'lucide-react';
+import { Check, Pause, Play, RotateCcw, Square, TriangleAlert } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { PourEngine, buildPourItems, type PourSnapshot } from '../services/pourEngine';
+import { bottleLevel, findShortages } from '../services/bottles';
 import type { Recipe } from '../types/models';
 import { IngredientPhoto } from '../components/Photo';
 import { cn, formatMl } from '../utils/format';
@@ -11,10 +12,12 @@ interface PourViewProps {
   /** Requested serve in mL. */
   targetMl: number;
   onExit: () => void;
+  /** Pour the same drink and size again. */
+  onPourAgain: () => void;
 }
 
 /** Live drink preparation — estimated progress from calibrated flow rates. */
-export function PourView({ recipe, targetMl, onExit }: PourViewProps) {
+export function PourView({ recipe, targetMl, onExit, onPourAgain }: PourViewProps) {
   const { data, manager, bt, notify } = useApp();
   const [snapshot, setSnapshot] = useState<PourSnapshot | null>(null);
   const [result, setResult] = useState<'completed' | 'stopped' | null>(null);
@@ -42,6 +45,8 @@ export function PourView({ recipe, targetMl, onExit }: PourViewProps) {
       (snap) => setSnapshot(snap),
       (res) => {
         setResult(res);
+        // A stopped pour also used liquid, so count what really ran.
+        data.consumeLiquid(engine.getSnapshot().items.map((i) => ({ pumpNo: i.pumpNo, ml: i.dispensedMl })));
         if (res === 'completed') {
           data.recordHistory({
             recipeId: recipe.id,
@@ -49,8 +54,6 @@ export function PourView({ recipe, targetMl, onExit }: PourViewProps) {
             totalMl: targetMl,
             status: 'completed',
           });
-          notify('success', 'Your drink is ready!');
-          window.setTimeout(onExit, 2800);
         } else {
           data.recordHistory({
             recipeId: recipe.id,
@@ -99,6 +102,13 @@ export function PourView({ recipe, targetMl, onExit }: PourViewProps) {
   const paused = snap.paused;
 
   if (result === 'completed') {
+    const connected = bt.connectionState === 'connected';
+    const poured = planRef.current.items;
+    const nameOf = (id: string | null) => (id && ingredientMap.get(id)?.name) || 'This bottle';
+    const short = findShortages(poured, data.pumps);
+    const low = data.pumps.filter(
+      (p) => poured.some((i) => i.pumpNo === p.pumpNo) && bottleLevel(p)?.low && !short.some((s) => s.pump === p),
+    );
     return (
       <div className="animate-rise flex min-h-[60vh] flex-col items-center justify-center text-center">
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-sky-400 text-[#04241a] shadow-[0_0_40px_rgb(74_222_155/0.45)]">
@@ -106,8 +116,45 @@ export function PourView({ recipe, targetMl, onExit }: PourViewProps) {
         </div>
         <h1 className="mt-5 text-[28px] font-extrabold tracking-tight">Your drink is ready!</h1>
         <p className="mt-1 text-[14px] text-text-muted">
-          {recipe.name} · {targetMl} mL · Returning to Make Drink…
+          {recipe.name} · {formatMl(targetMl)} mL
         </p>
+
+        {(short.length > 0 || low.length > 0) && (
+          <div className="mt-4 w-full max-w-sm space-y-1 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-3.5 py-3 text-left text-[12.5px] leading-snug text-amber-200">
+            {short.map((s) => (
+              <p key={s.pump.pumpNo} className="flex gap-2">
+                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Not enough {nameOf(s.pump.ingredientId)} for another one: about {Math.round(s.remainingMl)} mL left.
+              </p>
+            ))}
+            {low.map((p) => (
+              <p key={p.pumpNo} className="flex gap-2">
+                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                {nameOf(p.ingredientId)} is low: about {Math.round(bottleLevel(p)!.remainingMl)} mL left.
+              </p>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-6 w-full max-w-sm space-y-2.5">
+          <button type="button" onClick={onExit} className="btn-primary h-13 w-full text-[16px]">
+            Done
+          </button>
+          <button
+            type="button"
+            onClick={onPourAgain}
+            disabled={!connected}
+            className="btn-secondary h-13 w-full text-[15px]"
+          >
+            <RotateCcw className="h-4 w-4 text-sky-400" />
+            {short.length > 0 ? 'Pour another anyway' : 'Pour another'} · {formatMl(targetMl)} mL
+          </button>
+          <p className="text-[12px] text-text-muted">
+            {connected
+              ? 'Take this drink away and put an empty glass in place first.'
+              : 'The machine is not connected.'}
+          </p>
+        </div>
       </div>
     );
   }

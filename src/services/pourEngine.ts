@@ -168,10 +168,7 @@ export class PourEngine {
   stop(): void {
     if (this.finished || this.stopped) return;
     this.stopped = true;
-    for (const item of this.items) {
-      if (item.status !== 'done') item.status = 'queued';
-      item.startedAt = null;
-    }
+    this.settleRunning();
     void this.send(abortPour()).catch(() => undefined);
     this.emit();
   }
@@ -188,6 +185,7 @@ export class PourEngine {
           item.dispensedMl = item.ml;
         } else {
           item.status = 'queued';
+          item.dispensedMl = item.ml * (1 - item.remainingMs / item.fullDurationMs);
         }
         item.startedAt = null;
         item.chunkMs = 0;
@@ -199,6 +197,7 @@ export class PourEngine {
     while (!this.finished) {
       if (this.stopped) {
         this.finished = true;
+        this.settleRunning();
         await this.send(abortPour()).catch(() => undefined);
         this.emit();
         this.onComplete('stopped');

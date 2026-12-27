@@ -24,6 +24,7 @@ import type { PumpConfig } from '../types/pumps';
 import { perMinute } from '../types/pumps';
 import type { Ingredient } from '../types/models';
 import { getAvailableRecipes } from '../services/matching';
+import { BOTTLE_SIZES_ML, bottleLevel, LOW_BOTTLE_ML, MAX_BOTTLE_ML, type Dispensed } from '../services/bottles';
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { cn } from '../utils/format';
 
@@ -47,6 +48,9 @@ export function ShelvesPage() {
   const [selectedIngredientId, setSelectedIngredientId] = useState<string | null>(null);
   const [tubeConfirmed, setTubeConfirmed] = useState(false);
   const [savingAll, setSavingAll] = useState(false);
+  /** Bottle size and amount left being typed on the pump page; saved with "Save changes". */
+  const [bottleSize, setBottleSize] = useState('');
+  const [bottleLeft, setBottleLeft] = useState('');
 
   // Intent from other screens (e.g. "Get Ready" shortcut from drink details).
   useEffect(() => {
@@ -104,8 +108,35 @@ export function ShelvesPage() {
   };
 
   const openEdit = (n: number) => {
+    const level = bottleLevel(data.pumps.find((p) => p.pumpNo === n)!);
     setPumpNo(n);
+    setBottleSize(level ? String(level.bottleMl) : '');
+    setBottleLeft(level ? String(Math.round(level.remainingMl)) : '');
     setView('edit');
+  };
+
+  const fullBottle = (size: number) => {
+    setBottleSize(String(size));
+    setBottleLeft(String(size));
+  };
+
+  const saveBottle = () => {
+    const level = bottleLevel(pump);
+    const size = bottleSize.trim() === '' ? null : Number(bottleSize);
+    const left = bottleLeft.trim() === '' ? size : Number(bottleLeft);
+    if (size === null) {
+      if (level) data.updatePump(pumpNo, { bottleMl: null, remainingMl: null });
+    } else if (!(size > 0 && size <= MAX_BOTTLE_ML)) {
+      notify('error', 'Enter the bottle size in mL, for example 750.');
+      return;
+    } else if (left === null || !(left >= 0 && left <= size)) {
+      notify('error', `The amount left must be between 0 and ${size} mL.`);
+      return;
+    } else if (!level || level.bottleMl !== size || Math.round(level.remainingMl) !== left) {
+      data.updatePump(pumpNo, { bottleMl: size, remainingMl: left });
+      notify('success', `Pump ${pumpNo}: ${left} of ${size} mL.`);
+    }
+    setView('shelf');
   };
 
   const assignIngredient = async (ingredient: Ingredient) => {
@@ -118,15 +149,14 @@ export function ShelvesPage() {
       notify('error', `${ingredient.name} is already assigned to Pump ${duplicate.pumpNo}.`);
       return;
     }
-    const next: PumpConfig = {
-      ...current,
+    const patch: Partial<PumpConfig> = {
       ingredientId: ingredient.id,
       isPrimed: false, // changing ingredient invalidates priming
+      // Another ingredient means another bottle, so its level is unknown.
+      ...(current.ingredientId === ingredient.id ? {} : { bottleMl: null, remainingMl: null }),
     };
-    data.updatePump(pumpNo, {
-      ingredientId: ingredient.id,
-      isPrimed: false,
-    });
+    const next: PumpConfig = { ...current, ...patch };
+    data.updatePump(pumpNo, patch);
     if (connected) {
       try {
         await syncPump(next);
@@ -146,7 +176,7 @@ export function ShelvesPage() {
   };
 
   const removeAssignment = () => {
-    data.updatePump(pumpNo, { ingredientId: null, isPrimed: false });
+    data.updatePump(pumpNo, { ingredientId: null, isPrimed: false, bottleMl: null, remainingMl: null });
     notify('info', `Pump ${pumpNo} unassigned. Cleaning requirements were kept.`);
     setView('shelf');
   };
@@ -332,7 +362,7 @@ export function ShelvesPage() {
         </div>
 
         <div className="relative overflow-hidden rounded-2xl border border-outline-soft bg-surface">
-          <Photo src={ing?.image} alt={ing?.name ?? 'Empty'} className="h-64 w-full" tint={ing?.colour} />
+          <Photo src={ing?.image} alt={ing?.name ?? 'Empty'} className="h-44 w-full" tint={ing?.colour} />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050b12] via-[#050b12]/75 to-transparent p-4 pt-14">
             <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/50 bg-sky-400/10 px-2.5 py-1 text-[11px] font-bold text-sky-300">
               <Check className="h-3 w-3" /> Assigned
@@ -351,14 +381,61 @@ export function ShelvesPage() {
           <StatusBadge ok={!pump.requiresCleaning} label={pump.requiresCleaning ? 'Needs cleaning' : 'Clean'} />
         </div>
 
+        <div className="rounded-2xl border border-outline-soft bg-surface p-4">
+          <h2 className="section-title">Bottle level</h2>
+          <div className="mt-2.5 grid grid-cols-2 gap-3">
+            <label className="text-[12px] font-bold text-text-muted">
+              Bottle size (mL)
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={bottleSize}
+                placeholder="Not set"
+                onChange={(e) => setBottleSize(e.target.value)}
+                className="input mt-1 px-3"
+              />
+            </label>
+            <label className="text-[12px] font-bold text-text-muted">
+              Left now (mL)
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={bottleLeft}
+                placeholder={bottleSize || 'Full'}
+                onChange={(e) => setBottleLeft(e.target.value)}
+                className="input mt-1 px-3"
+              />
+            </label>
+          </div>
+          <p className="mt-3 text-[12px] font-bold text-text-muted">New full bottle</p>
+          <div className="mt-1.5 grid grid-cols-4 gap-2">
+            {BOTTLE_SIZES_ML.map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => fullBottle(size)}
+                className="btn-secondary h-10 text-[13px]"
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2.5 text-[11.5px] leading-snug text-text-muted">
+            Drinks and Get Ready are subtracted. Calibration and pump tests are not, so correct the amount after those.
+            You get a warning under {LOW_BOTTLE_ML} mL. Leave the size empty to turn this off.
+          </p>
+        </div>
+
+        <button type="button" onClick={saveBottle} className="btn-primary h-12 w-full text-[14px]">
+          Save changes
+        </button>
         <button type="button" onClick={changeIngredient} className="btn-secondary h-13 w-full py-3 text-[14px]">
           <RefreshCw className="h-4 w-4 text-sky-400" /> Change ingredient
         </button>
         <button type="button" onClick={removeAssignment} className="btn-danger h-13 w-full py-3 text-[14px]">
           <Trash2 className="h-4 w-4" /> Remove assignment
-        </button>
-        <button type="button" onClick={() => setView('shelf')} className="btn-primary h-12 w-full text-[14px]">
-          Save changes
         </button>
       </div>
     );
@@ -403,6 +480,7 @@ export function ShelvesPage() {
               {[a, b].map((n) => {
                 const p = data.pumps.find((x) => x.pumpNo === n)!;
                 const ing = p.ingredientId ? ingredientMap.get(p.ingredientId) : undefined;
+                const level = bottleLevel(p);
                 return ing ? (
                   <button
                     key={n}
@@ -427,6 +505,20 @@ export function ShelvesPage() {
                           <span className="text-amber-300">Needs priming</span>
                         )}
                       </p>
+                      {level && (
+                        <div className="mt-1">
+                          <p className={cn('text-[10px] leading-none font-bold', level.low ? 'text-amber-300' : 'text-white/75')}>
+                            {level.low ? 'Low: ' : ''}
+                            {Math.round(level.remainingMl)} mL left
+                          </p>
+                          <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/15">
+                            <div
+                              className={cn('h-full rounded-full', level.low ? 'bg-amber-400' : 'bg-sky-400')}
+                              style={{ width: `${level.percent}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </button>
                 ) : (
@@ -542,13 +634,19 @@ function useBatchRunner() {
   const runBatch = async (
     manager: Mgr,
     items: Array<{ pumpNo: number; ms: number }>,
-    options: { mode: 'dispense' | 'reverse'; dispenseForward: Record<number, boolean> },
+    options: {
+      mode: 'dispense' | 'reverse';
+      dispenseForward: Record<number, boolean>;
+      /** Receives how long each pump really ran, also after a stop. */
+      onRan?: (ran: Array<{ pumpNo: number; ms: number }>) => void;
+    },
   ): Promise<boolean> => {
     if (items.length === 0) return true;
     const reverse = options.mode === 'reverse';
     const remaining = new Map<number, number>(
       items.map((i) => [i.pumpNo, Math.max(100, Math.min(600_000, Math.round(i.ms)))]),
     );
+    const planned = new Map(remaining);
     setActivePumps(items.map((i) => i.pumpNo));
     setRunning(true);
     try {
@@ -604,6 +702,7 @@ function useBatchRunner() {
         for (const p of pairs) remaining.set(p.pumpNo, Math.max(0, (remaining.get(p.pumpNo) ?? 0) - p.ms));
       }
     } finally {
+      options.onRan?.([...planned].map(([pumpNo, ms]) => ({ pumpNo, ms: ms - (remaining.get(pumpNo) ?? 0) })));
       await abortPumps(manager);
       if (reverse) {
         // Always restore the configured dispensing direction after a reverse batch.
@@ -743,7 +842,17 @@ function ReadyPopup({
     for (const p of assigned) dispenseForward[p.pumpNo] = p.dispenseForward;
     try {
       // All selected pumps run together in parallel (one multi-pump POUR command).
-      const ok = await runner.runBatch(manager, items, { mode: 'dispense', dispenseForward });
+      const ok = await runner.runBatch(manager, items, {
+        mode: 'dispense',
+        dispenseForward,
+        onRan: (ran) =>
+          data.consumeLiquid(
+            ran.map(({ pumpNo, ms }): Dispensed => ({
+              pumpNo,
+              ml: ((pumps.find((p) => p.pumpNo === pumpNo)?.mlPerSec ?? 0) * ms) / 1000,
+            })),
+          ),
+      });
       if (ok) {
         const ids = list.map((p) => p.pumpNo);
         setCompleted(ids);
