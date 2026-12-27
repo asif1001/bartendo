@@ -28,6 +28,7 @@ import {
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { compressImageFile } from '../utils/image';
 import { generateRecipeDraft } from '../services/ai';
+import { isLocalPhoto } from '../services/photoSync';
 import { cn } from '../utils/format';
 
 type Screen = 'editor' | 'search' | 'ingredient' | 'list';
@@ -193,6 +194,9 @@ export function MakeRecipePage() {
     });
     const saved = await data.saveRecipe(record, coverDataUrl);
     notify('success', `${record.name} saved. It appears in Make Drink when all ingredients are assigned.`);
+    if (data.cloudEnabled && isLocalPhoto(saved.image)) {
+      notify('info', 'The photo could not be uploaded, so for now it shows on this device only.');
+    }
     resetEditor();
     if (data.cloudEnabled && !saved.shared) setSharePrompt(saved);
   };

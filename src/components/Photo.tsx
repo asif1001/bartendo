@@ -15,10 +15,11 @@ interface PhotoProps {
 
 /** Image with a clean vector placeholder when missing / offline / failed. */
 export function Photo({ src, alt, className, tint, fallbackIcon = 'martini' }: PhotoProps) {
-  const [failed, setFailed] = useState(false);
+  // Remember which photo failed, so a replacement photo gets its own attempt.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const resolved = resolveImageSrc(src);
 
-  if (!resolved || failed) {
+  if (!resolved || failedSrc === resolved) {
     const FallbackIcon = fallbackIcon === 'camera' ? Camera : Martini;
     return (
       <div
@@ -49,7 +50,7 @@ export function Photo({ src, alt, className, tint, fallbackIcon = 'martini' }: P
       src={resolved}
       alt={alt}
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(resolved)}
       className={cn('object-cover', className)}
     />
   );

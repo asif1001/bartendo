@@ -9,6 +9,7 @@ import {
   writeCloud,
 } from '../services/cloud';
 import { loadJSON, saveJSON } from '../services/localStore';
+import { isLocalPhoto, mergeCloudRecords, withDefaultPhotos } from '../services/photoSync';
 import { SEED_INGREDIENTS, SEED_RECIPES } from '../data/seed';
 import type { AppUser } from './useAuth';
 import type {
@@ -79,6 +80,9 @@ export function useAppData(user: AppUser | null): AppData {
   const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
   const [history, setHistory] = useState<PreparationRecord[]>([]);
 
+  /** Account whose cloud data has been merged in this session. */
+  const [syncedUid, setSyncedUid] = useState('');
+
   const uidRef = useRef(uid);
   uidRef.current = uid;
 
@@ -147,20 +151,18 @@ export function useAppData(user: AppUser | null): AppData {
       if (cloudIng.ok && cloudIng.data) {
         // Cloud is authoritative after login; local-only items are merged in.
         setPersonalIngredients((local) => {
-          const merged = new Map<string, Ingredient>();
-          for (const i of cloudIng.data!) merged.set(i.ingredientId ?? i.id, i);
-          for (const i of local) if (!merged.has(i.id)) merged.set(i.id, i);
-          saveJSON(k.ingredients, [...merged.values()]);
-          return [...merged.values()];
+          const cloud = cloudIng.data!.map((i) => ({ ...i, id: i.ingredientId ?? i.id }));
+          const merged = mergeCloudRecords<Ingredient>(cloud, local);
+          saveJSON(k.ingredients, merged);
+          return merged;
         });
       }
       if (cloudRec.ok && cloudRec.data) {
         setPersonalRecipes((local) => {
-          const merged = new Map<string, Recipe>();
-          for (const r of cloudRec.data!) merged.set(r.recipeId ?? r.id, withTotals(r));
-          for (const r of local) if (!merged.has(r.id)) merged.set(r.id, r);
-          saveJSON(k.recipes, [...merged.values()]);
-          return [...merged.values()];
+          const cloud = cloudRec.data!.map((r) => withTotals({ ...r, id: r.recipeId ?? r.id }));
+          const merged = mergeCloudRecords<Recipe>(cloud, local);
+          saveJSON(k.recipes, merged);
+          return merged;
         });
       }
       if (cloudFav.ok && cloudFav.data) {
@@ -205,12 +207,63 @@ export function useAppData(user: AppUser | null): AppData {
         schemaVersion: 1,
         updatedAt: new Date().toISOString(),
       });
+      setSyncedUid(uid);
     })();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, cloudEnabled]);
+
+  /* ----------- retry photos whose upload failed in an earlier session ---- */
+  useEffect(() => {
+    if (!cloudEnabled || !uid || syncedUid !== uid) return;
+    let cancelled = false;
+    void (async () => {
+      for (const { id, image } of personalRecipes) {
+        if (!isLocalPhoto(image)) continue;
+        const url = await uploadUserImage(`users/${uid}/recipes/${id}/cover.jpg`, image);
+        if (!url || cancelled) return; // Storage unavailable: try again next session
+        setPersonalRecipes((prev) => {
+          const current = prev.find((r) => r.id === id);
+          if (current?.image !== image) return prev; // edited meanwhile
+          const next = { ...current, image: url };
+          const updated = prev.map((r) => (r.id === id ? next : r));
+          saveJSON(k.recipes, updated);
+          const docId = id.startsWith('personal-') ? id : `personal-${id}`;
+          writeCloud(`users/${uid}/recipes`, docId, {
+            ...next,
+            recipeId: id,
+            ownerUid: uid,
+          } as unknown as Record<string, unknown>);
+          return updated;
+        });
+      }
+      for (const { id, image } of personalIngredients) {
+        if (!isLocalPhoto(image)) continue;
+        const url = await uploadUserImage(`users/${uid}/ingredients/${id}/cover.jpg`, image);
+        if (!url || cancelled) return;
+        setPersonalIngredients((prev) => {
+          const current = prev.find((i) => i.id === id);
+          if (current?.image !== image) return prev;
+          const next = { ...current, image: url };
+          const updated = prev.map((i) => (i.id === id ? next : i));
+          saveJSON(k.ingredients, updated);
+          writeCloud(`users/${uid}/ingredients`, id, {
+            ...next,
+            ingredientId: id,
+            ownerUid: uid,
+          } as unknown as Record<string, unknown>);
+          return updated;
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Runs once per sign-in, after the cloud merge above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncedUid, uid, cloudEnabled]);
 
   /* ------------------------------- recipes ------------------------------ */
   const saveRecipe = useCallback(
@@ -471,7 +524,10 @@ export function useAppData(user: AppUser | null): AppData {
 
   const allIngredients = useMemo(() => {
     const map = new Map<string, Ingredient>();
-    for (const i of [...personalIngredients, ...defaultIngredients]) {
+    for (const i of [
+      ...withDefaultPhotos(personalIngredients, defaultIngredients),
+      ...defaultIngredients,
+    ]) {
       if (!map.has(i.id)) map.set(i.id, i);
     }
     return [...map.values()].filter((i) => i.isActive);
@@ -483,7 +539,7 @@ export function useAppData(user: AppUser | null): AppData {
     const sharedIds = new Set(
       personalRecipes.map((r) => r.sharedId).filter((x): x is string => Boolean(x)),
     );
-    for (const r of [...personalRecipes, ...defaultRecipes]) {
+    for (const r of [...withDefaultPhotos(personalRecipes, defaultRecipes), ...defaultRecipes]) {
       if (!map.has(r.id)) map.set(r.id, r);
     }
     // community recipes (skip the sharer's own copy, already shown as personal)
