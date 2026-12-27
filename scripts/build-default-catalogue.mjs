@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
  * Builds the default catalogue (app seed + Firestore import file) from the
- * recipe workbook data/Cocktail_Recipes.xlsx.
+ * recipe workbooks data/Cocktail_Recipes.xlsx and data/Mocktail_Recipes.xlsx.
  *
- * To add or change drinks: edit the "All Cocktails" sheet (or replace the file
- * with a newer copy that keeps the same headings) and run
+ * To add or change drinks: edit the "All Cocktails" or "All Mocktails" sheet (or
+ * replace the file with a newer copy that keeps the same headings) and run
  *
  *   npm i --no-save xlsx && npm run catalogue:build
  *
  * Sheet format, one drink per row:
- *   Recipe ID | Cocktail name | Alcohol base | <Ingredient> (ml) … | Total (ml)
+ *   Recipe ID | Cocktail name / Mocktail name | Alcohol base (None = mocktail) | <Ingredient> (ml) … | Total (ml)
  *   | Serving note | Fame rating (★★★☆☆ or 1–5)
  * Every "<name> (ml)" column except "Total (ml)" is an ingredient, so a new
  * ingredient only needs a new column. 0 or blank means "not used".
@@ -19,7 +19,7 @@
  *   2. IMAGE_BY_RECIPE below
  *   3. a photo of a similar-looking drink, chosen from its ingredients
  *
- * Drinks and ingredients that disappear from the workbook move to "retired",
+ * Drinks and ingredients that disappear from the workbooks move to "retired",
  * so pumps and personal recipes that still use them keep a readable name.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,8 +31,10 @@ const require = createRequire(import.meta.url);
 const XLSX = require('xlsx');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const WORKBOOK = 'data/Cocktail_Recipes.xlsx';
-const SHEET = 'All Cocktails';
+const WORKBOOKS = [
+  { file: 'data/Cocktail_Recipes.xlsx', sheet: 'All Cocktails', nameColumn: 'Cocktail name' },
+  { file: 'data/Mocktail_Recipes.xlsx', sheet: 'All Mocktails', nameColumn: 'Mocktail name' },
+];
 const OUT_SEED = resolve(root, 'src/data/defaultCatalogue.json');
 const OUT_IMPORT = resolve(root, 'docs/default-catalogue-import.json');
 
@@ -101,6 +103,7 @@ function makeIngredient(name) {
 const IMAGE_BY_RECIPE = {
   V01: 'screwdriver',
   W19: 'whiskey-sour',
+  MT12: 'w18',
 };
 
 /** Photos in public/drinks grouped by what the drink in them looks like. */
@@ -112,6 +115,15 @@ const LOOKS = {
   clear: ['gin-fizz', 'rail-splitter', 'kamikaze', 'gimlet', 'french-75'],
   amber: ['godfather', 'tequila-sour', 'whiskey-sour', 'dark-and-stormy', 'godmother'],
   whiskey: ['old-fashioned', 'dry-rob-roy', 'boulevardier', 'manhattan'],
+};
+
+/** The same for drinks without alcohol: no bottles or cocktail glasses in the photo. */
+const MOCKTAIL_LOOKS = {
+  orange: ['orangeade', 'harvey-wallbanger', 'apello', 'screwdriver'],
+  red: ['v02', 'strawberry-lemonade', 'sea-breeze', 'pysch-vitamin-light', 'bramble'],
+  sunset: ['tequila-sunrise', 'afterglow', 'sex-on-the-beach', 'greyhound', 'salty-dog', 'paloma'],
+  apple: ['w18', 'fruit-cooler', 'tequila-sour'],
+  clear: ['rail-splitter', 'gin-fizz', 'w41'],
 };
 
 function lookOf(amounts) {
@@ -126,14 +138,16 @@ function lookOf(amounts) {
 }
 
 const lookCounter = {};
-function photoFor(recipeId, amounts) {
+function photoFor(recipeId, amounts, alcoholic) {
   const own = `drinks/${recipeId.toLowerCase()}.jpg`;
   if (existsSync(resolve(root, 'public', own))) return own;
   let photo = IMAGE_BY_RECIPE[recipeId];
   if (!photo) {
     const look = lookOf(amounts);
-    lookCounter[look] = (lookCounter[look] ?? -1) + 1;
-    photo = LOOKS[look][lookCounter[look] % LOOKS[look].length];
+    const photos = (alcoholic ? LOOKS : MOCKTAIL_LOOKS)[look];
+    const counter = `${alcoholic}:${look}`;
+    lookCounter[counter] = (lookCounter[counter] ?? -1) + 1;
+    photo = photos[lookCounter[counter] % photos.length];
   }
   const path = `drinks/${photo}.jpg`;
   if (!existsSync(resolve(root, 'public', path))) throw new Error(`${recipeId}: missing photo ${path}`);
@@ -142,29 +156,33 @@ function photoFor(recipeId, amounts) {
 
 /* -------------------------------- workbook ------------------------------- */
 
-const wb = XLSX.read(readFileSync(resolve(root, WORKBOOK)));
-if (!wb.Sheets[SHEET]) throw new Error(`Sheet "${SHEET}" not found in ${WORKBOOK}`);
-const grid = XLSX.utils.sheet_to_json(wb.Sheets[SHEET], { header: 1, defval: '' });
-const headerIndex = grid.findIndex((row) => row.some((c) => String(c).trim() === 'Recipe ID'));
-if (headerIndex < 0) throw new Error('Heading row with "Recipe ID" not found');
-const header = grid[headerIndex].map((c) => String(c).trim());
-
-const column = (name) => {
-  const i = header.indexOf(name);
-  if (i < 0) throw new Error(`Column "${name}" not found`);
-  return i;
-};
-const COL = {
-  id: column('Recipe ID'),
-  name: column('Cocktail name'),
-  base: column('Alcohol base'),
-  note: column('Serving note'),
-  rating: column('Fame rating'),
-};
-const ingredientColumns = header
-  .map((title, index) => ({ index, name: title.match(/^(.+?)\s*\(ml\)$/i)?.[1] }))
-  .filter((c) => c.name && c.name.toLowerCase() !== 'total')
-  .map((c) => ({ index: c.index, ingredient: makeIngredient(c.name) }));
+function readSheet({ file, sheet, nameColumn }) {
+  const wb = XLSX.read(readFileSync(resolve(root, file)));
+  if (!wb.Sheets[sheet]) throw new Error(`Sheet "${sheet}" not found in ${file}`);
+  const grid = XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, defval: '' });
+  const headerIndex = grid.findIndex((row) => row.some((c) => String(c).trim() === 'Recipe ID'));
+  if (headerIndex < 0) throw new Error(`${file}: heading row with "Recipe ID" not found`);
+  const header = grid[headerIndex].map((c) => String(c).trim());
+  const column = (name) => {
+    const i = header.indexOf(name);
+    if (i < 0) throw new Error(`${file}: column "${name}" not found`);
+    return i;
+  };
+  return {
+    rows: grid.slice(headerIndex + 1),
+    COL: {
+      id: column('Recipe ID'),
+      name: column(nameColumn),
+      base: column('Alcohol base'),
+      note: column('Serving note'),
+      rating: column('Fame rating'),
+    },
+    ingredientColumns: header
+      .map((title, index) => ({ index, name: title.match(/^(.+?)\s*\(ml\)$/i)?.[1] }))
+      .filter((c) => c.name && c.name.toLowerCase() !== 'total')
+      .map((c) => ({ index: c.index, ingredient: makeIngredient(c.name) })),
+  };
+}
 
 function parseRating(value, label) {
   const text = String(value).trim();
@@ -180,13 +198,19 @@ function describe(used, note) {
   const names = spiritsFirst.map(({ ingredient }) =>
     ingredient.category === 'spirit' ? ingredient.name : ingredient.name.toLowerCase(),
   );
-  const list = `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
+  const joined = `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
+  const list = joined[0].toUpperCase() + joined.slice(1);
   return /^proposed/i.test(note) || !note ? list : `${list} ${note}.`;
 }
 
 const recipes = [];
 const seenIds = new Set();
-for (const row of grid.slice(headerIndex + 1)) {
+const allIngredients = new Map();
+const sheetRows = WORKBOOKS.map(readSheet).flatMap(({ rows, ...sheet }) => {
+  for (const { ingredient } of sheet.ingredientColumns) allIngredients.set(ingredient.id, ingredient);
+  return rows.map((row) => ({ row, ...sheet }));
+});
+for (const { row, COL, ingredientColumns } of sheetRows) {
   const sourceId = String(row[COL.id]).trim();
   if (!sourceId) continue;
   const name = String(row[COL.name]).trim();
@@ -208,15 +232,17 @@ for (const row of grid.slice(headerIndex + 1)) {
   const totalMl = used.reduce((sum, u) => sum + u.ml, 0);
   if (totalMl > MAX_SERVE_ML) throw new Error(`${label}: total ${totalMl} ml is over ${MAX_SERVE_ML} ml`);
 
+  const alcoholic = used.some((u) => u.ingredient.isAlcoholic);
+  const base = String(row[COL.base]).trim();
   recipes.push({
     id,
     name,
-    category: used.some((u) => u.ingredient.isAlcoholic) ? 'cocktail' : 'mocktail',
-    base: String(row[COL.base]).trim() || undefined,
+    category: alcoholic ? 'cocktail' : 'mocktail',
+    base: /^(none)?$/i.test(base) ? undefined : base,
     rating: parseRating(row[COL.rating], label),
     description: describe(used, String(row[COL.note]).trim()),
     source: 'default',
-    image: photoFor(sourceId, new Map(used.map((u) => [u.ingredient.normalizedName, u.ml]))),
+    image: photoFor(sourceId, new Map(used.map((u) => [u.ingredient.normalizedName, u.ml])), alcoholic),
     ingredients: used.map((u) => ({ ingredientId: u.ingredient.id, ml: u.ml })),
     totalMl,
     isActive: true,
@@ -226,9 +252,7 @@ for (const row of grid.slice(headerIndex + 1)) {
 }
 
 const usedIngredientIds = new Set(recipes.flatMap((r) => r.ingredients.map((i) => i.ingredientId)));
-const ingredients = ingredientColumns
-  .map((c) => c.ingredient)
-  .filter((i) => usedIngredientIds.has(i.id));
+const ingredients = [...allIngredients.values()].filter((i) => usedIngredientIds.has(i.id));
 
 /* ---------------------- retired items and version ------------------------ */
 
@@ -275,7 +299,7 @@ const catalogueVersion = content === previousContent ? previousVersion : previou
 
 writeFileSync(
   OUT_SEED,
-  `${JSON.stringify({ generatedFrom: WORKBOOK, catalogueVersion, ingredients, recipes, retired }, null, 2)}\n`,
+  `${JSON.stringify({ generatedFrom: WORKBOOKS.map((w) => w.file), catalogueVersion, ingredients, recipes, retired }, null, 2)}\n`,
 );
 
 /* Firestore import format (scripts/import-recipes.mjs) */

@@ -1,6 +1,9 @@
 {
-  "generatedFrom": "data/Cocktail_Recipes.xlsx",
-  "catalogueVersion": 3,
+  "generatedFrom": [
+    "data/Cocktail_Recipes.xlsx",
+    "data/Mocktail_Recipes.xlsx"
+  ],
+  "catalogueVersion": 4,
   "ingredients": [
     {
       "id": "orange-juice",
@@ -6451,6 +6454,1605 @@
       "isActive": true,
       "version": 1,
       "sourceRecipeId": "M64"
+    },
+    {
+      "id": "mt01",
+      "name": "Cranberry Sunrise",
+      "category": "mocktail",
+      "rating": 3,
+      "description": "Orange juice and cranberry juice.",
+      "source": "default",
+      "image": "drinks/tequila-sunrise.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 120
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 80
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT01"
+    },
+    {
+      "id": "mt02",
+      "name": "Orchard Sunrise",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice and apple juice.",
+      "source": "default",
+      "image": "drinks/orangeade.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 100
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 100
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT02"
+    },
+    {
+      "id": "mt03",
+      "name": "Citrus Twist",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice and lemon juice.",
+      "source": "default",
+      "image": "drinks/harvey-wallbanger.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 185
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT03"
+    },
+    {
+      "id": "mt04",
+      "name": "Sweet Orange",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/apello.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 190
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT04"
+    },
+    {
+      "id": "mt05",
+      "name": "Orange Fizz",
+      "category": "mocktail",
+      "rating": 4,
+      "description": "Orange juice and soda water.",
+      "source": "default",
+      "image": "drinks/screwdriver.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 120
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 80
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT05"
+    },
+    {
+      "id": "mt06",
+      "name": "Berry Orchard",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice and apple juice.",
+      "source": "default",
+      "image": "drinks/afterglow.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 80
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 120
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT06"
+    },
+    {
+      "id": "mt07",
+      "name": "Cranberry Tang",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice and lemon juice.",
+      "source": "default",
+      "image": "drinks/v02.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 190
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT07"
+    },
+    {
+      "id": "mt08",
+      "name": "Sweet Cranberry",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/strawberry-lemonade.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 185
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 15
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT08"
+    },
+    {
+      "id": "mt09",
+      "name": "Cranberry Fizz",
+      "category": "mocktail",
+      "rating": 4,
+      "description": "Cranberry juice and soda water.",
+      "source": "default",
+      "image": "drinks/sea-breeze.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 100
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 100
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT09"
+    },
+    {
+      "id": "mt10",
+      "name": "Apple Lemon Twist",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Apple juice and lemon juice.",
+      "source": "default",
+      "image": "drinks/w18.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "apple-juice",
+          "ml": 185
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT10"
+    },
+    {
+      "id": "mt11",
+      "name": "Sweet Apple",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Apple juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/fruit-cooler.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "apple-juice",
+          "ml": 190
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT11"
+    },
+    {
+      "id": "mt12",
+      "name": "Apple Spritzer",
+      "category": "mocktail",
+      "rating": 5,
+      "description": "Apple juice and soda water.",
+      "source": "default",
+      "image": "drinks/w18.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "apple-juice",
+          "ml": 120
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 80
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT12"
+    },
+    {
+      "id": "mt13",
+      "name": "Sweet & Sour Concentrate",
+      "category": "mocktail",
+      "rating": 1,
+      "description": "Lemon juice and sugar syrup. Concentrate; dilute before serving.",
+      "source": "default",
+      "image": "drinks/rail-splitter.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 15
+        }
+      ],
+      "totalMl": 30,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT13"
+    },
+    {
+      "id": "mt14",
+      "name": "Lemon Sparkle",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Lemon juice and soda water.",
+      "source": "default",
+      "image": "drinks/gin-fizz.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 20
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 180
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT14"
+    },
+    {
+      "id": "mt15",
+      "name": "Sweet Soda",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/w41.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 185
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT15"
+    },
+    {
+      "id": "mt16",
+      "name": "Triple Fruit Punch",
+      "category": "mocktail",
+      "rating": 3,
+      "description": "Orange juice, cranberry juice and apple juice.",
+      "source": "default",
+      "image": "drinks/sex-on-the-beach.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 70
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 60
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT16"
+    },
+    {
+      "id": "mt17",
+      "name": "Crimson Citrus",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice and lemon juice.",
+      "source": "default",
+      "image": "drinks/greyhound.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 110
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 75
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT17"
+    },
+    {
+      "id": "mt18",
+      "name": "Sweet Sunset",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/salty-dog.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 110
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 80
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT18"
+    },
+    {
+      "id": "mt19",
+      "name": "Sparkling Sunset",
+      "category": "mocktail",
+      "rating": 3,
+      "description": "Orange juice, cranberry juice and soda water.",
+      "source": "default",
+      "image": "drinks/paloma.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 80
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT19"
+    },
+    {
+      "id": "mt20",
+      "name": "Orchard Citrus",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, apple juice and lemon juice.",
+      "source": "default",
+      "image": "drinks/orangeade.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 90
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 95
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT20"
+    },
+    {
+      "id": "mt21",
+      "name": "Golden Orchard",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, apple juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/harvey-wallbanger.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 95
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 95
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT21"
+    },
+    {
+      "id": "mt22",
+      "name": "Orchard Breeze",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, apple juice and soda water.",
+      "source": "default",
+      "image": "drinks/apello.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT22"
+    },
+    {
+      "id": "mt23",
+      "name": "Orange Lemon Crush",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, lemon juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/screwdriver.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 170
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 20
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT23"
+    },
+    {
+      "id": "mt24",
+      "name": "Citrus Fizz",
+      "category": "mocktail",
+      "rating": 3,
+      "description": "Orange juice, lemon juice and soda water.",
+      "source": "default",
+      "image": "drinks/orangeade.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 100
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 85
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT24"
+    },
+    {
+      "id": "mt25",
+      "name": "Sweet Orange Sparkle",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/harvey-wallbanger.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 110
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 80
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT25"
+    },
+    {
+      "id": "mt26",
+      "name": "Berry Apple Tang",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, apple juice and lemon juice.",
+      "source": "default",
+      "image": "drinks/tequila-sunrise.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 75
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 110
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT26"
+    },
+    {
+      "id": "mt27",
+      "name": "Sweet Berry Orchard",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, apple juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/afterglow.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 85
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 105
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT27"
+    },
+    {
+      "id": "mt28",
+      "name": "Sparkling Berry Apple",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, apple juice and soda water.",
+      "source": "default",
+      "image": "drinks/sex-on-the-beach.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 60
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 70
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT28"
+    },
+    {
+      "id": "mt29",
+      "name": "Cranberry Lemon Crush",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, lemon juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/pysch-vitamin-light.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 170
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 15
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT29"
+    },
+    {
+      "id": "mt30",
+      "name": "Cranberry Citrus Fizz",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, lemon juice and soda water.",
+      "source": "default",
+      "image": "drinks/bramble.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 100
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 90
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT30"
+    },
+    {
+      "id": "mt31",
+      "name": "Sweet Cranberry Soda",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/v02.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 100
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 85
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT31"
+    },
+    {
+      "id": "mt32",
+      "name": "Apple Lemonade",
+      "category": "mocktail",
+      "rating": 3,
+      "description": "Apple juice, lemon juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/tequila-sour.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "apple-juice",
+          "ml": 170
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 20
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT32"
+    },
+    {
+      "id": "mt33",
+      "name": "Apple Citrus Fizz",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Apple juice, lemon juice and soda water.",
+      "source": "default",
+      "image": "drinks/w18.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "apple-juice",
+          "ml": 110
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 75
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT33"
+    },
+    {
+      "id": "mt34",
+      "name": "Sweet Apple Soda",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Apple juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/fruit-cooler.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "apple-juice",
+          "ml": 110
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 80
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT34"
+    },
+    {
+      "id": "mt35",
+      "name": "Classic Sparkling Lemonade",
+      "category": "mocktail",
+      "rating": 5,
+      "description": "Lemon juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/rail-splitter.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 25
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 20
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 155
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT35"
+    },
+    {
+      "id": "mt36",
+      "name": "Fruit Fusion",
+      "category": "mocktail",
+      "rating": 3,
+      "description": "Orange juice, cranberry juice, apple juice and lemon juice.",
+      "source": "default",
+      "image": "drinks/greyhound.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 70
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT36"
+    },
+    {
+      "id": "mt37",
+      "name": "Sweet Fruit Punch",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, apple juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/salty-dog.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 55
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 70
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT37"
+    },
+    {
+      "id": "mt38",
+      "name": "Tropical Sparkle",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, apple juice and soda water.",
+      "source": "default",
+      "image": "drinks/paloma.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 40
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 60
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT38"
+    },
+    {
+      "id": "mt39",
+      "name": "Crimson Sunset",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, lemon juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/tequila-sunrise.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 100
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 75
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT39"
+    },
+    {
+      "id": "mt40",
+      "name": "Sunset Citrus Fizz",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, lemon juice and soda water.",
+      "source": "default",
+      "image": "drinks/afterglow.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 70
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT40"
+    },
+    {
+      "id": "mt41",
+      "name": "Sweet Sunset Fizz",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/sex-on-the-beach.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 70
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT41"
+    },
+    {
+      "id": "mt42",
+      "name": "Golden Citrus Punch",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, apple juice, lemon juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/apello.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 85
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 90
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT42"
+    },
+    {
+      "id": "mt43",
+      "name": "Sparkling Golden Orchard",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, apple juice, lemon juice and soda water.",
+      "source": "default",
+      "image": "drinks/screwdriver.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 60
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT43"
+    },
+    {
+      "id": "mt44",
+      "name": "Orchard Delight",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, apple juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/orangeade.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 60
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT44"
+    },
+    {
+      "id": "mt45",
+      "name": "Orange Sparkling Lemonade",
+      "category": "mocktail",
+      "rating": 3,
+      "description": "Orange juice, lemon juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/harvey-wallbanger.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 90
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 80
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT45"
+    },
+    {
+      "id": "mt46",
+      "name": "Berry Orchard Punch",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, apple juice, lemon juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/greyhound.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 75
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 100
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT46"
+    },
+    {
+      "id": "mt47",
+      "name": "Berry Orchard Fizz",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, apple juice, lemon juice and soda water.",
+      "source": "default",
+      "image": "drinks/salty-dog.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 55
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT47"
+    },
+    {
+      "id": "mt48",
+      "name": "Sweet Berry Breeze",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, apple juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/paloma.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 55
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT48"
+    },
+    {
+      "id": "mt49",
+      "name": "Sparkling Cranberry Lemonade",
+      "category": "mocktail",
+      "rating": 4,
+      "description": "Cranberry juice, lemon juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/strawberry-lemonade.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 90
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 15
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 80
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT49"
+    },
+    {
+      "id": "mt50",
+      "name": "Sparkling Apple Lemonade",
+      "category": "mocktail",
+      "rating": 4,
+      "description": "Apple juice, lemon juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/tequila-sour.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "apple-juice",
+          "ml": 100
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 75
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT50"
+    },
+    {
+      "id": "mt51",
+      "name": "Signature Fruit Punch",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, apple juice, lemon juice and sugar syrup.",
+      "source": "default",
+      "image": "drinks/tequila-sunrise.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 45
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT51"
+    },
+    {
+      "id": "mt52",
+      "name": "Sparkling Fruit Fusion",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, apple juice, lemon juice and soda water.",
+      "source": "default",
+      "image": "drinks/afterglow.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 45
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 35
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 60
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT52"
+    },
+    {
+      "id": "mt53",
+      "name": "Sweet Tropical Fizz",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, apple juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/sex-on-the-beach.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 45
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 35
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 60
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT53"
+    },
+    {
+      "id": "mt54",
+      "name": "Crimson Sparkling Lemonade",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, cranberry juice, lemon juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/greyhound.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 60
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 45
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 70
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT54"
+    },
+    {
+      "id": "mt55",
+      "name": "Golden Sparkling Lemonade",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Orange juice, apple juice, lemon juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/apello.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 60
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 60
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 55
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT55"
+    },
+    {
+      "id": "mt56",
+      "name": "Berry Apple Sparkle",
+      "category": "mocktail",
+      "rating": 2,
+      "description": "Cranberry juice, apple juice, lemon juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/salty-dog.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 50
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 65
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 60
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT56"
+    },
+    {
+      "id": "mt57",
+      "name": "Ultimate Signature Mocktail",
+      "category": "mocktail",
+      "rating": 3,
+      "description": "Orange juice, cranberry juice, apple juice, lemon juice, sugar syrup and soda water.",
+      "source": "default",
+      "image": "drinks/paloma.jpg",
+      "ingredients": [
+        {
+          "ingredientId": "orange-juice",
+          "ml": 45
+        },
+        {
+          "ingredientId": "cranberry-juice",
+          "ml": 35
+        },
+        {
+          "ingredientId": "apple-juice",
+          "ml": 45
+        },
+        {
+          "ingredientId": "lemon-juice",
+          "ml": 15
+        },
+        {
+          "ingredientId": "sugar-syrup",
+          "ml": 10
+        },
+        {
+          "ingredientId": "soda-water",
+          "ml": 50
+        }
+      ],
+      "totalMl": 200,
+      "isActive": true,
+      "version": 1,
+      "sourceRecipeId": "MT57"
     }
   ],
   "retired": {

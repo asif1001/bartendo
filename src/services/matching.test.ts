@@ -25,9 +25,13 @@ const names = (list: Recipe[]) => list.map((r) => r.name).sort();
 describe('default catalogue integrity', () => {
   it('contains the workbook catalogue', () => {
     expect(catalogue.ingredients).toHaveLength(8);
-    expect(recipes).toHaveLength(190);
+    expect(recipes).toHaveLength(247);
     const count = (base: string) => recipes.filter((r) => r.base === base).length;
     expect([count('Vodka'), count('Whiskey'), count('Vodka + Whiskey')]).toEqual([63, 63, 64]);
+    const map = new Map((catalogue.ingredients as Ingredient[]).map((i) => [i.id, i]));
+    const mocktails = recipes.filter((r) => recipeType(r, map) === 'Mocktail');
+    expect(mocktails).toHaveLength(57);
+    expect(mocktails.every((r) => r.ingredients.every((i) => !map.get(i.ingredientId)!.isAlcoholic))).toBe(true);
   });
 
   it('every recipe has 2-8 unique, existing, positive ingredients, a rating and a photo', () => {
@@ -65,7 +69,7 @@ describe('getAvailableRecipes — shelf matching', () => {
 
   it('shows every drink when all eight ingredients are assigned', () => {
     const all = shelf(catalogue.ingredients.map((i) => i.id));
-    expect(getAvailableRecipes(recipes, all)).toHaveLength(190);
+    expect(getAvailableRecipes(recipes, all)).toHaveLength(247);
   });
 
   it('unassigned pump slots and unrelated ingredients do not hide matching drinks', () => {
@@ -84,7 +88,7 @@ describe('getAvailableRecipes — shelf matching', () => {
 
   it('removing an ingredient hides its drinks and reassigning brings them back', () => {
     const pumps = shelf(['vodka', 'orange-juice', 'cranberry-juice']);
-    const before = ['Madras', 'Screwdriver', 'Vodka Cranberry'];
+    const before = ['Cranberry Sunrise', 'Madras', 'Screwdriver', 'Vodka Cranberry'];
     expect(names(getAvailableRecipes(recipes, pumps))).toEqual(before);
     pumps[2].ingredientId = null;
     expect(names(getAvailableRecipes(recipes, pumps))).toEqual(['Screwdriver']);
@@ -136,8 +140,10 @@ describe('type and rating', () => {
   });
 
   it('lists the best rated drinks first', () => {
-    const top = sortForMenu(recipes).slice(0, 5);
+    const top = sortForMenu(recipes).slice(0, 7);
     expect(names(top)).toEqual([
+      'Apple Spritzer',
+      'Classic Sparkling Lemonade',
       'Screwdriver',
       'Vodka Cranberry',
       'Vodka Soda',
