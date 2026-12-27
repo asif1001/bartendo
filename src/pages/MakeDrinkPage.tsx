@@ -2,13 +2,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Bluetooth,
   Camera,
   Heart,
   Play,
   Search,
   Sparkles,
-  Star,
   TriangleAlert,
   X,
 } from 'lucide-react';
@@ -27,10 +25,10 @@ import { PourView } from './PourView';
 
 const ALL_TYPES = 'All';
 const RATING_FILTERS = [
-  { min: 0, label: 'Any rating' },
-  { min: 5, label: '5' },
-  { min: 4, label: '4+' },
-  { min: 3, label: '3+' },
+  { min: 0, label: 'All ★' },
+  { min: 5, label: '5 ★' },
+  { min: 4, label: '4+ ★' },
+  { min: 3, label: '3+ ★' },
 ];
 
 export function MakeDrinkPage() {
@@ -350,64 +348,48 @@ export function MakeDrinkPage() {
 
   return (
     <div className="animate-rise space-y-3 pb-2">
-      {/* Compact status row — the header already names the tab */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => openSettings('bluetooth')}
-          className="flex h-9 min-w-0 items-center gap-2 rounded-full border border-[color:var(--border-glass)] bg-white/[0.04] px-3 text-[11.5px] font-semibold text-text-muted transition active:scale-95"
-        >
-          <span
-            className={cn(
-              'h-2 w-2 shrink-0 rounded-full',
-              connected ? 'bg-sky-400 shadow-[0_0_8px_rgb(74_222_155/0.9)]' : 'bg-rose-400',
-            )}
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-text-muted" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search drinks..."
+            aria-label="Search drinks"
+            className="input h-11 pr-11 pl-11 text-[14px]"
           />
-          <span className="truncate">
-            {connected ? `Connected · ${bt.connectedDevice?.name ?? 'Asif_ESP32_RGB'}` : 'Tap to connect ESP32'}
-          </span>
-          <Bluetooth className="h-3.5 w-3.5 shrink-0 text-sky-400/80" />
-        </button>
-        {available.length > 0 && (
-          <span className="ml-auto inline-flex h-9 shrink-0 items-center rounded-full border border-sky-400/25 bg-sky-400/10 px-3 text-[11.5px] font-bold text-sky-300">
-            {available.length} ready
-          </span>
-        )}
-      </div>
-
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-text-muted" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search drinks you can make..."
-          aria-label="Search drinks"
-          className="input h-11 pr-11 pl-11 text-[14px]"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label="Clear search"
-            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-white/[0.06] p-1.5 text-text-muted transition active:scale-90"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-white/[0.06] p-1.5 text-text-muted transition active:scale-90"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <select
+          value={minRating}
+          onChange={(e) => setMinRating(Number(e.target.value))}
+          aria-label="Star rating"
+          className={cn(
+            'w-24 shrink-0 rounded-2xl border border-outline bg-[color:var(--input-bg)] px-3 text-[13px] font-bold outline-none focus:border-sky-400/60',
+            minRating > 0 && 'text-amber-400',
+          )}
+        >
+          {RATING_FILTERS.map((f) => (
+            <option key={f.min} value={f.min}>
+              {f.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <FilterRow label="Drink type">
         {types.map((t) => (
           <FilterChip key={t.name} active={activeType === t.name} onClick={() => setTypeFilter(t.name)}>
             {t.name} <span className="opacity-65">{t.count}</span>
-          </FilterChip>
-        ))}
-      </FilterRow>
-      <FilterRow label="Star rating">
-        {RATING_FILTERS.map((f) => (
-          <FilterChip key={f.min} active={minRating === f.min} onClick={() => setMinRating(f.min)}>
-            {f.label}
-            {f.min > 0 && <Star role="img" aria-label="stars" className="h-3.5 w-3.5" fill="currentColor" />}
           </FilterChip>
         ))}
       </FilterRow>
@@ -546,7 +528,7 @@ export function MakeDrinkPage() {
 
 function FilterRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
       {children}
     </div>
   );
@@ -567,7 +549,7 @@ function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12px] font-bold whitespace-nowrap transition active:scale-95',
+        'flex h-9 shrink-0 items-center gap-1 rounded-full border px-2 text-[11.5px] font-bold whitespace-nowrap transition active:scale-95',
         active
           ? 'border-transparent bg-gradient-to-b from-[#63edb1] to-[#34d399] text-[#03241a]'
           : 'border-[color:var(--border-glass)] bg-white/[0.03] text-text-muted hover:text-text',
