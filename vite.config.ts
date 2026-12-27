@@ -8,7 +8,8 @@ import { VitePWA } from 'vite-plugin-pwa';
  * Hosted at https://asif1001.github.io/bartendo/
  * Override with the BASE_PATH environment variable when hosting at a custom root.
  */
-const BASE_PATH = process.env.BASE_PATH ?? '/bartendo/';
+const NATIVE = process.env.NATIVE_APP === 'true';
+const BASE_PATH = NATIVE ? '/' : (process.env.BASE_PATH ?? '/bartendo/');
 
 export default defineConfig({
   base: BASE_PATH,
@@ -16,6 +17,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      // The phone apps carry their own files; a service worker could serve old ones after an update.
+      disable: NATIVE,
       registerType: 'autoUpdate',
       includeAssets: ['icons/**'],
       manifest: {

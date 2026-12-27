@@ -85,24 +85,21 @@ iOS Safari does not implement Web Bluetooth.
 
 ## 2. Android (Capacitor Native, preferred transport on phones)
 
-Prerequisites: JDK 21, Android Studio (SDK 34+), USB debugging enabled.
+`.github/workflows/mobile.yml` builds the app on GitHub and publishes the APK as a release:
+
+- from `main`: <https://github.com/asif1001/bartendo/releases/download/android/Bartendo.apk>
+- from a `claude/**` branch: the same file under the `android-preview` pre-release
+
+The build number is the workflow run number and the signing key is fixed
+(`android/app/sideload.keystore`), so a new APK installs over the old one and keeps the data.
+That key is public: use it for direct installs only. Google Play needs a private key.
+
+To build on your own computer (JDK 21 and Android Studio with SDK 36):
 
 ```bash
-npm install
-npm run build
-npx cap add android        # first time only
-npx cap sync               # after every web rebuild
-npx cap open android       # opens Android Studio
-```
-
-In Android Studio: *Build → Generate Signed App Bundle / APK*.
-
-Running a debug build straight to a device plugged in via USB:
-
-```bash
-cd android
-.\gradlew.bat assembleDebug
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+npm ci
+npm run cap:sync           # native web build (base path /, no service worker) + copy
+cd android && ./gradlew assembleRelease
 ```
 
 Runtime permissions (Android 12+): the app calls
@@ -114,13 +111,12 @@ README §9.
 
 ## 3. iPhone (Capacitor Native / CoreBluetooth)
 
-Native iOS compilation **requires macOS with Xcode 16+ (iOS 18 SDK)**.
+Native iOS compilation **requires macOS with Xcode 26+**. The same workflow compiles the iPhone app and opens it in
+a simulator on every change, but an installable file needs an Apple Developer membership for signing.
 
 ```bash
-npm install
-npm run build
-npx cap add ios            # first time only
-npx cap sync
+npm ci
+npm run cap:sync
 npx cap open ios           # opens Xcode
 ```
 
@@ -129,9 +125,9 @@ this in its pod, but double-check the app target):
 
 ```xml
 <key>NSBluetoothAlwaysUsageDescription</key>
-<string>Asif RGB Controller uses Bluetooth to connect to your ESP32 RGB LED.</string>
+<string>Bartendo uses Bluetooth to connect to your drink machine.</string>
 <key>NSBluetoothPeripheralUsageDescription</key>
-<string>Connects to your ESP32 RGB LED controller.</string>
+<string>Bartendo uses Bluetooth to connect to your drink machine.</string>
 ```
 
 Signing: select your Apple ID team in Xcode (free account works for personal

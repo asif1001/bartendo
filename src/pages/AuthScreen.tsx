@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, Lock, Mail, Martini, UserRound } from 'lucide-react';
 import type { useAuth } from '../hooks/useAuth';
@@ -140,7 +141,8 @@ export function AuthScreen({ auth }: { auth: ReturnType<typeof useAuth> }) {
           </button>
         </form>
 
-        {mode !== 'reset' && (
+        {/* Apple's sign-in window cannot open inside the phone apps. */}
+        {mode !== 'reset' && !Capacitor.isNativePlatform() && (
           <>
             <div className="my-4 flex items-center gap-3">
               <span className="h-px flex-1 bg-outline-soft" />

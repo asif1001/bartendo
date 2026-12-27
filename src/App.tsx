@@ -194,7 +194,7 @@ export default function App() {
           onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
         />
 
-        <header className="sticky top-0 z-30 -mx-4 flex items-center gap-3 border-b border-[color:var(--border-glass)] bg-[color:var(--nav-bg)] px-4 py-2.5 backdrop-blur-2xl">
+        <header className="sticky top-0 z-30 -mx-4 flex items-center gap-3 border-b border-[color:var(--border-glass)] bg-[color:var(--nav-bg)] px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-2xl">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400/20 to-sky-400/5 text-sky-400 ring-1 ring-sky-400/25 ring-inset">
             <Martini className="h-[22px] w-[22px]" strokeWidth={2.3} />
           </div>

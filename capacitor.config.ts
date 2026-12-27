@@ -8,7 +8,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  */
 const config: CapacitorConfig = {
   appId: 'com.asif.smartbartender',
-  appName: 'Smart Bartender',
+  appName: 'Bartendo',
   webDir: 'dist',
   backgroundColor: '#071224',
   android: {
@@ -16,7 +16,12 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: false,
   },
   ios: {
-    contentInset: 'always',
+    // The page keeps clear of the notch itself (safe-area insets in the CSS).
+    contentInset: 'never',
+  },
+  plugins: {
+    // Light status bar text on the app's dark header.
+    SystemBars: { style: 'DARK' },
   },
 };
 

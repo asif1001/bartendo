@@ -29,7 +29,7 @@ const ICON_STYLES: Record<ToastEntry['type'], string> = {
 /** Top-anchored auto-stacking notification host — dark glass pills. */
 export function Toasts({ toasts, onDismiss }: ToastsProps) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 px-4">
       {toasts.map((toast) => {
         const Icon = ICONS[toast.type];
         return (

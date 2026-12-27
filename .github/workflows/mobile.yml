@@ -1,0 +1,133 @@
+name: Phone apps
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'android/**'
+      - 'ios/**'
+      - 'index.html'
+      - 'package*.json'
+      - 'vite.config.ts'
+      - 'capacitor.config.ts'
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      APP_BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync android
+      - name: Build the APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../Bartendo.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Bartendo.apk
+
+  android-opens:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+      - name: Open the app in an emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          SDK=$ANDROID_HOME; BIN=$SDK/cmdline-tools/latest/bin
+          IMAGE='system-images;android-36;google_apis;x86_64'
+          yes | $BIN/sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | $BIN/avdmanager create avd -n phone -k "$IMAGE" -d pixel_7
+          $SDK/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          ADB=$SDK/platform-tools/adb
+          timeout 300 $ADB wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          $ADB install Bartendo.apk
+          $ADB shell am start -W -n com.asif.smartbartender/.MainActivity
+          sleep 40
+          $ADB exec-out screencap -p > android.png
+          $ADB logcat -d | grep -E "Capacitor|chromium|AndroidRuntime" | tail -60 || true
+          $ADB shell pidof com.asif.smartbartender
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-screen
+          path: android.png
+
+  iphone:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync ios
+      - name: Build without signing
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Open the app in a simulator
+        run: |
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" > /dev/null
+          xcrun simctl install "$ID" build/Build/Products/Release-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.asif.smartbartender
+          sleep 40
+          xcrun simctl io "$ID" screenshot iphone.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.asif.smartbartender
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-screen
+          path: iphone.png
+
+  publish:
+    needs: [android, android-opens]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref == 'refs/heads/main' && 'android' || 'android-preview' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+      - name: Publish the APK under a link that stays the same
+        run: |
+          NOTES="Build ${{ github.run_number }}. Download Bartendo.apk on an Android phone and open it to install."
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Bartendo for Android" --notes "$NOTES" \
+              $([ "$TAG" = android ] || echo --prerelease)
+          gh release edit "$TAG" --notes "$NOTES"
+          gh release upload "$TAG" Bartendo.apk --clobber

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>ASIF RGB Control</string>
+        <string>Bartendo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,9 +25,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Asif RGB Controller uses Bluetooth to connect to your ESP32 RGB LED.</string>
+	<string>Bartendo uses Bluetooth to connect to your drink machine.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>Connects to your ESP32 RGB LED controller.</string>
+	<string>Bartendo uses Bluetooth to connect to your drink machine.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos of your drinks and ingredients.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos for your drinks and ingredients.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -53,7 +57,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
