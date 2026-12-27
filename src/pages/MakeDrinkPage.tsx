@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { getAvailableRecipes, recipeType, sortByRating } from '../services/matching';
+import { getAvailableRecipes, recipeType, sortForMenu } from '../services/matching';
 import { pourRange, scaleIngredients } from '../services/scaling';
 import type { Recipe } from '../types/models';
 import { POUR_STEP_ML } from '../types/models';
@@ -55,8 +55,8 @@ export function MakeDrinkPage() {
 
   /** Step 1-7 of the spec: only fully matchable, valid recipes. */
   const available = useMemo(
-    () => sortByRating(getAvailableRecipes(data.allRecipes, data.pumps)),
-    [data.allRecipes, data.pumps],
+    () => sortForMenu(getAvailableRecipes(data.allRecipes, data.pumps), data.favourites),
+    [data.allRecipes, data.pumps, data.favourites],
   );
 
   const types = useMemo(() => {
@@ -338,7 +338,10 @@ export function MakeDrinkPage() {
   }
 
   /* ---------------------------- gallery view ---------------------------- */
-  const hero = filtered.find((r) => r.image);
+  const isFavourite = (r: Recipe) => data.favourites.includes(r.id);
+  // The big card never puts a non-favourite above the favourites.
+  const favouritesShown = filtered.some(isFavourite);
+  const hero = filtered.find((r) => r.image && (!favouritesShown || isFavourite(r)));
   const rest = hero ? filtered.filter((r) => r.id !== hero.id) : filtered;
 
   return (
@@ -427,7 +430,15 @@ export function MakeDrinkPage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#040a13] via-[#040a13]/45 to-black/5" />
                 <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-2.5 py-1 text-[10px] font-bold tracking-[0.12em] text-sky-200 uppercase backdrop-blur">
-                  <Sparkles className="h-3 w-3" /> Ready to pour
+                  {favouritesShown ? (
+                    <>
+                      <Heart className="h-3 w-3 fill-current" /> Your favourite
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3 w-3" /> Ready to pour
+                    </>
+                  )}
                 </div>
                 <div className="absolute inset-x-0 bottom-0 p-4 pt-16">
                   <p className="text-[24px] leading-tight font-extrabold tracking-[-0.02em] text-white">{hero.name}</p>

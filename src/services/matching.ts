@@ -54,9 +54,12 @@ export function recipeType(recipe: Recipe, ingredients: Map<string, Ingredient>)
   return spirits.length > 2 ? 'Mixed spirits' : spirits.join(' + ');
 }
 
-/** Best rated first, then by name. Unrated drinks come last. */
-export function sortByRating(recipes: Recipe[]): Recipe[] {
+/** Favourites first, then best rated, then by name. Unrated drinks come last. */
+export function sortForMenu(recipes: Recipe[], favouriteIds: string[] = []): Recipe[] {
+  const favourites = new Set(favouriteIds);
   return [...recipes].sort(
-    (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name),
+    (a, b) =>
+      Number(favourites.has(b.id)) - Number(favourites.has(a.id)) ||
+      (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name),
   );
 }
