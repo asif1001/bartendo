@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BottleWine, LockOpen, Martini, NotebookPen, Settings } from 'lucide-react';
+import { BookOpen, LockOpen, Martini, Settings, Wine } from 'lucide-react';
 import { BluetoothManager, type ManagerEvent } from './services/bluetooth/BluetoothManager';
 import { setPumpDirection } from './services/bluetooth/BLECommands';
 import { BluetoothIndicator } from './components/BluetoothIndicator';
@@ -20,8 +20,8 @@ import { AuthScreen } from './pages/AuthScreen';
 
 const TABS: Array<TabSpec<TabId>> = [
   { id: 'make', label: 'Make Drink', icon: Martini },
-  { id: 'shelves', label: 'Shelves', icon: BottleWine },
-  { id: 'recipes', label: 'Make Recipe', icon: NotebookPen },
+  { id: 'shelves', label: 'Shelves', icon: Wine },
+  { id: 'recipes', label: 'Make Recipe', icon: BookOpen },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
