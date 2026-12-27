@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAvailableRecipes, isRecipeValidForMatching, recipeType, sortByRating } from './matching';
+import { getAvailableRecipes, isRecipeValidForMatching, recipeType, sortForMenu } from './matching';
 import catalogue from '../data/defaultCatalogue.json';
 import type { PumpConfig } from '../types/pumps';
 import { MAX_POUR_ML, type Ingredient, type Recipe } from '../types/models';
@@ -136,7 +136,7 @@ describe('type and rating', () => {
   });
 
   it('lists the best rated drinks first', () => {
-    const top = sortByRating(recipes).slice(0, 5);
+    const top = sortForMenu(recipes).slice(0, 5);
     expect(names(top)).toEqual([
       'Screwdriver',
       'Vodka Cranberry',
@@ -144,5 +144,14 @@ describe('type and rating', () => {
       'Whiskey Highball',
       'Whiskey Sour',
     ]);
+  });
+
+  it('puts favourites above better rated drinks, best rated favourite first', () => {
+    const byRating = sortForMenu(recipes);
+    const worst = byRating[byRating.length - 1];
+    const middle = byRating.find((r) => r.rating === 4)!;
+    const sorted = sortForMenu(recipes, [worst.id, middle.id]);
+    expect(sorted.slice(0, 3)).toEqual([middle, worst, byRating[0]]);
+    expect(sorted).toHaveLength(recipes.length);
   });
 });
