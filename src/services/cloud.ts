@@ -11,7 +11,7 @@ import {
 } from 'firebase/firestore';
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, isFirebaseConfigured, storage } from './firebase';
-import { enqueueWrite, loadQueue, saveQueue } from './localStore';
+import { dropQueuedWrite, enqueueWrite, loadQueue, saveQueue } from './localStore';
 
 export interface CloudResult<T> {
   ok: boolean;
@@ -50,14 +50,16 @@ export function writeCloud(path: string, docId: string, data: Record<string, unk
   const run = async () => {
     try {
       if (data === null) await deleteDoc(doc(firestore, path, docId));
-      else await setDoc(doc(firestore, path, docId), data, { merge: true });
+      // Firestore rejects undefined values; JSON drops them.
+      else await setDoc(doc(firestore, path, docId), JSON.parse(JSON.stringify(data)), { merge: true });
       return true;
     } catch {
       return false;
     }
   };
   void run().then((ok) => {
-    if (!ok) enqueueWrite({ path, docId, data });
+    if (ok) dropQueuedWrite(path, docId);
+    else enqueueWrite({ path, docId, data });
   });
 }
 

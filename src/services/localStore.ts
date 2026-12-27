@@ -47,6 +47,13 @@ export function saveQueue(queue: PendingWrite[]): void {
   saveJSON('sync-queue', queue);
 }
 
+/** Forget a waiting write once a newer one for the same document went through. */
+export function dropQueuedWrite(path: string, docId: string): void {
+  const queue = loadQueue();
+  const rest = queue.filter((q) => !(q.path === path && q.docId === docId));
+  if (rest.length !== queue.length) saveQueue(rest);
+}
+
 export function enqueueWrite(entry: Omit<PendingWrite, 'id'>): void {
   const queue = loadQueue().filter(
     (q) => !(q.path === entry.path && q.docId === entry.docId),

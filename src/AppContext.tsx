@@ -21,6 +21,10 @@ export interface AppContextValue {
   notify: Notify;
   user: AppUser | null;
   goTab: (tab: TabId, shelvesIntent?: ShelvesIntent) => void;
+  /** Opens the recipe editor with this drink loaded. */
+  editRecipe: (recipeId: string) => void;
+  recipeToEdit: string | null;
+  clearRecipeToEdit: () => void;
   openSettings: (view: SettingsView) => void;
   shelvesIntent: ShelvesIntent;
   clearShelvesIntent: () => void;

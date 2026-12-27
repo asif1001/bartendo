@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CATALOGUE_VERSION, RETIRED_INGREDIENTS, SEED_INGREDIENTS, SEED_RECIPES } from '../data/seed';
 import type { Recipe } from '../types/models';
 import { defaultPumpConfigs } from '../types/pumps';
-import { buildIngredientList, buildRecipeList, isCurrentCatalogue } from './catalogue';
+import { buildIngredientList, buildRecipeList, findOriginal, isCurrentCatalogue } from './catalogue';
 
 const recipe = (id: string, patch: Partial<Recipe> = {}): Recipe => ({ ...SEED_RECIPES[0], id, ...patch });
 const ids = (list: Array<{ id: string }>) => list.map((i) => i.id);
@@ -29,6 +29,17 @@ describe('buildRecipeList', () => {
   it('shows a shared recipe once', () => {
     const list = buildRecipeList([recipe('personal-1', { sharedId: 'c1' })], [], [recipe('c1'), recipe('c2')], new Set());
     expect(ids(list)).toEqual(['personal-1', 'c2']);
+  });
+});
+
+describe('editing a shared drink', () => {
+  it('shows the edited copy instead of the original, which can still be found', () => {
+    const original = recipe('v01', { name: 'Original' });
+    const edited = recipe('v01', { name: 'Edited', source: 'personal' });
+    expect(buildRecipeList([edited], [original], [], new Set())).toEqual([edited]);
+    expect(findOriginal('v01', [original], [])).toBe(original);
+    expect(findOriginal('c1', [original], [recipe('c1')])?.id).toBe('c1');
+    expect(findOriginal('personal-1', [original], [])).toBeUndefined();
   });
 });
 

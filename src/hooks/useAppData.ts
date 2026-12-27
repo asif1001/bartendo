@@ -11,7 +11,7 @@ import {
   writeCloud,
 } from '../services/cloud';
 import { loadJSON, removeKey, saveJSON } from '../services/localStore';
-import { buildIngredientList, buildRecipeList, isCurrentCatalogue } from '../services/catalogue';
+import { buildIngredientList, buildRecipeList, findOriginal, isCurrentCatalogue } from '../services/catalogue';
 import {
   CATALOGUE_VERSION,
   RETIRED_INGREDIENTS,
@@ -48,6 +48,7 @@ export interface AppData {
   history: PreparationRecord[];
   cloudEnabled: boolean;
   saveRecipe: (recipe: Recipe, imageDataUrl?: string) => Promise<Recipe>;
+  originalRecipe: (recipeId: string) => Recipe | undefined;
   deleteRecipe: (recipeId: string) => void;
   /** Delete every personal recipe with its photo and shared copy; false if a shared copy remains. */
   deleteAllRecipes: () => Promise<boolean>;
@@ -256,6 +257,9 @@ export function useAppData(user: AppUser | null): AppData {
         writeCloud(`users/${uid}/recipes`, docId, {
           ...rest,
           recipeId: next.id,
+          // null clears a value the merged document may still hold
+          rating: next.rating ?? null,
+          base: next.base ?? null,
           image: isLocalOnlyImage ? null : next.image ?? null,
           ownerUid: uid,
           updatedAt: next.updatedAt,
@@ -266,6 +270,12 @@ export function useAppData(user: AppUser | null): AppData {
     [cloudEnabled, uid, k.recipes],
   );
 
+  /** The built-in or community drink behind a personal copy (undefined for own recipes). */
+  const originalRecipe = useCallback(
+    (recipeId: string) => findOriginal(recipeId, defaultRecipes, communityRecipes),
+    [defaultRecipes, communityRecipes],
+  );
+
   const deleteRecipe = useCallback(
     (recipeId: string) => {
       setPersonalRecipes((prev) => {
@@ -273,17 +283,20 @@ export function useAppData(user: AppUser | null): AppData {
         saveJSON(k.recipes, updated);
         return updated;
       });
-      setFavourites((prev) => {
-        const updated = prev.filter((f) => f !== recipeId);
-        saveJSON(k.favourites, updated);
-        return updated;
-      });
+      // Removing an edited copy brings the original back, so it stays a favourite.
+      if (!originalRecipe(recipeId)) {
+        setFavourites((prev) => {
+          const updated = prev.filter((f) => f !== recipeId);
+          saveJSON(k.favourites, updated);
+          return updated;
+        });
+      }
       if (cloudEnabled) {
         const docId = recipeId.startsWith('personal-') ? recipeId : `personal-${recipeId}`;
         writeCloud(`users/${uid}/recipes`, docId, null);
       }
     },
-    [cloudEnabled, uid, k.recipes, k.favourites],
+    [cloudEnabled, uid, k.recipes, k.favourites, originalRecipe],
   );
 
   const deleteAllRecipes = useCallback(async (): Promise<boolean> => {
@@ -532,6 +545,7 @@ export function useAppData(user: AppUser | null): AppData {
     preferences,
     history,
     cloudEnabled,
+    originalRecipe,
     saveRecipe,
     deleteRecipe,
     deleteAllRecipes,

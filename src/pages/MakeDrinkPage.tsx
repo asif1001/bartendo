@@ -6,6 +6,7 @@ import {
   Camera,
   ChevronDown,
   Heart,
+  Pencil,
   Play,
   Search,
   Sparkles,
@@ -34,7 +35,7 @@ const RATING_FILTERS = [
 ];
 
 export function MakeDrinkPage() {
-  const { data, bt, notify, goTab, openSettings } = useApp();
+  const { data, bt, notify, goTab, editRecipe, openSettings } = useApp();
   const connected = bt.connectionState === 'connected';
 
   const [query, setQuery] = useState('');
@@ -163,6 +164,15 @@ export function MakeDrinkPage() {
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => editRecipe(selected.id)}
+                aria-label="Edit recipe"
+                title="Edit recipe"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-md transition active:scale-90"
+              >
+                <Pencil className="h-5 w-5" />
+              </button>
               <button
                 type="button"
                 onClick={() => drinkPhotoRef.current?.click()}
