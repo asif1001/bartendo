@@ -18,6 +18,9 @@
  *   3. Upserts defaultIngredients/{id} with metadata + imagePath + image
  *   4. Upserts defaultRecipes/{id} (no base64 — only imagePath / public URLs)
  *
+ *   5. Deletes the default documents of drinks and ingredients that were retired
+ *      from the workbook
+ *
  * Personal recipes and user data are never touched.
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -52,6 +55,9 @@ if (dryRun) {
   }
   console.log(`[dry-run] ${uploaded} ingredient images found in public/, ${missing} missing.`);
   console.log(`[dry-run] would upsert ${catalogue.ingredients.length} defaultIngredients and ${catalogue.recipes.length} defaultRecipes into bucket ${BUCKET}.`);
+  console.log(
+    `[dry-run] would delete ${catalogue.retired.recipeIds.length} retired defaultRecipes and ${catalogue.retired.ingredients.length} retired defaultIngredients.`,
+  );
   process.exit(0);
 }
 
@@ -113,9 +119,8 @@ for (const chunk of bunches(catalogue.ingredients, 400)) {
         colour: ing.colour,
         source: 'default',
         isActive: true,
-        defaultSmallMl: ing.defaultSmallMl,
-        defaultMediumMl: ing.defaultMediumMl,
-        defaultLargeMl: ing.defaultLargeMl,
+        defaultMl: ing.defaultMl,
+        catalogueVersion: catalogue.catalogueVersion,
         imagePath: img?.imagePath ?? null,
         image: img?.image ?? null,
         updatedAt: new Date().toISOString(),
@@ -142,10 +147,11 @@ for (const chunk of bunches(catalogue.recipes, 400)) {
         imagePath: r.image ? `public/${r.image}` : null,
         image: null,
         ingredients: r.ingredients,
-        totalSmallMl: r.totalSmallMl,
-        totalMediumMl: r.totalMediumMl,
-        totalLargeMl: r.totalLargeMl,
-        variantKind: r.variantKind,
+        totalMl: r.totalMl,
+        rating: r.rating,
+        base: r.base ?? null,
+        sourceRecipeId: r.sourceRecipeId,
+        catalogueVersion: catalogue.catalogueVersion,
         isActive: true,
         version: 1,
         updatedAt: new Date().toISOString(),
@@ -156,4 +162,15 @@ for (const chunk of bunches(catalogue.recipes, 400)) {
   await batch.commit();
 }
 console.log(`Wrote ${catalogue.recipes.length} defaultRecipes.`);
+console.log('Deleting retired default documents…');
+const retiredRefs = [
+  ...catalogue.retired.recipeIds.map((id) => db.collection('defaultRecipes').doc(id)),
+  ...catalogue.retired.ingredients.map((i) => db.collection('defaultIngredients').doc(i.id)),
+];
+for (const chunk of bunches(retiredRefs, 400)) {
+  const batch = db.batch();
+  for (const ref of chunk) batch.delete(ref);
+  await batch.commit();
+}
+console.log(`Deleted up to ${retiredRefs.length} retired documents.`);
 console.log('Done. Personal recipes were not touched.');

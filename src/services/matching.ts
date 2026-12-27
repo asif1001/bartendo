@@ -6,7 +6,7 @@
  * never needs the network.
  */
 import type { PumpConfig } from '../types/pumps';
-import type { Recipe } from '../types/models';
+import type { Ingredient, Recipe } from '../types/models';
 import { MAX_RECIPE_INGREDIENTS, MIN_RECIPE_INGREDIENTS } from '../types/models';
 
 export function availableIngredientIds(pumps: PumpConfig[]): Set<string> {
@@ -39,4 +39,24 @@ export function getAvailableRecipes(recipes: Recipe[], pumps: PumpConfig[]): Rec
 /** Find the pump currently dispensing an ingredient. */
 export function pumpForIngredient(pumps: PumpConfig[], ingredientId: string): PumpConfig | undefined {
   return pumps.find((p) => p.isEnabled && p.ingredientId === ingredientId);
+}
+
+/** Drink type used by the filter: the alcohol base, or Mocktail. */
+export function recipeType(recipe: Recipe, ingredients: Map<string, Ingredient>): string {
+  if (recipe.base) return recipe.base;
+  if (recipe.category === 'mocktail') return 'Mocktail';
+  const spirits = recipe.ingredients
+    .map((row) => ingredients.get(row.ingredientId))
+    .filter((ing) => ing?.category === 'spirit')
+    .map((ing) => ing!.name)
+    .sort();
+  if (spirits.length === 0) return 'Other cocktails';
+  return spirits.length > 2 ? 'Mixed spirits' : spirits.join(' + ');
+}
+
+/** Best rated first, then by name. Unrated drinks come last. */
+export function sortByRating(recipes: Recipe[]): Recipe[] {
+  return [...recipes].sort(
+    (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name),
+  );
 }

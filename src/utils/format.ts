@@ -3,6 +3,11 @@ export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
+/** Amount with at most one decimal, e.g. 40 or 37.5. */
+export function formatMl(ml: number): string {
+  return String(Math.round(ml * 10) / 10);
+}
+
 /** Human "x seconds/minutes ago" from an ISO timestamp. */
 export function timeAgo(iso: string | null): string {
   if (!iso) return 'Never';

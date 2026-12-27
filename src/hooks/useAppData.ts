@@ -1,15 +1,24 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isFirebaseConfigured } from '../services/firebase';
 import {
+  deleteUserImage,
   fetchCollection,
   fetchDocument,
   flushQueue,
+  removeCommunityRecipe,
   uploadCommunityImage,
   uploadUserImage,
   writeCloud,
 } from '../services/cloud';
-import { loadJSON, saveJSON } from '../services/localStore';
-import { SEED_INGREDIENTS, SEED_RECIPES } from '../data/seed';
+import { loadJSON, removeKey, saveJSON } from '../services/localStore';
+import { buildIngredientList, buildRecipeList, isCurrentCatalogue } from '../services/catalogue';
+import {
+  CATALOGUE_VERSION,
+  RETIRED_INGREDIENTS,
+  RETIRED_RECIPE_IDS,
+  SEED_INGREDIENTS,
+  SEED_RECIPES,
+} from '../data/seed';
 import type { AppUser } from './useAuth';
 import type {
   Ingredient,
@@ -21,6 +30,8 @@ import { DEFAULT_PREFERENCES, withTotals } from '../types/models';
 import { normalizePumps, type PumpConfig } from '../types/pumps';
 
 const DEVICE_ID = 'esp32';
+const DEFAULT_INGREDIENTS_KEY = `defaultIngredients:catalogue-${CATALOGUE_VERSION}`;
+const DEFAULT_RECIPES_KEY = `defaultRecipes:catalogue-${CATALOGUE_VERSION}`;
 
 export interface AppData {
   ready: boolean;
@@ -38,6 +49,8 @@ export interface AppData {
   cloudEnabled: boolean;
   saveRecipe: (recipe: Recipe, imageDataUrl?: string) => Promise<Recipe>;
   deleteRecipe: (recipeId: string) => void;
+  /** Delete every personal recipe with its photo and shared copy; false if a shared copy remains. */
+  deleteAllRecipes: () => Promise<boolean>;
   /** Share a personal recipe (with its photo) to the community catalogue. */
   shareRecipe: (recipe: Recipe) => Promise<{ ok: boolean; error?: string; sharedId?: string }>;
   toggleFavourite: (recipeId: string) => void;
@@ -64,10 +77,10 @@ export function useAppData(user: AppUser | null): AppData {
 
   const [ready, setReady] = useState(false);
   const [defaultIngredients, setDefaultIngredients] = useState<Ingredient[]>(() =>
-    loadJSON('defaultIngredients:v3', SEED_INGREDIENTS),
+    loadJSON(DEFAULT_INGREDIENTS_KEY, SEED_INGREDIENTS),
   );
   const [defaultRecipes, setDefaultRecipes] = useState<Recipe[]>(() =>
-    loadJSON('defaultRecipes:v3', SEED_RECIPES),
+    loadJSON(DEFAULT_RECIPES_KEY, SEED_RECIPES),
   );
   const [personalIngredients, setPersonalIngredients] = useState<Ingredient[]>([]);
   const [personalRecipes, setPersonalRecipes] = useState<Recipe[]>([]);
@@ -86,6 +99,8 @@ export function useAppData(user: AppUser | null): AppData {
   useEffect(() => {
     let cancelled = false;
     setReady(false);
+    removeKey('defaultIngredients:v3');
+    removeKey('defaultRecipes:v3');
     if (!uid) {
       setReady(true);
       return;
@@ -111,8 +126,8 @@ export function useAppData(user: AppUser | null): AppData {
           fetchCollection<PumpConfig & { pumpNumber?: number }>(`users/${uid}/devices/${DEVICE_ID}/pumps`),
           fetchDocument<Partial<Preferences>>(`users/${uid}/preferences/main`),
           fetchCollection<PreparationRecord>(`users/${uid}/history`),
-          fetchCollection<Ingredient & { ingredientId?: string }>('defaultIngredients'),
-          fetchCollection<Recipe & { recipeId?: string }>('defaultRecipes'),
+          fetchCollection<Ingredient & { ingredientId?: string; catalogueVersion?: number }>('defaultIngredients'),
+          fetchCollection<Recipe & { recipeId?: string; catalogueVersion?: number }>('defaultRecipes'),
           fetchCollection<Recipe & { recipeId?: string }>('communityRecipes'),
         ]);
       if (cancelled || uidRef.current !== uid) return;
@@ -125,23 +140,26 @@ export function useAppData(user: AppUser | null): AppData {
         saveJSON('communityRecipes:v1', mapped);
       }
 
-      if (cloudDefaultsIng.ok && cloudDefaultsIng.data && cloudDefaultsIng.data.length > 0) {
-        const mapped = cloudDefaultsIng.data.map((d) => {
+      // Documents from an older catalogue may still be in Firestore; skip them.
+      const currentIngredients = (cloudDefaultsIng.data ?? []).filter(isCurrentCatalogue);
+      const currentRecipes = (cloudDefaultsRec.data ?? []).filter(isCurrentCatalogue);
+      if (currentIngredients.length > 0) {
+        const mapped = currentIngredients.map((d) => {
           const id = d.id ?? d.ingredientId ?? '';
           const seeded = SEED_INGREDIENTS.find((s) => s.id === id);
           return { ...d, id, image: d.image ?? seeded?.image };
         });
         setDefaultIngredients(mapped);
-        saveJSON('defaultIngredients:v3', mapped);
+        saveJSON(DEFAULT_INGREDIENTS_KEY, mapped);
       }
-      if (cloudDefaultsRec.ok && cloudDefaultsRec.data && cloudDefaultsRec.data.length > 0) {
-        const mapped = cloudDefaultsRec.data.map((d) => {
+      if (currentRecipes.length > 0) {
+        const mapped = currentRecipes.map((d) => {
           const id = d.id ?? d.recipeId ?? '';
           const seeded = SEED_RECIPES.find((s) => s.id === id);
           return withTotals({ ...d, id, image: d.image ?? seeded?.image });
         });
         setDefaultRecipes(mapped);
-        saveJSON('defaultRecipes:v3', mapped);
+        saveJSON(DEFAULT_RECIPES_KEY, mapped);
       }
 
       if (cloudIng.ok && cloudIng.data) {
@@ -268,6 +286,22 @@ export function useAppData(user: AppUser | null): AppData {
     [cloudEnabled, uid, k.recipes, k.favourites],
   );
 
+  const deleteAllRecipes = useCallback(async (): Promise<boolean> => {
+    for (const { id } of personalRecipes) {
+      deleteRecipe(id);
+      if (cloudEnabled) void deleteUserImage(`users/${uid}/recipes/${id}/cover.jpg`);
+    }
+    const shared = cloudEnabled ? communityRecipes.filter((r) => r.ownerUid === uid) : [];
+    const results = await Promise.all(shared.map((r) => removeCommunityRecipe(uid, r.id)));
+    const removed = new Set(shared.filter((_, i) => results[i]).map((r) => r.id));
+    setCommunityRecipes((prev) => {
+      const updated = prev.filter((r) => !removed.has(r.id));
+      saveJSON('communityRecipes:v1', updated);
+      return updated;
+    });
+    return removed.size === shared.length;
+  }, [cloudEnabled, uid, personalRecipes, communityRecipes, deleteRecipe]);
+
   const shareRecipe = useCallback(
     async (recipe: Recipe): Promise<{ ok: boolean; error?: string; sharedId?: string }> => {
       if (!cloudEnabled || !uid) {
@@ -301,10 +335,8 @@ export function useAppData(user: AppUser | null): AppData {
         ownerUid: uid,
         image: imageUrl,
         ingredients: shared.ingredients,
-        totalSmallMl: shared.totalSmallMl,
-        totalMediumMl: shared.totalMediumMl,
-        totalLargeMl: shared.totalLargeMl,
-        variantKind: shared.variantKind ?? 'glass',
+        totalMl: shared.totalMl,
+        ...(shared.rating ? { rating: shared.rating } : {}),
         isActive: true,
         version: 1,
         createdAt: new Date().toISOString(),
@@ -469,30 +501,22 @@ export function useAppData(user: AppUser | null): AppData {
     [cloudEnabled, uid, k.history],
   );
 
-  const allIngredients = useMemo(() => {
-    const map = new Map<string, Ingredient>();
-    for (const i of [...personalIngredients, ...defaultIngredients]) {
-      if (!map.has(i.id)) map.set(i.id, i);
-    }
-    return [...map.values()].filter((i) => i.isActive);
-  }, [personalIngredients, defaultIngredients]);
+  const allRecipes = useMemo(
+    () => buildRecipeList(personalRecipes, defaultRecipes, communityRecipes, RETIRED_RECIPE_IDS),
+    [personalRecipes, defaultRecipes, communityRecipes],
+  );
 
-  const allRecipes = useMemo(() => {
-    const map = new Map<string, Recipe>();
-    // personal first (personal recipe or per-user override of a default recipe)
-    const sharedIds = new Set(
-      personalRecipes.map((r) => r.sharedId).filter((x): x is string => Boolean(x)),
-    );
-    for (const r of [...personalRecipes, ...defaultRecipes]) {
-      if (!map.has(r.id)) map.set(r.id, r);
-    }
-    // community recipes (skip the sharer's own copy, already shown as personal)
-    for (const r of communityRecipes) {
-      if (sharedIds.has(r.id)) continue;
-      if (!map.has(r.id)) map.set(r.id, { ...r, source: 'community' });
-    }
-    return [...map.values()];
-  }, [personalRecipes, defaultRecipes, communityRecipes]);
+  const allIngredients = useMemo(
+    () =>
+      buildIngredientList(
+        personalIngredients,
+        defaultIngredients,
+        RETIRED_INGREDIENTS,
+        [...allRecipes, ...personalRecipes],
+        pumps,
+      ),
+    [personalIngredients, defaultIngredients, allRecipes, personalRecipes, pumps],
+  );
 
   return {
     ready,
@@ -510,6 +534,7 @@ export function useAppData(user: AppUser | null): AppData {
     cloudEnabled,
     saveRecipe,
     deleteRecipe,
+    deleteAllRecipes,
     shareRecipe,
     toggleFavourite,
     saveIngredient,

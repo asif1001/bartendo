@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,32 +8,42 @@ import {
   Play,
   Search,
   Sparkles,
+  Star,
   TriangleAlert,
   X,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { getAvailableRecipes } from '../services/matching';
-import type { GlassSize, Recipe } from '../types/models';
-import { GLASS_CAPACITY, GLASS_LABEL } from '../types/models';
+import { getAvailableRecipes, recipeType, sortByRating } from '../services/matching';
+import { pourRange, scaleIngredients } from '../services/scaling';
+import type { Recipe } from '../types/models';
+import { POUR_STEP_ML } from '../types/models';
 import { buildPourItems } from '../services/pourEngine';
 import { Photo, IngredientPhoto } from '../components/Photo';
 import { Card } from '../components/Card';
 import { compressImageFile } from '../utils/image';
-import { cn } from '../utils/format';
+import { Stars } from '../components/Stars';
+import { cn, formatMl } from '../utils/format';
 import { PourView } from './PourView';
 
-type CategoryFilter = 'all' | 'cocktail' | 'mocktail';
-const SIZES: GlassSize[] = ['small', 'medium', 'large'];
+const ALL_TYPES = 'All';
+const RATING_FILTERS = [
+  { min: 0, label: 'Any rating' },
+  { min: 5, label: '5' },
+  { min: 4, label: '4+' },
+  { min: 3, label: '3+' },
+];
 
 export function MakeDrinkPage() {
   const { data, bt, notify, goTab, openSettings } = useApp();
   const connected = bt.connectionState === 'connected';
 
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<CategoryFilter>('all');
+  const [typeFilter, setTypeFilter] = useState(ALL_TYPES);
+  const [minRating, setMinRating] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [size, setSize] = useState<GlassSize>('medium');
-  const [pour, setPour] = useState<{ recipe: Recipe; size: GlassSize } | null>(null);
+  /** Serve chosen on the slider; null = the recipe's default serve. */
+  const [chosenMl, setChosenMl] = useState<number | null>(null);
+  const [pour, setPour] = useState<{ recipe: Recipe; targetMl: number } | null>(null);
   const drinkPhotoRef = useRef<HTMLInputElement | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
 
@@ -44,21 +54,44 @@ export function MakeDrinkPage() {
 
   /** Step 1-7 of the spec: only fully matchable, valid recipes. */
   const available = useMemo(
-    () => getAvailableRecipes(data.allRecipes, data.pumps),
+    () => sortByRating(getAvailableRecipes(data.allRecipes, data.pumps)),
     [data.allRecipes, data.pumps],
   );
+
+  const types = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of available) {
+      const type = recipeType(r, ingredientMap);
+      counts.set(type, (counts.get(type) ?? 0) + 1);
+    }
+    return [
+      { name: ALL_TYPES, count: available.length },
+      ...[...counts].map(([name, count]) => ({ name, count })).sort(
+        (a, b) => a.name.split('+').length - b.name.split('+').length || a.name.localeCompare(b.name),
+      ),
+    ];
+  }, [available, ingredientMap]);
+  // The chosen type can disappear when the shelf changes.
+  const activeType = types.some((t) => t.name === typeFilter) ? typeFilter : ALL_TYPES;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return available.filter((r) => {
-      if (category !== 'all' && r.category !== category) return false;
+      const type = recipeType(r, ingredientMap);
+      if (activeType !== ALL_TYPES && type !== activeType) return false;
+      if ((r.rating ?? 0) < minRating) return false;
       if (!q) return true;
-      if (r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)) return true;
+      if ([r.name, r.description, type].some((text) => text.toLowerCase().includes(q))) return true;
       return r.ingredients.some((i) =>
         (ingredientMap.get(i.ingredientId)?.name ?? '').toLowerCase().includes(q),
       );
     });
-  }, [available, category, query, ingredientMap]);
+  }, [available, activeType, minRating, query, ingredientMap]);
+
+  const openDrink = (id: string) => {
+    setSelectedId(id);
+    setChosenMl(null);
+  };
 
   const selected = selectedId ? available.find((r) => r.id === selectedId) : undefined;
 
@@ -74,7 +107,7 @@ export function MakeDrinkPage() {
     return (
       <PourView
         recipe={pour.recipe}
-        size={pour.size}
+        targetMl={pour.targetMl}
         onExit={() => {
           setPour(null);
           setSelectedId(null);
@@ -85,42 +118,25 @@ export function MakeDrinkPage() {
 
   /* ----------------------------- detail view ---------------------------- */
   if (selected) {
-    const variantKind = selected.variantKind ?? 'glass';
-    const sizeOptions: Array<{ key: GlassSize; label: string; ml: number }> =
-      variantKind === 'strength'
-        ? [
-            { key: 'small', label: 'Light', ml: selected.totalSmallMl },
-            { key: 'medium', label: 'Standard', ml: selected.totalMediumMl },
-            { key: 'large', label: 'Hard', ml: selected.totalLargeMl },
-          ]
-        : variantKind === 'single'
-          ? [{ key: 'medium', label: 'Standard', ml: selected.totalMediumMl }]
-          : SIZES.map((s) => ({
-              key: s,
-              label: GLASS_LABEL[s],
-              ml: s === 'small' ? selected.totalSmallMl : s === 'medium' ? selected.totalMediumMl : selected.totalLargeMl,
-            }));
-    const activeSize = sizeOptions.some((o) => o.key === size) ? size : 'medium';
-    const total =
-      activeSize === 'small' ? selected.totalSmallMl : activeSize === 'medium' ? selected.totalMediumMl : selected.totalLargeMl;
-    const capacity = GLASS_CAPACITY[activeSize];
-    const sizeHeading = variantKind === 'strength' ? 'Strength' : variantKind === 'single' ? 'Serve' : 'Glass Size';
+    const range = pourRange(selected);
+    const targetMl = chosenMl ?? range.initial;
+    const percent = Math.round((targetMl / selected.totalMl) * 100);
+    const scaled = scaleIngredients(selected, targetMl);
+    const alcoholMl = scaled
+      .filter((row) => ingredientMap.get(row.ingredientId)?.isAlcoholic)
+      .reduce((sum, row) => sum + row.ml, 0);
     const isFav = data.favourites.includes(selected.id);
-    const plan = buildPourItems(selected, activeSize, data.pumps);
-    // Glass capacities apply to glass-sized recipes (personal recipes).
-    // Workbook strength recipes are authored for their own serve sizes.
-    const overCapacity = variantKind === 'glass' && total > capacity;
+    const plan = buildPourItems(selected, targetMl, data.pumps);
     // Get Ready (priming) and Clean Up are OPTIONAL helpers — they never block a pour.
     const canPour =
       connected &&
       plan.missing.length === 0 &&
       plan.uncalibrated.length === 0 &&
-      !overCapacity &&
       plan.items.length > 0;
 
     const startPour = () => {
       if (!canPour) return;
-      setPour({ recipe: selected, size: activeSize });
+      setPour({ recipe: selected, targetMl });
     };
 
     return (
@@ -188,51 +204,59 @@ export function MakeDrinkPage() {
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 pt-14">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-sky-200 uppercase backdrop-blur">
-              {selected.category === 'cocktail' ? 'Cocktail' : 'Mocktail'}
+              {recipeType(selected, ingredientMap)}
             </span>
             <h1 className="mt-2 text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-white">
               {selected.name}
             </h1>
+            <Stars rating={selected.rating} className="mt-1.5 text-[16px]" />
             <p className="mt-1 max-w-[92%] text-[12.5px] leading-snug text-white/70">{selected.description}</p>
           </div>
         </div>
 
-        {/* Serve / strength / glass size */}
-        <div>
-          <div className="mb-2 flex items-baseline justify-between px-1">
-            <h2 className="section-title">{sizeHeading}</h2>
-            <span className="text-[11px] font-medium text-text-muted">
-              {variantKind === 'strength'
-                ? 'Spirit strength · mixers unchanged'
-                : variantKind === 'single'
-                  ? 'Ready-to-pour serve'
-                  : `${sizeOptions.length} glass sizes`}
+        {/* Serve size */}
+        <Card>
+          <div className="flex items-end justify-between">
+            <label htmlFor="serve-size" className="section-title">
+              Drink size
+            </label>
+            <span className="text-right">
+              <span className="text-[30px] leading-none font-extrabold tracking-tight tabular-nums">
+                {formatMl(targetMl)}
+              </span>
+              <span className="ml-1 text-[14px] font-bold text-text-muted">mL</span>
             </span>
           </div>
-          <div className={cn('grid gap-2', sizeOptions.length === 1 ? 'grid-cols-1' : 'grid-cols-3')}>
-            {sizeOptions.map((opt) => {
-              const active = activeSize === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setSize(opt.key)}
-                  className={cn(
-                    'relative flex h-[66px] flex-col items-center justify-center gap-0.5 rounded-2xl border text-[13px] font-bold transition active:scale-[0.97]',
-                    active
-                      ? 'border-sky-400/80 bg-sky-400/[0.12] text-sky-200 shadow-[0_0_0_3px_rgb(74_222_155/0.10)]'
-                      : 'border-[color:var(--border-glass)] bg-[color:var(--card-top)] text-text',
-                  )}
-                >
-                  <span>{opt.label}</span>
-                  <span className={cn('text-[11px] font-semibold', active ? 'text-sky-300/85' : 'text-text-muted')}>
-                    {opt.ml} mL
-                  </span>
-                </button>
-              );
-            })}
+          <input
+            id="serve-size"
+            type="range"
+            min={range.min}
+            max={range.max}
+            step={POUR_STEP_ML}
+            value={targetMl}
+            onChange={(e) => setChosenMl(Number(e.target.value))}
+            aria-valuetext={`${formatMl(targetMl)} mL`}
+            className="mt-3 h-8 w-full cursor-pointer accent-sky-400"
+          />
+          <div className="flex justify-between text-[11px] font-semibold text-text-muted">
+            <span>{formatMl(range.min)} mL</span>
+            <span>{range.max} mL</span>
           </div>
-        </div>
+          <div className="mt-2 flex h-8 items-center justify-between text-[12px] text-text-muted">
+            <span>
+              {targetMl === range.initial ? 'Default recipe size' : `${percent}% of every ingredient`}
+            </span>
+            {targetMl !== range.initial && (
+              <button
+                type="button"
+                onClick={() => setChosenMl(null)}
+                className="shrink-0 rounded-full bg-sky-400/10 px-3 py-1.5 font-bold text-sky-300 transition active:scale-95"
+              >
+                Reset to {formatMl(range.initial)} mL
+              </button>
+            )}
+          </div>
+        </Card>
 
         {/* Ingredients */}
         <Card className="!p-0">
@@ -241,9 +265,8 @@ export function MakeDrinkPage() {
             <span className="pill">{selected.ingredients.length} items</span>
           </div>
           <div className="px-2">
-            {selected.ingredients.map((row) => {
+            {scaled.map((row) => {
               const ing = ingredientMap.get(row.ingredientId);
-              const ml = activeSize === 'small' ? row.smallMl : activeSize === 'medium' ? row.mediumMl : row.largeMl;
               return (
                 <div
                   key={row.ingredientId}
@@ -253,16 +276,20 @@ export function MakeDrinkPage() {
                   <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
                     {ing?.name ?? row.ingredientId}
                   </span>
-                  <span className="text-[14px] font-bold text-sky-300 tabular-nums">{ml} mL</span>
+                  <span className="text-[14px] font-bold text-sky-300 tabular-nums">{formatMl(row.ml)} mL</span>
                 </div>
               );
             })}
           </div>
           <div className="mt-2 flex items-center justify-between rounded-b-3xl border-t border-[color:var(--border-glass)] bg-white/[0.025] px-4 py-3.5">
             <span className="text-[13px] font-bold tracking-wide text-text-muted uppercase">Total</span>
-            <span className={cn('text-[17px] font-extrabold tabular-nums', overCapacity ? 'text-rose-400' : 'text-text')}>
-              {total} mL
-              {overCapacity && <span className="ml-1 text-[12px] font-semibold text-rose-300">/ {capacity} mL</span>}
+            <span className="text-right">
+              <span className="block text-[17px] font-extrabold tabular-nums">{formatMl(targetMl)} mL</span>
+              {alcoholMl > 0 && (
+                <span className="block text-[11px] font-semibold text-text-muted">
+                  of which alcohol: {formatMl(alcoholMl)} mL
+                </span>
+              )}
             </span>
           </div>
         </Card>
@@ -270,9 +297,6 @@ export function MakeDrinkPage() {
         {/* Pre-pour validation */}
         {!canPour && (
           <div className="space-y-2">
-            {overCapacity && (
-              <IssueRow text={`Recipe volume (${total} mL) exceeds the ${GLASS_LABEL[activeSize]} glass (${capacity} mL).`} />
-            )}
             {!connected && (
               <IssueRow
                 text="ESP32 is not connected."
@@ -301,8 +325,8 @@ export function MakeDrinkPage() {
 
         <p className="flex items-start gap-2 px-1 text-[12px] leading-snug text-text-muted">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-          Place the correct empty {variantKind === 'glass' ? `${GLASS_LABEL[activeSize]} ` : ''}glass under
-          the dispensing outlet before pouring.
+          Place an empty glass that holds more than {formatMl(targetMl)} mL under the dispensing outlet
+          before pouring.
         </p>
 
         <button type="button" onClick={startPour} disabled={!canPour} className="btn-primary h-14 w-full text-[16px]">
@@ -372,45 +396,21 @@ export function MakeDrinkPage() {
         )}
       </div>
 
-      <div className="flex gap-2">
-        {(
-          [
-            { id: 'all', label: 'All', count: available.length },
-            {
-              id: 'cocktail',
-              label: 'Cocktails',
-              count: available.filter((r) => r.category === 'cocktail').length,
-            },
-            {
-              id: 'mocktail',
-              label: 'Mocktails',
-              count: available.filter((r) => r.category === 'mocktail').length,
-            },
-          ] as const
-        ).map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => setCategory(c.id)}
-            className={cn(
-              'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border text-[12.5px] font-bold transition active:scale-95',
-              category === c.id
-                ? 'border-transparent bg-gradient-to-b from-[#63edb1] to-[#34d399] text-[#03241a] shadow-[0_8px_20px_-10px_rgb(52_211_155/0.7)]'
-                : 'border-[color:var(--border-glass)] bg-white/[0.03] text-text-muted hover:text-text',
-            )}
-          >
-            {c.label}
-            <span
-              className={cn(
-                'rounded-full px-1.5 py-px text-[10.5px] font-extrabold tabular-nums',
-                category === c.id ? 'bg-[#03241a]/15 text-[#03241a]' : 'bg-white/[0.07] text-text-muted',
-              )}
-            >
-              {c.count}
-            </span>
-          </button>
+      <FilterRow label="Drink type">
+        {types.map((t) => (
+          <FilterChip key={t.name} active={activeType === t.name} onClick={() => setTypeFilter(t.name)}>
+            {t.name} <span className="opacity-65">{t.count}</span>
+          </FilterChip>
         ))}
-      </div>
+      </FilterRow>
+      <FilterRow label="Star rating">
+        {RATING_FILTERS.map((f) => (
+          <FilterChip key={f.min} active={minRating === f.min} onClick={() => setMinRating(f.min)}>
+            {f.label}
+            {f.min > 0 && <Star role="img" aria-label="stars" className="h-3.5 w-3.5" fill="currentColor" />}
+          </FilterChip>
+        ))}
+      </FilterRow>
 
       {available.length === 0 ? (
         <EmptyDrinks onGoShelves={() => goTab('shelves')} hasAnyAssignment={data.pumps.some((p) => p.ingredientId)} />
@@ -420,16 +420,10 @@ export function MakeDrinkPage() {
             <Search className="h-5 w-5" />
           </div>
           <p className="mt-3 text-[14px] font-bold">
-            {query.trim()
-              ? `No drinks match “${query.trim()}”`
-              : category === 'cocktail'
-                ? 'No cocktails match your shelf ingredients'
-                : category === 'mocktail'
-                  ? 'No mocktails match your shelf ingredients'
-                  : 'No matching drinks'}
+            {query.trim() ? `No drinks match “${query.trim()}”` : 'No drinks match these filters'}
           </p>
           <p className="mx-auto mt-1 max-w-[280px] text-[12px] leading-snug text-text-muted">
-            Categories and search only look inside the {available.length} drink
+            Filters and search only look inside the {available.length} drink
             {available.length === 1 ? '' : 's'} you can pour right now with the ingredients on
             your shelves.
           </p>
@@ -437,7 +431,8 @@ export function MakeDrinkPage() {
             type="button"
             onClick={() => {
               setQuery('');
-              setCategory('all');
+              setTypeFilter(ALL_TYPES);
+              setMinRating(0);
             }}
             className="mt-3 rounded-full bg-sky-400/10 px-4 py-2 text-[12px] font-bold text-sky-300 transition active:scale-95"
           >
@@ -450,10 +445,7 @@ export function MakeDrinkPage() {
             <div className="relative overflow-hidden rounded-[28px] border border-[color:var(--border-glass)] shadow-[0_30px_60px_-28px_rgb(0_0_0/0.9)]">
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedId(hero.id);
-                  setSize('medium');
-                }}
+                onClick={() => openDrink(hero.id)}
                 className="group relative block w-full text-left"
               >
                 <Photo
@@ -467,8 +459,9 @@ export function MakeDrinkPage() {
                 </div>
                 <div className="absolute inset-x-0 bottom-0 p-4 pt-16">
                   <p className="text-[24px] leading-tight font-extrabold tracking-[-0.02em] text-white">{hero.name}</p>
+                  <Stars rating={hero.rating} className="mt-1 text-[14px]" />
                   <p className="mt-1 text-[11.5px] font-semibold tracking-wide text-white/70 uppercase">
-                    {hero.category} · {hero.variantKind === 'strength' ? `${hero.totalMediumMl} mL standard` : `${hero.totalMediumMl} mL`} · {hero.ingredients.length} ingredients
+                    {recipeType(hero, ingredientMap)} · {formatMl(hero.totalMl)} mL · {hero.ingredients.length} ingredients
                   </p>
                   <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/[0.12] px-3 py-1.5 text-[12px] font-bold text-white backdrop-blur">
                     View drink <ArrowRight className="h-3.5 w-3.5" />
@@ -508,10 +501,7 @@ export function MakeDrinkPage() {
                     <div key={recipe.id} className="relative">
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedId(recipe.id);
-                          setSize('medium');
-                        }}
+                        onClick={() => openDrink(recipe.id)}
                         className="group block w-full overflow-hidden rounded-3xl border border-[color:var(--border-glass)] bg-[color:var(--card-bottom)] text-left shadow-[0_18px_36px_-24px_rgb(0_0_0/0.85)] transition active:scale-[0.98]"
                       >
                         <div className="relative overflow-hidden">
@@ -521,11 +511,12 @@ export function MakeDrinkPage() {
                             className="aspect-[4/5] w-full transition duration-700 group-hover:scale-[1.05]"
                           />
                           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent p-3 pt-14">
-                            <span className="font-display block truncate text-[15px] leading-tight font-bold text-white">
+                            <Stars rating={recipe.rating} className="mb-1 text-[12px]" />
+                            <span className="font-display line-clamp-2 text-[15px] leading-tight font-bold text-white">
                               {recipe.name}
                             </span>
                             <span className="mt-0.5 block text-[10px] font-semibold tracking-[0.08em] text-white/65 uppercase">
-                              {recipe.category} · {recipe.totalMediumMl} mL
+                              {recipeType(recipe, ingredientMap)} · {formatMl(recipe.totalMl)} mL
                             </span>
                           </div>
                         </div>
@@ -550,6 +541,40 @@ export function MakeDrinkPage() {
         </>
       )}
     </div>
+  );
+}
+
+function FilterRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {children}
+    </div>
+  );
+}
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12px] font-bold whitespace-nowrap transition active:scale-95',
+        active
+          ? 'border-transparent bg-gradient-to-b from-[#63edb1] to-[#34d399] text-[#03241a]'
+          : 'border-[color:var(--border-glass)] bg-white/[0.03] text-text-muted hover:text-text',
+      )}
+    >
+      {children}
+    </button>
   );
 }
 

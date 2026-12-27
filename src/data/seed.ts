@@ -1,8 +1,6 @@
 /**
- * Default catalogue — generated from the approved workbook
- * `data/8_Pump_Bartender_Recipe_Database.xlsx` by
- * `scripts/build-default-catalogue.mjs` (127 ingredients, 24 cocktails with
- * Light/Standard/Hard variants + 15 mocktails). Ingredient photos come from
+ * Default catalogue — generated from `data/Cocktail_Recipes.xlsx` by
+ * `scripts/build-default-catalogue.mjs`. Ingredient photos come from
  * `src/data/ingredientImages.json` (Wikimedia Commons, freely licensed —
  * credits in `public/ingredients/credits.json` and
  * `docs/ingredient-image-credits.md`).
@@ -14,12 +12,19 @@ import { withTotals } from '../types/models';
 
 const imageMap = ingredientImages as Record<string, { image?: string } | undefined>;
 
-export const SEED_INGREDIENTS: Ingredient[] = (catalogue.ingredients as Ingredient[]).map(
-  (ing) => {
-    const image = imageMap[ing.id]?.image;
-    return image ? { ...ing, image } : ing;
-  },
-);
+const withPhoto = (ing: Ingredient): Ingredient => {
+  const image = imageMap[ing.id]?.image;
+  return image ? { ...ing, image } : ing;
+};
+
+export const SEED_INGREDIENTS: Ingredient[] = (catalogue.ingredients as Ingredient[]).map(withPhoto);
+
+/** Version of the bundled catalogue; older cached or cloud copies are ignored. */
+export const CATALOGUE_VERSION: number = catalogue.catalogueVersion;
+
+/** Earlier default items, kept so pumps and personal recipes can still name them. */
+export const RETIRED_INGREDIENTS: Ingredient[] = (catalogue.retired.ingredients as Ingredient[]).map(withPhoto);
+export const RETIRED_RECIPE_IDS: ReadonlySet<string> = new Set(catalogue.retired.recipeIds);
 
 export const SEED_RECIPES: Recipe[] = (catalogue.recipes as Recipe[]).map((r) => withTotals(r));
 

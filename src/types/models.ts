@@ -24,21 +24,17 @@ export interface Ingredient {
   image?: string;
   source: DataSource;
   isActive: boolean;
-  /** Suggested per-glass amounts when used in a recipe. */
-  defaultSmallMl: number;
-  defaultMediumMl: number;
-  defaultLargeMl: number;
+  /** Suggested amount when the ingredient is added to a recipe. */
+  defaultMl: number;
   updatedAt?: string;
 }
 
 export type RecipeCategory = 'cocktail' | 'mocktail';
-export type GlassSize = 'small' | 'medium' | 'large';
 
 export interface RecipeIngredient {
   ingredientId: string;
-  smallMl: number;
-  mediumMl: number;
-  largeMl: number;
+  /** Amount in the default serve (the recipe's totalMl). */
+  ml: number;
 }
 
 export interface Recipe {
@@ -50,21 +46,17 @@ export interface Recipe {
   /** Site path, storage-download URL or local data URL. */
   image?: string;
   ingredients: RecipeIngredient[];
-  totalSmallMl: number;
-  totalMediumMl: number;
-  totalLargeMl: number;
+  /** Default serve; the pour slider scales every ingredient from here. */
+  totalMl: number;
+  /** Fame rating, 1-5 stars. */
+  rating?: number;
+  /** Alcohol base from the workbook, e.g. "Vodka" (see recipeType). */
+  base?: string;
   isActive: boolean;
   version: number;
   createdAt?: string;
   updatedAt?: string;
-  /**
-   * How the three amount columns are presented:
-   *  - undefined / 'glass' : Small / Medium / Large glass sizes (118/177/296 mL caps)
-   *  - 'strength'          : Light / Standard / Hard spirit strength (default cocktails)
-   *  - 'single'            : one Standard serve (default mocktails)
-   */
-  variantKind?: 'glass' | 'strength' | 'single';
-  /** Original workbook Recipe ID (e.g. C001 / M001) for default recipes. */
+  /** Original workbook Recipe ID (e.g. V01) for default recipes. */
   sourceRecipeId?: string;
   /** True once a personal recipe was shared to the community catalogue. */
   shared?: boolean;
@@ -74,18 +66,10 @@ export interface Recipe {
   ownerUid?: string;
 }
 
-/** Glass capacities from the specification (mL). */
-export const GLASS_CAPACITY: Record<GlassSize, number> = {
-  small: 118,
-  medium: 177,
-  large: 296,
-};
-
-export const GLASS_LABEL: Record<GlassSize, string> = {
-  small: 'Small',
-  medium: 'Medium',
-  large: 'Large',
-};
+/** Range of the pour slider (mL). */
+export const MIN_POUR_ML = 50;
+export const MAX_POUR_ML = 250;
+export const POUR_STEP_ML = 5;
 
 export const MIN_RECIPE_INGREDIENTS = 2;
 export const MAX_RECIPE_INGREDIENTS = 8;
@@ -94,22 +78,18 @@ export function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-export function recipeTotal(recipe: Pick<Recipe, 'ingredients'>, size: GlassSize): number {
-  const key = size === 'small' ? 'smallMl' : size === 'medium' ? 'mediumMl' : 'largeMl';
-  return recipe.ingredients.reduce((sum, item) => sum + (Number(item[key]) || 0), 0);
-}
+/** Ingredient row as stored; records saved before the slider had three sizes. */
+export type StoredRecipeIngredient = { ingredientId: string; ml?: number; mediumMl?: number };
 
-export function withTotals<T extends Pick<Recipe, 'ingredients'>>(recipe: T): T & {
-  totalSmallMl: number;
-  totalMediumMl: number;
-  totalLargeMl: number;
-} {
-  return {
-    ...recipe,
-    totalSmallMl: recipeTotal(recipe, 'small'),
-    totalMediumMl: recipeTotal(recipe, 'medium'),
-    totalLargeMl: recipeTotal(recipe, 'large'),
-  };
+/** Total serve, also converting rows saved with small / medium / large amounts. */
+export function withTotals<T extends { ingredients: StoredRecipeIngredient[] }>(
+  recipe: T,
+): T & { ingredients: RecipeIngredient[]; totalMl: number } {
+  const ingredients = (recipe.ingredients ?? []).map((row) => ({
+    ingredientId: row.ingredientId,
+    ml: Number(row.ml ?? row.mediumMl) || 0,
+  }));
+  return { ...recipe, ingredients, totalMl: ingredients.reduce((sum, row) => sum + row.ml, 0) };
 }
 
 /* ------------------------------- preferences ------------------------------ */
@@ -155,7 +135,6 @@ export interface PreparationRecord {
   id: string;
   recipeId: string;
   recipeName: string;
-  glass: GlassSize;
   totalMl: number;
   completedAt: string;
   status: 'completed' | 'stopped' | 'aborted';
