@@ -28,11 +28,14 @@ import { cn, formatMl } from '../utils/format';
 import { PourView } from './PourView';
 
 type Kind = 'all' | 'cocktail' | 'mocktail';
-const RATING_FILTERS = [
-  { min: 0, label: 'All ratings' },
-  { min: 5, label: '5 stars' },
-  { min: 4, label: '4 stars and up' },
-  { min: 3, label: '3 stars and up' },
+/** Star dropdown: a minimum rating, or only the user's own recipes. */
+const MINE = 'mine';
+const STAR_FILTERS: FilterOption[] = [
+  { value: '0', label: 'All ratings' },
+  { value: MINE, label: 'My recipes' },
+  { value: '5', label: '5 stars' },
+  { value: '4', label: '4 stars and up' },
+  { value: '3', label: '3 stars and up' },
 ];
 
 const toOption = (o: AlcoholOption): FilterOption => ({
@@ -49,7 +52,7 @@ export function MakeDrinkPage() {
   const [kind, setKind] = useState<Kind>('all');
   /** One alcohol or mix inside Cocktails; '' = all. */
   const [alcohol, setAlcohol] = useState('');
-  const [minRating, setMinRating] = useState(0);
+  const [starFilter, setStarFilter] = useState('0');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Serve chosen on the slider; null = the recipe's default serve. */
   const [chosenMl, setChosenMl] = useState<number | null>(null);
@@ -87,12 +90,18 @@ export function MakeDrinkPage() {
       ? alcohol
       : '';
 
+  const onlyMine = starFilter === MINE;
+  const minRating = onlyMine ? 0 : Number(starFilter);
+  const myIds = useMemo(() => new Set(data.personalRecipes.map((r) => r.id)), [data.personalRecipes]);
+  const noneOfMine = onlyMine && !available.some((r) => myIds.has(r.id));
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return available.filter((r) => {
       const type = recipeType(r, ingredientMap);
       if (activeKind !== 'all' && (type === MOCKTAIL) !== (activeKind === 'mocktail')) return false;
       if (activeAlcohol && type !== activeAlcohol) return false;
+      if (onlyMine && !myIds.has(r.id)) return false;
       if ((r.rating ?? 0) < minRating) return false;
       if (!q) return true;
       if ([r.name, r.description, type].some((text) => text.toLowerCase().includes(q))) return true;
@@ -100,7 +109,7 @@ export function MakeDrinkPage() {
         (ingredientMap.get(i.ingredientId)?.name ?? '').toLowerCase().includes(q),
       );
     });
-  }, [available, activeKind, activeAlcohol, minRating, query, ingredientMap]);
+  }, [available, activeKind, activeAlcohol, onlyMine, myIds, minRating, query, ingredientMap]);
 
   const openDrink = (id: string) => {
     listScrollRef.current = window.scrollY;
@@ -408,11 +417,11 @@ export function MakeDrinkPage() {
         </div>
         <div className="w-[146px] shrink-0">
           <FilterSelect
-            label="Star rating"
-            active={minRating > 0}
-            value={String(minRating)}
-            onChange={(value) => setMinRating(Number(value))}
-            options={RATING_FILTERS.map((f) => ({ value: String(f.min), label: f.label }))}
+            label="Star rating or my recipes"
+            active={starFilter !== '0'}
+            value={starFilter}
+            onChange={setStarFilter}
+            options={STAR_FILTERS}
           />
         </div>
       </div>
@@ -457,20 +466,45 @@ export function MakeDrinkPage() {
             <Search className="h-5 w-5" />
           </div>
           <p className="mt-3 text-[14px] font-bold">
-            {query.trim() ? `No drinks match “${query.trim()}”` : 'No drinks match these filters'}
+            {noneOfMine
+              ? myIds.size === 0
+                ? 'You have no recipes yet'
+                : 'None of your recipes can be poured now'
+              : query.trim()
+                ? `No drinks match “${query.trim()}”`
+                : 'No drinks match these filters'}
           </p>
           <p className="mx-auto mt-1 max-w-[280px] text-[12px] leading-snug text-text-muted">
-            Filters and search only look inside the {available.length} drink
-            {available.length === 1 ? '' : 's'} you can pour right now with the ingredients on
-            your shelves.
+            {noneOfMine ? (
+              myIds.size === 0 ? (
+                'Recipes you create or edit in Make Recipe show here.'
+              ) : (
+                'A recipe shows here when all its ingredients are on your shelves.'
+              )
+            ) : (
+              <>
+                Filters and search only look inside the {available.length} drink
+                {available.length === 1 ? '' : 's'} you can pour right now with the ingredients on
+                your shelves.
+              </>
+            )}
           </p>
+          {noneOfMine && !guest && (
+            <button
+              type="button"
+              onClick={() => goTab(myIds.size === 0 ? 'recipes' : 'shelves')}
+              className="btn-primary mx-auto mt-4 h-11 px-6 text-[13px]"
+            >
+              {myIds.size === 0 ? 'Make a recipe' : 'Go to Shelves'} <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               setQuery('');
               setKind('all');
               setAlcohol('');
-              setMinRating(0);
+              setStarFilter('0');
             }}
             className="mt-3 rounded-full bg-sky-400/10 px-4 py-2 text-[12px] font-bold text-sky-300 transition active:scale-95"
           >
