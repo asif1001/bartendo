@@ -98,6 +98,25 @@ jobs:
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Build the file for a real iPhone
+        run: |
+          # Unsigned: AltServer signs it with the owner's own Apple ID while installing.
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -derivedDataPath build-phone CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} -quiet
+          APP=build-phone/Build/Products/Release-iphoneos/App.app
+          test -f "$APP/public/index.html"
+          for f in "$APP/App" "$APP"/Frameworks/*.framework; do
+            [ -d "$f" ] && f="$f/$(basename "$f" .framework)"
+            echo "$f"; xcrun vtool -show-build "$f" | grep -E "architecture|platform|minos"
+            xcrun vtool -show-build "$f" | grep -q "platform IOS$"
+          done
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry Bartendo.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone
+          path: Bartendo.ipa
       - name: Open the app in a simulator
         run: |
           ID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
@@ -142,18 +161,28 @@ jobs:
         if: github.ref != 'refs/heads/main'
         run: gh release upload "$TAG" android.png --clobber
 
-  iphone-screen:
-    if: github.ref != 'refs/heads/main'
-    needs: [publish, iphone]
+  publish-iphone:
+    needs: iphone
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref == 'refs/heads/main' && 'iphone' || 'iphone-preview' }}
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: iphone
+      - uses: actions/download-artifact@v4
+        with:
           name: iphone-screen
-      - name: Add the test picture to the preview
-        run: gh release upload android-preview iphone.png --clobber
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Publish the iPhone file under a link that stays the same
+        run: |
+          NOTES="Build ${{ github.run_number }}. Install Bartendo.ipa with AltServer and your own Apple ID. iPhone cannot open it directly."
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Bartendo for iPhone (AltServer)" --notes "$NOTES" \
+              --latest=false $([ "$TAG" = iphone ] || echo --prerelease)
+          gh release edit "$TAG" --notes "$NOTES"
+          gh release upload "$TAG" Bartendo.ipa --clobber
+          [ "$TAG" = iphone ] || gh release upload "$TAG" iphone.png --clobber
