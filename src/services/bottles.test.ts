@@ -46,6 +46,7 @@ describe('poured amount', () => {
       async () => {},
       (s) => (last = s),
       done,
+      { pulledBackMs: () => 0, pullBack: async () => true },
     );
     engine.start();
     return { engine, done, ml: () => last!.dispensedMl };
@@ -70,7 +71,7 @@ describe('poured amount', () => {
     await vi.advanceTimersByTimeAsync(200);
     expect(stopped.engine.getSnapshot().dispensedMl).toBeCloseTo(10, 0);
     const full = start();
-    await vi.advanceTimersByTimeAsync(10_500);
+    await vi.advanceTimersByTimeAsync(14_000);
     expect(full.done).toHaveBeenCalledWith('completed');
     expect(full.engine.getSnapshot().dispensedMl).toBe(40);
   });

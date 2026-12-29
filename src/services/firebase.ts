@@ -10,7 +10,14 @@
  * features simply fail gracefully.
  */
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  type Auth,
+} from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 
@@ -48,7 +55,11 @@ let storageInstance: FirebaseStorage | null = null;
 
 if (isFirebaseConfigured) {
   app = initializeApp(firebaseConfig);
-  authInstance = getAuth(app);
+  // getAuth() also loads the popup helper page, which cannot load inside the phone apps
+  // and can leave sign-in waiting forever on iPhone.
+  authInstance = Capacitor.isNativePlatform()
+    ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+    : getAuth(app);
   dbInstance = getFirestore(app);
   storageInstance = getStorage(app);
 }

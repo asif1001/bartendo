@@ -7,6 +7,7 @@ import { TabBar, type TabSpec } from './components/TabBar';
 import { UnlockDialog } from './components/UnlockDialog';
 import { Toasts, type ToastEntry } from './components/Toasts';
 import { useBluetooth } from './hooks/useBluetooth';
+import { useScreenAwake } from './hooks/useScreenAwake';
 import { useSettings } from './hooks/useSettings';
 import { useAuth } from './hooks/useAuth';
 import { useAppData } from './hooks/useAppData';
@@ -17,6 +18,7 @@ import { ShelvesPage } from './pages/ShelvesPage';
 import { MakeRecipePage } from './pages/MakeRecipePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AuthScreen } from './pages/AuthScreen';
+import type { PumpConfig } from './types/pumps';
 
 const TABS: Array<TabSpec<TabId>> = [
   { id: 'make', label: 'Make Drink', icon: Martini },
@@ -58,18 +60,21 @@ export default function App() {
   const lastDeviceRef = useRef(lastDevice);
   lastDeviceRef.current = lastDevice;
 
+  const pumpsRef = useRef<PumpConfig[]>([]);
   const managerRef = useRef<BluetoothManager | null>(null);
   if (managerRef.current === null) {
     managerRef.current = new BluetoothManager(
       {
         onRememberDevice: (device) => setLastDevice(device),
         onGetRememberedDevice: () => lastDeviceRef.current,
+        onGetPump: (pumpNo) => pumpsRef.current.find((p) => p.pumpNo === pumpNo),
       },
       settings,
     );
   }
   const manager = managerRef.current;
   const bt = useBluetooth(manager);
+  useScreenAwake(manager);
 
   useEffect(() => {
     manager.applySettings(settings);
@@ -83,7 +88,6 @@ export default function App() {
 
   // On every BLE connect, make sure the device's pump directions match the app's
   // saved configuration — restores directions if a reverse Clean Up was cut off.
-  const pumpsRef = useRef(data.pumps);
   pumpsRef.current = data.pumps;
   useEffect(() => {
     if (bt.connectionState !== 'connected') return;
@@ -194,7 +198,7 @@ export default function App() {
           onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
         />
 
-        <header className="sticky top-0 z-30 -mx-4 flex items-center gap-3 border-b border-[color:var(--border-glass)] bg-[color:var(--nav-bg)] px-4 py-2.5 backdrop-blur-2xl">
+        <header className="sticky top-0 z-30 -mx-4 flex items-center gap-3 border-b border-[color:var(--border-glass)] bg-[color:var(--nav-bg)] px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-2xl">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400/20 to-sky-400/5 text-sky-400 ring-1 ring-sky-400/25 ring-inset">
             <Martini className="h-[22px] w-[22px]" strokeWidth={2.3} />
           </div>

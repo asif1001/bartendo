@@ -38,7 +38,9 @@ export class NativeBluetoothTransport implements BluetoothTransport {
 
   private async ensureInitialised(): Promise<void> {
     if (this.initialised) return;
-    await BleClient.initialize();
+    // Without this flag Android 12+ also asks for location, which the manifest does
+    // not declare there, and the refused request blocks Bluetooth.
+    await BleClient.initialize({ androidNeverForLocation: true });
     this.initialised = true;
   }
 
@@ -49,10 +51,8 @@ export class NativeBluetoothTransport implements BluetoothTransport {
 
     // plugin v8: initialize() prompts the OS permissions itself —
     // Android (location pair) and iOS (NSBluetoothAlwaysUsageDescription).
-    // androidNeverForLocation matches the neverForLocation manifest flag.
     try {
       await this.ensureInitialised();
-      await BleClient.initialize({ androidNeverForLocation: true });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (/permiss|deny/i.test(message)) {

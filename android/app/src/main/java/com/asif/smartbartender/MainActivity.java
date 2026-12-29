@@ -1,4 +1,4 @@
-package com.asif.rgbcontroller;
+package com.asif.smartbartender;
 
 import com.getcapacitor.BridgeActivity;
 

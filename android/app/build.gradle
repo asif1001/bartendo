@@ -1,13 +1,13 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.asif.rgbcontroller"
+    namespace = "com.asif.smartbartender"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.asif.rgbcontroller"
+        applicationId "com.asif.smartbartender"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode Integer.parseInt(System.getenv("APP_BUILD_NUMBER") ?: "1")
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,8 +16,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // One fixed key, so a new APK installs over the old one. It is public in this
+        // repository: use it only for direct installs, never for Google Play.
+        sideload {
+            storeFile file('sideload.keystore')
+            storePassword 'bartendo'
+            keyAlias 'bartendo'
+            keyPassword 'bartendo'
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.sideload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

@@ -81,6 +81,22 @@ The APP converts its ml/min calibration to ml/s before building
 `PUMP:CFG` (÷ 60), and builds `POUR` durations as `ml ÷ mlPerSec × 1000`
 in `src/services/bar/resolver.ts`.
 
+## Anti-drip (App Side, no firmware change)
+
+After its part of a drink, each pump runs backwards for 3 s (`PULL_BACK_MS` in
+`src/services/bluetooth/hoses.ts`, the same for every phone and user):
+
+```
+POUR:1:<refill + drink ms>
+PUMP:DIR:1:B → POUR:1:3000 → PUMP:DIR:1:F     (sent back to back)
+```
+
+The firmware reads the direction only when a run starts, so it is restored while
+the pump is still pulling back. How far a hose is pulled back is stored on the
+machine, in the pump name: `PUMP1~30` = 3.0 s, plain `PUMP1` = hose full. The app
+reads it on connect and adds that time to the next drink. `BluetoothManager`
+keeps the mark when any screen sends `PUMP:CFG`; the flow rate is not changed.
+
 ## Timing Rules (App Side)
 
 Enforced in `BluetoothManager`/`BLECommands`:
