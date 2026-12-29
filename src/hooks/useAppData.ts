@@ -19,6 +19,7 @@ import {
   SEED_INGREDIENTS,
   SEED_RECIPES,
 } from '../data/seed';
+import { isLocalPhoto, mergeCloudRecords, withDefaultPhotos } from '../services/photoSync';
 import type { AppUser } from './useAuth';
 import type {
   Ingredient,
@@ -96,6 +97,17 @@ export function useAppData(user: AppUser | null): AppData {
   const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
   const [history, setHistory] = useState<PreparationRecord[]>([]);
 
+  /** Records found in the cloud when this account was merged in this session. */
+  const [synced, setSynced] = useState<{
+    uid: string;
+    recipeIds: Set<string>;
+    ingredientIds: Set<string>;
+  } | null>(null);
+  const personalRecipesRef = useRef(personalRecipes);
+  personalRecipesRef.current = personalRecipes;
+  const personalIngredientsRef = useRef(personalIngredients);
+  personalIngredientsRef.current = personalIngredients;
+
   const uidRef = useRef(uid);
   uidRef.current = uid;
 
@@ -169,20 +181,18 @@ export function useAppData(user: AppUser | null): AppData {
       if (cloudIng.ok && cloudIng.data) {
         // Cloud is authoritative after login; local-only items are merged in.
         setPersonalIngredients((local) => {
-          const merged = new Map<string, Ingredient>();
-          for (const i of cloudIng.data!) merged.set(i.ingredientId ?? i.id, i);
-          for (const i of local) if (!merged.has(i.id)) merged.set(i.id, i);
-          saveJSON(k.ingredients, [...merged.values()]);
-          return [...merged.values()];
+          const cloud = cloudIng.data!.map((i) => ({ ...i, id: i.ingredientId ?? i.id }));
+          const merged = mergeCloudRecords<Ingredient>(cloud, local);
+          saveJSON(k.ingredients, merged);
+          return merged;
         });
       }
       if (cloudRec.ok && cloudRec.data) {
         setPersonalRecipes((local) => {
-          const merged = new Map<string, Recipe>();
-          for (const r of cloudRec.data!) merged.set(r.recipeId ?? r.id, withTotals(r));
-          for (const r of local) if (!merged.has(r.id)) merged.set(r.id, r);
-          saveJSON(k.recipes, [...merged.values()]);
-          return [...merged.values()];
+          const cloud = cloudRec.data!.map((r) => withTotals({ ...r, id: r.recipeId ?? r.id }));
+          const merged = mergeCloudRecords<Recipe>(cloud, local);
+          saveJSON(k.recipes, merged);
+          return merged;
         });
       }
       if (cloudFav.ok && cloudFav.data) {
@@ -227,12 +237,81 @@ export function useAppData(user: AppUser | null): AppData {
         schemaVersion: 1,
         updatedAt: new Date().toISOString(),
       });
+      setSynced({
+        uid,
+        recipeIds: new Set(cloudRec.data?.map((r) => r.recipeId ?? r.id)),
+        ingredientIds: new Set(cloudIng.data?.map((i) => i.ingredientId ?? i.id)),
+      });
     })();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, cloudEnabled]);
+
+  /* ----------- retry photos whose upload failed in an earlier session ----
+   * Only for records the cloud still has, so that an item deleted here or on
+   * another device is not brought back. */
+  useEffect(() => {
+    if (!cloudEnabled || !uid || synced?.uid !== uid) return;
+    let cancelled = false;
+    void (async () => {
+      for (const { id, image } of personalRecipes) {
+        const exists = () => personalRecipesRef.current.some((x) => x.id === id);
+        if (!isLocalPhoto(image) || !synced.recipeIds.has(id) || !exists()) continue;
+        const path = `users/${uid}/recipes/${id}/cover.jpg`;
+        const url = await uploadUserImage(path, image);
+        if (!url || cancelled) return; // Storage unavailable: try again next session
+        if (!exists()) {
+          void deleteUserImage(path); // deleted during the upload
+          continue;
+        }
+        setPersonalRecipes((prev) => {
+          const current = prev.find((r) => r.id === id);
+          if (current?.image !== image) return prev; // edited meanwhile
+          const next = { ...current, image: url };
+          const updated = prev.map((r) => (r.id === id ? next : r));
+          saveJSON(k.recipes, updated);
+          const docId = id.startsWith('personal-') ? id : `personal-${id}`;
+          writeCloud(`users/${uid}/recipes`, docId, {
+            ...next,
+            recipeId: id,
+            ownerUid: uid,
+          } as unknown as Record<string, unknown>);
+          return updated;
+        });
+      }
+      for (const { id, image } of personalIngredients) {
+        const exists = () => personalIngredientsRef.current.some((x) => x.id === id);
+        if (!isLocalPhoto(image) || !synced.ingredientIds.has(id) || !exists()) continue;
+        const path = `users/${uid}/ingredients/${id}/cover.jpg`;
+        const url = await uploadUserImage(path, image);
+        if (!url || cancelled) return;
+        if (!exists()) {
+          void deleteUserImage(path); // deleted during the upload
+          continue;
+        }
+        setPersonalIngredients((prev) => {
+          const current = prev.find((i) => i.id === id);
+          if (current?.image !== image) return prev;
+          const next = { ...current, image: url };
+          const updated = prev.map((i) => (i.id === id ? next : i));
+          saveJSON(k.ingredients, updated);
+          writeCloud(`users/${uid}/ingredients`, id, {
+            ...next,
+            ingredientId: id,
+            ownerUid: uid,
+          } as unknown as Record<string, unknown>);
+          return updated;
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Runs once per sign-in, after the cloud merge above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [synced, uid, cloudEnabled]);
 
   /* ------------------------------- recipes ------------------------------ */
   const saveRecipe = useCallback(
@@ -536,14 +615,20 @@ export function useAppData(user: AppUser | null): AppData {
   );
 
   const allRecipes = useMemo(
-    () => buildRecipeList(personalRecipes, defaultRecipes, communityRecipes, RETIRED_RECIPE_IDS),
+    () =>
+      buildRecipeList(
+        withDefaultPhotos(personalRecipes, defaultRecipes),
+        defaultRecipes,
+        communityRecipes,
+        RETIRED_RECIPE_IDS,
+      ),
     [personalRecipes, defaultRecipes, communityRecipes],
   );
 
   const allIngredients = useMemo(
     () =>
       buildIngredientList(
-        personalIngredients,
+        withDefaultPhotos(personalIngredients, defaultIngredients),
         defaultIngredients,
         RETIRED_INGREDIENTS,
         [...allRecipes, ...personalRecipes],

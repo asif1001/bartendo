@@ -27,6 +27,7 @@ import { Photo, IngredientPhoto } from '../components/Photo';
 import { compressImageFile } from '../utils/image';
 import { sortForMenu } from '../services/matching';
 import { generateRecipeDraft } from '../services/ai';
+import { isLocalPhoto } from '../services/photoSync';
 import { StarInput, Stars } from '../components/Stars';
 import { cn, formatMl } from '../utils/format';
 
@@ -235,6 +236,9 @@ export function MakeRecipePage() {
         ? `${record.name} updated for you.`
         : `${record.name} saved. It appears in Make Drink when all ingredients are assigned.`,
     );
+    if (data.cloudEnabled && isLocalPhoto(saved.image)) {
+      notify('info', 'The photo could not be uploaded, so for now it shows on this device only.');
+    }
     if (editingId) {
       closeEditor();
       return;
