@@ -31,14 +31,13 @@ import { PinInput } from '../components/PinInput';
 import { isValidPin } from '../services/guestLock';
 import {
   abortPour,
-  configurePump,
   pour,
   pumpOff,
   pumpOn,
-  setPumpDirection,
 } from '../services/bluetooth/BLECommands';
 import type { PumpConfig } from '../types/pumps';
 import { PUMP_COUNT, perMinute } from '../types/pumps';
+import { saveToMachine } from '../services/calibration';
 import type { AiProvider, AppearanceMode } from '../types/models';
 import { fetchModels, testAiConnection } from '../services/ai';
 import { Card } from '../components/Card';
@@ -315,50 +314,6 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected]);
 
-  /* --------- push saved config to the board on every connect -------- */
-  const pumpsRef = useRef(pumps);
-  pumpsRef.current = pumps;
-  useEffect(() => {
-    if (!connected) return;
-    const sync = async () => {
-      try {
-        for (const pump of pumpsRef.current) {
-          if (pump.mlPerSec !== null) {
-            await manager.sendCommand(configurePump(pump.pumpNo, `PUMP${pump.pumpNo}`, pump.mlPerSec));
-          }
-          await manager.sendCommand(setPumpDirection(pump.pumpNo, pump.dispenseForward ? 'F' : 'B'));
-        }
-        notify('info', 'Saved pump calibration restored on the ESP32.');
-        // Explicit reconciliation: show what the machine reports, never overwrite silently.
-        const status = await manager.readStatus();
-        if (status) {
-          const dirMatch = status.match(/\|DIR:([^|]+)/);
-          if (dirMatch) {
-            const deviceDirs = new Map<number, boolean>();
-            for (const part of dirMatch[1].split(',')) {
-              const [n, d] = part.split(':');
-              if (n && d) deviceDirs.set(Number(n), d === 'F');
-            }
-            const mismatch = pumpsRef.current.filter((p) => {
-              const dev = deviceDirs.get(p.pumpNo);
-              return dev !== undefined && dev !== p.dispenseForward;
-            });
-            if (mismatch.length > 0) {
-              notify('info', `Device direction differs for pump ${mismatch.map((p) => p.pumpNo).join(', ')} — re-saved from this device.`);
-              for (const p of mismatch) {
-                await manager.sendCommand(setPumpDirection(p.pumpNo, p.dispenseForward ? 'F' : 'B'));
-              }
-            }
-          }
-        }
-      } catch {
-        notify('error', 'Could not restore the pump configuration on the ESP32.');
-      }
-    };
-    void sync();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connected]);
-
   /* --------------------------- helpers ------------------------------ */
   const guard = (): boolean => {
     if (!connected) {
@@ -449,27 +404,30 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
     }
     const mlPerSec = Math.min(100, Math.max(0.1, Math.round((ml / pendingCalibration.seconds) * 1000) / 1000));
     // Save the calibration AND the direction used for this test together.
-    const forward = pendingCalibration.forward;
-    data.updatePump(pendingCalibration.pumpNo, {
+    const { pumpNo, forward } = pendingCalibration;
+    data.updatePump(pumpNo, {
       mlPerSec,
       dispenseForward: forward,
       isPrimed: false,
       calibratedAt: new Date().toISOString(),
+      calibrationUnsent: true,
     });
     setPendingCalibration(null);
     setDraftForward(null);
     setMeasuredMl('');
-    try {
-      if (connected) {
-        await manager.sendCommand(configurePump(pendingCalibration.pumpNo, `PUMP${pendingCalibration.pumpNo}`, mlPerSec));
-        await manager.sendCommand(setPumpDirection(pendingCalibration.pumpNo, forward ? 'F' : 'B'));
-      }
-      notify(
-        'success',
-        `Pump ${pendingCalibration.pumpNo}: ${(mlPerSec * 60).toFixed(1)} ml/min · ${forward ? 'Forward' : 'Reverse'} direction saved${connected ? '' : ' in the app. The ESP32 gets it on connect'}.`,
-      );
-    } catch {
-      notify('error', 'Saved locally, but the ESP32 rejected the calibration.');
+    const summary = `Pump ${pumpNo}: ${(mlPerSec * 60).toFixed(1)} ml/min · ${forward ? 'Forward' : 'Reverse'}`;
+    if (!connected) {
+      notify('info', `${summary} saved on this phone. The machine gets it when you connect.`);
+      return;
+    }
+    const confirmed = await saveToMachine(manager, [
+      { pumpNo, calibration: { mlPerSec, dispenseForward: forward } },
+    ]).catch(() => new Set<number>());
+    if (confirmed.has(pumpNo)) {
+      data.applyMachineCalibration([{ pumpNo, patch: { calibrationUnsent: false } }]);
+      notify('success', `${summary} saved on the machine.`);
+    } else {
+      notify('error', 'Saved on this phone, but the machine did not confirm it. Reconnect to try again.');
     }
   };
 
@@ -940,7 +898,7 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
             <p className="text-[16px] font-bold">Pump {selectedPump}</p>
             <p className="text-[12px] font-semibold text-text-muted">
               {calibrated
-                ? `Saved: ${(selectedConfig.mlPerSec! * 60).toFixed(1)} mL/min · ${directionName(savedForward)}`
+                ? `${selectedConfig.calibrationUnsent ? 'Not on the machine yet' : 'Saved'}: ${(selectedConfig.mlPerSec! * 60).toFixed(1)} mL/min · ${directionName(savedForward)}`
                 : 'Not calibrated yet'}
             </p>
           </div>
@@ -1039,7 +997,7 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
               <p className="mt-2 text-center text-[11px] text-text-muted">
                 {pendingCalibration
                   ? `Pump ${pendingCalibration.pumpNo} has a finished test waiting to be saved.`
-                  : 'Put a measuring cup under the outlet. You enter the mL and save after the test.'}
+                  : 'Put a measuring cup under the outlet. The result is saved on the machine for every phone.'}
               </p>
             </>
           )}

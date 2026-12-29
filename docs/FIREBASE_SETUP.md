@@ -81,7 +81,7 @@ users/{uid}/favourites/{recipeId}
 users/{uid}/preferences/main              # appearance, ai (API key removed), autoReconnect
 users/{uid}/history/{historyId}           # completed / stopped preparations
 users/{uid}/shelfProfiles/{profileId}     # reserved for shelf presets
-users/{uid}/devices/esp32/pumps/{pumpNo}  # calibration + direction + timing + priming/cleaning flags
+users/{uid}/devices/esp32/pumps/{pumpNo}  # timing + priming/cleaning flags + a backup copy of the machine's calibration
 ```
 
 Storage:

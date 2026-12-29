@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, LockOpen, Martini, Settings, Wine } from 'lucide-react';
 import { BluetoothManager, type ManagerEvent } from './services/bluetooth/BluetoothManager';
-import { setPumpDirection } from './services/bluetooth/BLECommands';
+import { syncCalibration } from './services/calibration';
 import { BluetoothIndicator } from './components/BluetoothIndicator';
 import { TabBar, type TabSpec } from './components/TabBar';
 import { UnlockDialog } from './components/UnlockDialog';
@@ -81,22 +81,38 @@ export default function App() {
     return () => manager.setEventListener(null);
   }, [manager, notify]);
 
-  // On every BLE connect, make sure the device's pump directions match the app's
-  // saved configuration — restores directions if a reverse Clean Up was cut off.
-  const pumpsRef = useRef(data.pumps);
-  pumpsRef.current = data.pumps;
+  // On every connect, take the calibration from the machine. This also restores
+  // the pump directions if a reverse Clean Up was cut off.
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const uid = auth.user?.uid;
   useEffect(() => {
-    if (bt.connectionState !== 'connected') return;
-    void (async () => {
-      try {
-        for (const p of pumpsRef.current) {
-          await manager.sendCommand(setPumpDirection(p.pumpNo, p.dispenseForward ? 'F' : 'B'));
+    if (bt.connectionState !== 'connected' || !uid || !data.ready) return;
+    let cancelled = false;
+    syncCalibration(
+      manager,
+      () => dataRef.current.pumps,
+      (changes) => dataRef.current.applyMachineCalibration(changes),
+      () => cancelled,
+    )
+      .then((result) => {
+        if (cancelled || result === 'cancelled') return;
+        if (result === 'unreadable') {
+          notify('error', 'Could not read the calibration from the machine. Using the one on this phone.');
+          return;
         }
-      } catch {
-        /* ignore — will re-sync on next connect */
-      }
-    })();
-  }, [bt.connectionState, manager]);
+        if (result.failed > 0) {
+          notify('error', 'The machine did not save the calibration. Reconnect to try again.');
+        } else if (result.uploaded > 0) {
+          notify('success', 'Your calibration is now saved on the machine.');
+        }
+        if (result.loaded > 0) notify('info', 'Calibration loaded from the machine.');
+      })
+      .catch(() => undefined); // The link dropped; the next connect tries again.
+    return () => {
+      cancelled = true;
+    };
+  }, [bt.connectionState, manager, uid, data.ready, notify]);
 
   // Appearance: light / dark / auto (system).
   useEffect(() => {

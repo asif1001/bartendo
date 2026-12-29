@@ -81,6 +81,29 @@ The APP converts its ml/min calibration to ml/s before building
 `PUMP:CFG` (÷ 60), and builds `POUR` durations as `ml ÷ mlPerSec × 1000`
 in `src/services/bar/resolver.ts`.
 
+## Calibration on the machine
+
+Calibration belongs to the machine. On every connect the app reads `STATUS` and
+takes over what the machine holds (`src/services/calibration.ts`).
+
+`STATUS` rounds the rate to 0.1 ml/s and `|DIR:` is flipped while Clean Up runs, so
+the app puts the exact saved values in the `NAME` field of `PUMP:CFG`:
+
+```
+PUMP:CFG:1:F1537:1.54     F = Forward, B = Reverse, 1537 = 1.537 ml/s
+```
+
+| On the machine | On the phone | Result |
+|---|---|---|
+| `F…` / `B…` label | anything | the phone takes the machine's values |
+| `F…` / `B…` label | saved while the machine was unreachable | the phone uploads its value |
+| old label (`PUMP1`) or none | calibrated | the phone uploads its value |
+| old label or none | not calibrated | the pump stays uncalibrated |
+
+When `|DIR:` disagrees with the label, for example after a Clean Up that was cut
+off, the app sends `PUMP:DIR` to put it right. The firmware must keep storing the
+name (8 characters) and reporting it in `|PUMPS:`.
+
 ## Timing Rules (App Side)
 
 Enforced in `BluetoothManager`/`BLECommands`:
