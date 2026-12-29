@@ -30,12 +30,12 @@ const names = (list: Recipe[]) => list.map((r) => r.name).sort();
 describe('default catalogue integrity', () => {
   it('contains the workbook catalogue', () => {
     expect(catalogue.ingredients).toHaveLength(73);
-    expect(recipes).toHaveLength(1019);
+    expect(recipes).toHaveLength(696);
     const count = (base: string) => recipes.filter((r) => r.base === base).length;
-    expect([count('Vodka'), count('Whiskey'), count('Vodka + Whiskey')]).toEqual([85, 78, 64]);
+    expect([count('Vodka'), count('Whiskey'), count('Vodka + Whiskey')]).toEqual([37, 31, 20]);
     const map = new Map((catalogue.ingredients as Ingredient[]).map((i) => [i.id, i]));
     const mocktails = recipes.filter((r) => recipeType(r, map) === 'Mocktail');
-    expect(mocktails).toHaveLength(444);
+    expect(mocktails).toHaveLength(264);
     expect(mocktails.every((r) => r.ingredients.every((i) => !map.get(i.ingredientId)!.isAlcoholic))).toBe(true);
   });
 
@@ -80,7 +80,7 @@ describe('getAvailableRecipes — shelf matching', () => {
 
   it('shows every drink of the first eight ingredients when they are assigned', () => {
     const all = shelf(FIRST_EIGHT);
-    expect(getAvailableRecipes(recipes, all)).toHaveLength(247);
+    expect(getAvailableRecipes(recipes, all)).toHaveLength(73);
   });
 
   it('unassigned pump slots and unrelated ingredients do not hide matching drinks', () => {
@@ -157,11 +157,11 @@ describe('type and rating', () => {
     };
     const all = FIRST_EIGHT;
     expect(options(all)).toEqual({
-      single: [{ name: 'Vodka', count: 63 }, { name: 'Whiskey', count: 63 }],
-      mixed: [{ name: 'Vodka + Whiskey', count: 64 }],
+      single: [{ name: 'Vodka', count: 19 }, { name: 'Whiskey', count: 19 }],
+      mixed: [{ name: 'Vodka + Whiskey', count: 20 }],
     });
     expect(options(all.filter((id) => id !== 'whisky-bourbon'))).toEqual({
-      single: [{ name: 'Vodka', count: 63 }],
+      single: [{ name: 'Vodka', count: 19 }],
       mixed: [],
     });
 

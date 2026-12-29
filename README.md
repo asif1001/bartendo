@@ -53,7 +53,7 @@ Without `VITE_FIREBASE_*` env vars the app runs in **Local mode** (no sign-in, a
 
 ## Default catalogue / images
 
-- **Source of truth:** two workbooks, **1,019 drinks** (575 cocktails, 444 mocktails) from **73 ingredients**, each drink with a 1–5 star rating: `data/Drinks.xlsx`, sheet *Drinks*, and `data/Ingredients.xlsx`, sheets *Ingredients* and *Already in app*.
+- **Source of truth:** two workbooks, **696 drinks** (432 cocktails, 264 mocktails) from **73 ingredients**, each drink with a 1–5 star rating: `data/Drinks.xlsx`, sheet *Drinks*, and `data/Ingredients.xlsx`, sheets *Ingredients* and *Already in app*.
 - **Adding drinks later:** add rows to *Drinks* (2–8 ingredient / quantity pairs, names exactly as in the ingredient list; add a new ingredient to *Ingredients* first), then run `npm i --no-save xlsx && npm run catalogue:build`. It validates the sheets, refuses a drink whose name or recipe is already there, and regenerates `src/data/defaultCatalogue.json` (app seed) and `docs/default-catalogue-import.json` (admin import file). The catalogue version goes up automatically, so the app ignores older cached or Firestore copies.
 - Drinks and ingredients removed from the workbook move to `retired` in the seed. A retired ingredient is listed only while a pump or a recipe still uses it. Personal copies of retired drinks no longer show in Make Drink.
 - **Drink photos:** the workbook links to Google image searches and holds no pictures, so most drinks use a photo of a similar-looking drink from `public/drinks/`. To give a drink its own photo, add `public/drinks/<recipe id>.jpg` (e.g. `dr207.jpg`) and rebuild.
