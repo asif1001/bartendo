@@ -111,6 +111,11 @@ README §9.
 
 ## 3. iPhone (Capacitor Native / CoreBluetooth)
 
+Without a paid Apple membership: install `Bartendo.ipa` with [AltServer](https://altstore.io) and a free
+Apple ID. The workflow publishes the unsigned file from `main` at
+<https://github.com/asif1001/bartendo/releases/download/iphone/Bartendo.ipa> and from a `claude/**`
+branch under `iphone-preview`. Apps installed this way stop opening after 7 days unless AltStore refreshes them.
+
 Native iOS compilation **requires macOS with Xcode 26+**. The same workflow compiles the iPhone app and opens it in
 a simulator on every change, but an installable file needs an Apple Developer membership for signing.
 
