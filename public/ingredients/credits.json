@@ -1,247 +1,12 @@
 [
   {
-    "id": "vodka",
-    "name": "Vodka",
-    "title": "File:Crystal Head Vodka - Onyx Bottle.png",
-    "author": "Dustintitus",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Crystal_Head_Vodka_-_Onyx_Bottle.png",
-    "query": "Vodka bottle"
-  },
-  {
-    "id": "london-dry-gin",
-    "name": "London dry gin",
-    "title": "File:Hendricks Gin Glorifier balance antique.jpg",
-    "author": "Pierre André Leclercq",
-    "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Hendricks_Gin_Glorifier_balance_antique.jpg",
-    "query": "Gin bottle"
-  },
-  {
-    "id": "white-rum",
-    "name": "White rum",
-    "title": "File:Rum-4-Large.jpg",
-    "author": "BDC1888",
-    "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Rum-4-Large.jpg",
-    "query": "rum bottle"
-  },
-  {
-    "id": "dark-rum",
-    "name": "Dark rum",
-    "title": "File:Myers's Rum Original Dark and Premium White Bottles.PNG",
-    "author": "Brian Adler 11:38, 15 March 2007 (UTC)",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Myers's_Rum_Original_Dark_and_Premium_White_Bottles.PNG",
-    "query": "Dark rum bottle"
-  },
-  {
-    "id": "aged-rum",
-    "name": "Aged rum",
-    "title": "File:Havana rum barrel proof.jpg",
-    "author": "Lopsterx",
-    "license": "CC BY-SA 2.0 de",
-    "source": "https://commons.wikimedia.org/wiki/Havana_rum_barrel_proof.jpg",
-    "query": "Rum barrel"
-  },
-  {
-    "id": "tequila-blanco",
-    "name": "Tequila blanco",
-    "title": "File:Tequila Corralejo 100ml (Blanco), Mexico, 2026-03-30.jpg",
-    "author": "Chris Woodrich",
-    "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Tequila_Corralejo_100ml_(Blanco)%2C_Mexico%2C_2026-03-30.jpg",
-    "query": "Tequila bottle"
-  },
-  {
-    "id": "tequila-reposado",
-    "name": "Tequila reposado",
-    "title": "File:Tequila Corralejo 100ml (Reposado), Mexico, 2026-03-30.jpg",
-    "author": "Chris Woodrich",
-    "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Tequila_Corralejo_100ml_(Reposado)%2C_Mexico%2C_2026-03-30.jpg",
-    "query": "Tequila reposado"
-  },
-  {
-    "id": "whisky-bourbon",
-    "name": "Whisky / bourbon",
-    "title": "File:Bourbon-bottle from Gettysburg.jpeg",
-    "author": "Gettysburg National Military Park, GETT 31373",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Bourbon-bottle_from_Gettysburg.jpeg",
-    "query": "Bourbon whiskey bottle"
-  },
-  {
-    "id": "scotch-whisky",
-    "name": "Scotch whisky",
-    "title": "File:Bottle of whisky from the Scotch Malt Whisky Society.jpg",
-    "author": "Paul Joseph",
-    "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Bottle_of_whisky_from_the_Scotch_Malt_Whisky_Society.jpg",
-    "query": "Scotch whisky bottle"
-  },
-  {
-    "id": "brandy-cognac",
-    "name": "Brandy / Cognac",
-    "title": "File:2023 Hennessy V.S. Cognac.jpg",
-    "author": "Jacek Halicki",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/2023_Hennessy_V.S._Cognac.jpg",
-    "query": "Hennessy cognac bottle"
-  },
-  {
-    "id": "triple-sec",
-    "name": "Triple sec",
-    "title": "File:Curaçao Triple Sec Bottles.jpg",
-    "author": "Cocktailogie",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Cura%C3%A7ao_Triple_Sec_Bottles.jpg",
-    "query": "Triple sec bottle"
-  },
-  {
-    "id": "cointreau-orange-liqueur",
-    "name": "Cointreau / orange liqueur",
-    "title": "File:Liqueur Cointreau (Imported) - 45 degrees.jpg",
-    "author": "Ikokujin",
-    "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Liqueur_Cointreau_(Imported)_-_45_degrees.jpg",
-    "query": "Cointreau bottle"
-  },
-  {
-    "id": "blue-curacao-alcoholic",
-    "name": "Blue curaçao (alcoholic)",
-    "title": "File:Blue Curaçao Bottle.jpg",
-    "author": "AlMare",
-    "license": "CC BY-SA 2.5",
-    "source": "https://commons.wikimedia.org/wiki/Blue_Cura%C3%A7ao_Bottle.jpg",
-    "query": "Blue Curacao bottle"
-  },
-  {
-    "id": "coffee-liqueur",
-    "name": "Coffee liqueur",
-    "title": "File:Kahlúa 700ml imported glass bottle - transparent (2016).png",
-    "author": "Own work edit from Ikokujin",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Kahl%C3%BAa_700ml_imported_glass_bottle_-_transparent_(2016).png",
-    "query": "Kahlua bottle"
-  },
-  {
-    "id": "peach-schnapps",
-    "name": "Peach schnapps",
-    "title": "File:PeachesInSyrup.jpg",
-    "author": "Ken Hammond",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/PeachesInSyrup.jpg",
-    "query": "Peach syrup",
-    "note": "reused for peach-schnapps (closest verified image)"
-  },
-  {
-    "id": "amaretto",
-    "name": "Amaretto",
-    "title": "File:Amaretto disaronno.jpg",
-    "author": "No machine-readable author provided. Klauskinski83 assumed (based on copyright claims).",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Amaretto_disaronno.jpg",
-    "query": "Disaronno amaretto"
-  },
-  {
-    "id": "melon-liqueur",
-    "name": "Melon liqueur",
-    "title": "File:Midori Bottle.jpg",
-    "author": "Ish-ka",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Midori_Bottle.jpg",
-    "query": "Midori liqueur"
-  },
-  {
-    "id": "raspberry-liqueur",
-    "name": "Raspberry liqueur",
-    "title": "File:CREME FRAMBOISE PHILIBERT.jpg",
-    "author": "Carolinecaro",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/CREME_FRAMBOISE_PHILIBERT.jpg",
-    "query": "Raspberry liqueur"
-  },
-  {
-    "id": "elderflower-liqueur",
-    "name": "Elderflower liqueur",
-    "title": "File:Bottle of St. Germain Elderflower liqueur.jpg",
-    "author": "Sylvain1972",
-    "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Bottle_of_St._Germain_Elderflower_liqueur.jpg",
-    "query": "Elderflower liqueur bottle"
-  },
-  {
-    "id": "coconut-rum-liqueur",
-    "name": "Coconut rum liqueur",
-    "title": "File:Mirny, Malibu Caribbean Rum with Coconut, Psychedelic, Crimea.jpg",
-    "author": "Vyacheslav Argenberg",
-    "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Mirny%2C_Malibu_Caribbean_Rum_with_Coconut%2C_Psychedelic%2C_Crimea.jpg",
-    "query": "Malibu coconut rum"
-  },
-  {
-    "id": "irish-cream-liqueur",
-    "name": "Irish cream liqueur",
-    "title": "File:Baileys Irish Cream Liqueur 01.jpg",
-    "author": "Indrajit Das",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Baileys_Irish_Cream_Liqueur_01.jpg",
-    "query": "Baileys Irish Cream bottle"
-  },
-  {
-    "id": "aperol",
-    "name": "Aperol",
-    "title": "File:Aperol 002 2025 06 08.jpg",
-    "author": "Friedrich Haag",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Aperol_002_2025_06_08.jpg",
-    "query": "Aperol bottle"
-  },
-  {
-    "id": "campari",
-    "name": "Campari",
-    "title": "File:Bottle of Campari (United States).jpg",
-    "author": "Kenneth C. Zirkel",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Bottle_of_Campari_(United_States).jpg",
-    "query": "Campari bottle"
-  },
-  {
-    "id": "sweet-vermouth",
-    "name": "Sweet vermouth",
-    "title": "File:Maidenii Vermouth (Sweet) 01.jpg",
-    "author": "Indrajit Das",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Maidenii_Vermouth_(Sweet)_01.jpg",
-    "query": "Sweet vermouth"
-  },
-  {
-    "id": "dry-vermouth",
-    "name": "Dry vermouth",
-    "title": "File:Dolin's Vermouth (Dry) 02.jpg",
-    "author": "Indrajit Das",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Dolin's_Vermouth_(Dry)_02.jpg",
-    "query": "Dry vermouth bottle"
-  },
-  {
     "id": "orange-juice",
     "name": "Orange juice",
     "title": "File:Orange juice 1 edit1.jpg",
     "author": "Agency of the United States Department of Agriculture Edited Version by: Arad",
     "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Orange_juice_1_edit1.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg",
     "query": "Orange juice glass"
-  },
-  {
-    "id": "pineapple-juice",
-    "name": "Pineapple juice",
-    "title": "File:Pineapple Juice in Glass Jar.jpg",
-    "author": "Srini297",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Pineapple_Juice_in_Glass_Jar.jpg",
-    "query": "Pineapple juice glass"
   },
   {
     "id": "cranberry-juice",
@@ -249,7 +14,7 @@
     "title": "File:Cranberry juice.jpg",
     "author": "Lisa Pinehill from Osaka, Japan",
     "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Cranberry_juice.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cranberry_juice.jpg",
     "query": "Cranberry juice"
   },
   {
@@ -258,17 +23,8 @@
     "title": "File:Apple juice glass.jpg",
     "author": "JeanBono",
     "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Apple_juice_glass.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Apple_juice_glass.jpg",
     "query": "Apple juice glass"
-  },
-  {
-    "id": "grapefruit-juice",
-    "name": "Grapefruit juice",
-    "title": "File:Self-made gin pink grapefruit long drink.jpg",
-    "author": "JIP",
-    "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Self-made_gin_pink_grapefruit_long_drink.jpg",
-    "query": "Pink grapefruit juice"
   },
   {
     "id": "lemon-juice",
@@ -276,8 +32,142 @@
     "title": "File:Lemon.jpg",
     "author": "André Karwath aka Aka",
     "license": "CC BY-SA 2.5",
-    "source": "https://commons.wikimedia.org/wiki/Lemon.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lemon.jpg",
     "query": "Lemon juice"
+  },
+  {
+    "id": "sugar-syrup",
+    "name": "Sugar syrup",
+    "title": "File:Inverted sugar syrup (Trimoline).jpg",
+    "author": "Roozitaa",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Inverted_sugar_syrup_(Trimoline).jpg",
+    "query": "Sugar syrup"
+  },
+  {
+    "id": "soda-water",
+    "name": "Soda water",
+    "title": "File:Blue glass with carbonated water.jpg",
+    "author": "W.carter",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Blue_glass_with_carbonated_water.jpg",
+    "query": "Carbonated water glass"
+  },
+  {
+    "id": "vodka",
+    "name": "Vodka",
+    "title": "File:Crystal Head Vodka - Onyx Bottle.png",
+    "author": "Dustintitus",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Crystal_Head_Vodka_-_Onyx_Bottle.png",
+    "query": "Vodka bottle"
+  },
+  {
+    "id": "whisky-bourbon",
+    "name": "Whiskey",
+    "title": "File:Bourbon-bottle from Gettysburg.jpeg",
+    "author": "Gettysburg National Military Park, GETT 31373",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Bourbon-bottle_from_Gettysburg.jpeg",
+    "query": "Bourbon whiskey bottle"
+  },
+  {
+    "id": "dark-rum",
+    "name": "Dark rum",
+    "title": "File:Myers's Rum Original Dark and Premium White Bottles.PNG",
+    "author": "Brian Adler 11:38, 15 March 2007 (UTC)",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Myers's_Rum_Original_Dark_and_Premium_White_Bottles.PNG",
+    "query": "Dark rum bottle"
+  },
+  {
+    "id": "london-dry-gin",
+    "name": "Gin",
+    "title": "File:Hendricks Gin Glorifier balance antique.jpg",
+    "author": "Pierre André Leclercq",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hendricks_Gin_Glorifier_balance_antique.jpg",
+    "query": "Gin bottle"
+  },
+  {
+    "id": "tequila-blanco",
+    "name": "Tequila blanco",
+    "title": "File:Tequila Corralejo 100ml (Blanco), Mexico, 2026-03-30.jpg",
+    "author": "Chris Woodrich",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tequila_Corralejo_100ml_(Blanco)%2C_Mexico%2C_2026-03-30.jpg",
+    "query": "Tequila bottle"
+  },
+  {
+    "id": "white-rum",
+    "name": "White rum",
+    "title": "File:Rum-4-Large.jpg",
+    "author": "BDC1888",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Rum-4-Large.jpg",
+    "query": "rum bottle"
+  },
+  {
+    "id": "triple-sec",
+    "name": "Triple sec",
+    "title": "File:Curaçao Triple Sec Bottles.jpg",
+    "author": "Cocktailogie",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cura%C3%A7ao_Triple_Sec_Bottles.jpg",
+    "query": "Triple sec bottle"
+  },
+  {
+    "id": "campari",
+    "name": "Campari",
+    "title": "File:Bottle of Campari (United States).jpg",
+    "author": "Kenneth C. Zirkel",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bottle_of_Campari_(United_States).jpg",
+    "query": "Campari bottle"
+  },
+  {
+    "id": "dry-vermouth",
+    "name": "Dry vermouth",
+    "title": "File:Dolin's Vermouth (Dry) 02.jpg",
+    "author": "Indrajit Das",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dolin's_Vermouth_(Dry)_02.jpg",
+    "query": "Dry vermouth bottle"
+  },
+  {
+    "id": "sweet-vermouth",
+    "name": "Sweet vermouth",
+    "title": "File:Maidenii Vermouth (Sweet) 01.jpg",
+    "author": "Indrajit Das",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Maidenii_Vermouth_(Sweet)_01.jpg",
+    "query": "Sweet vermouth"
+  },
+  {
+    "id": "prosecco",
+    "name": "Prosecco",
+    "title": "File:A bottle of Prosecco.jpg",
+    "author": "Robertgombos",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_bottle_of_Prosecco.jpg"
+  },
+  {
+    "id": "angostura-aromatic-bitters",
+    "name": "Aromatic bitters",
+    "title": "File:Angostura aromatic bitters dD.jpg",
+    "author": "Didier Descouens",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Angostura_aromatic_bitters_dD.jpg",
+    "query": "Angostura bitters bottle"
+  },
+  {
+    "id": "pineapple-juice",
+    "name": "Pineapple juice",
+    "title": "File:Pineapple Juice in Glass Jar.jpg",
+    "author": "Srini297",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pineapple_Juice_in_Glass_Jar.jpg",
+    "query": "Pineapple juice glass"
   },
   {
     "id": "lime-juice",
@@ -285,8 +175,220 @@
     "title": "File:Rose's Lime Juice.JPG",
     "author": "H005",
     "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Rose's_Lime_Juice.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Rose's_Lime_Juice.JPG",
     "query": "Lime juice glass"
+  },
+  {
+    "id": "cola",
+    "name": "Coca-Cola",
+    "title": "File:Coca Cola - Mexican death sentence.jpg",
+    "author": "Tomascastelazo",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Coca_Cola_-_Mexican_death_sentence.jpg",
+    "query": "Coca-Cola bottle"
+  },
+  {
+    "id": "ginger-ale",
+    "name": "Ginger ale",
+    "title": "File:Ginger ale bottles.jpg",
+    "author": "hugovk",
+    "license": "CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ginger_ale_bottles.jpg",
+    "query": "Ginger ale glass"
+  },
+  {
+    "id": "ginger-beer",
+    "name": "Ginger beer (alcohol-free)",
+    "title": "File:Ginger beer in glass.jpg",
+    "author": "Corn cheese",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ginger_beer_in_glass.jpg",
+    "query": "Ginger beer glass"
+  },
+  {
+    "id": "lemon-lime-soda",
+    "name": "Sprite",
+    "title": "File:Lemon lime soda.jpg",
+    "author": "Corn cheese",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lemon_lime_soda.jpg",
+    "query": "Lemon-lime soda glass"
+  },
+  {
+    "id": "tonic-water",
+    "name": "Tonic water",
+    "title": "File:Glass of UV Illuminated Tonic Water.jpg",
+    "author": "Joseph Blosser",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Glass_of_UV_Illuminated_Tonic_Water.jpg",
+    "query": "Tonic water glass"
+  },
+  {
+    "id": "still-water",
+    "name": "Drinking water",
+    "title": "File:Fasting 4-Fasting-a-glass-of-water-on-an-empty-plate.jpg",
+    "author": "Dr Jean Fortunet",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fasting_4-Fasting-a-glass-of-water-on-an-empty-plate.jpg",
+    "query": "Glass of water"
+  },
+  {
+    "id": "lemonade",
+    "name": "Lemonade (ready to drink)",
+    "title": "File:Lemonade pitcher and glass.jpg",
+    "author": "Grandmaster Huon",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lemonade_pitcher_and_glass.jpg",
+    "query": "Lemonade pitcher"
+  },
+  {
+    "id": "grenadine",
+    "name": "Grenadine (thin)",
+    "title": "File:Grenadine.jpg",
+    "author": "Coatilex",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Grenadine.jpg",
+    "query": "Grenadine syrup"
+  },
+  {
+    "id": "bourbon-whiskey",
+    "name": "Bourbon whiskey",
+    "title": "File:Bourbon Whiskey glass and bottle 08.09.2015 13-20-57.jpg",
+    "author": "Dirk Ingo Franke",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bourbon_Whiskey_glass_and_bottle_08.09.2015_13-20-57.jpg"
+  },
+  {
+    "id": "brandy",
+    "name": "Brandy",
+    "title": "File:2023 Hennessy V.S. Cognac.jpg",
+    "author": "Jacek Halicki",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:2023_Hennessy_V.S._Cognac.jpg",
+    "query": "Hennessy cognac bottle",
+    "note": "reused for brandy (closest verified image)"
+  },
+  {
+    "id": "scotch-whisky",
+    "name": "Scotch whisky",
+    "title": "File:Bottle of whisky from the Scotch Malt Whisky Society.jpg",
+    "author": "Paul Joseph",
+    "license": "CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bottle_of_whisky_from_the_Scotch_Malt_Whisky_Society.jpg",
+    "query": "Scotch whisky bottle"
+  },
+  {
+    "id": "spiced-rum",
+    "name": "Spiced rum",
+    "title": "File:Barracuda Gold Rum.jpg",
+    "author": "JIP",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Barracuda_Gold_Rum.jpg"
+  },
+  {
+    "id": "tequila-reposado",
+    "name": "Tequila reposado",
+    "title": "File:Tequila Corralejo 100ml (Reposado), Mexico, 2026-03-30.jpg",
+    "author": "Chris Woodrich",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tequila_Corralejo_100ml_(Reposado)%2C_Mexico%2C_2026-03-30.jpg",
+    "query": "Tequila reposado"
+  },
+  {
+    "id": "amaretto",
+    "name": "Amaretto",
+    "title": "File:Amaretto disaronno.jpg",
+    "author": "No machine-readable author provided. Klauskinski83 assumed (based on copyright claims).",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Amaretto_disaronno.jpg",
+    "query": "Disaronno amaretto"
+  },
+  {
+    "id": "blue-curacao-alcoholic",
+    "name": "Blue curaçao",
+    "title": "File:Blue Curaçao Bottle.jpg",
+    "author": "AlMare",
+    "license": "CC BY-SA 2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Blue_Cura%C3%A7ao_Bottle.jpg",
+    "query": "Blue Curacao bottle"
+  },
+  {
+    "id": "coffee-liqueur",
+    "name": "Coffee liqueur",
+    "title": "File:Kahlúa 700ml imported glass bottle - transparent (2016).png",
+    "author": "Own work edit from Ikokujin",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kahl%C3%BAa_700ml_imported_glass_bottle_-_transparent_(2016).png",
+    "query": "Kahlua bottle"
+  },
+  {
+    "id": "peach-schnapps",
+    "name": "Peach schnapps",
+    "title": "File:PeachesInSyrup.jpg",
+    "author": "Ken Hammond",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:PeachesInSyrup.jpg",
+    "query": "Peach syrup",
+    "note": "reused for peach-schnapps (closest verified image)"
+  },
+  {
+    "id": "aperol",
+    "name": "Aperol",
+    "title": "File:Aperol 002 2025 06 08.jpg",
+    "author": "Friedrich Haag",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Aperol_002_2025_06_08.jpg",
+    "query": "Aperol bottle"
+  },
+  {
+    "id": "grape-juice",
+    "name": "Grape juice",
+    "title": "File:Glass of grape juice.jpeg",
+    "author": "Oyp",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Glass_of_grape_juice.jpeg"
+  },
+  {
+    "id": "guava-juice",
+    "name": "Guava juice",
+    "title": "File:Guava Juice 2025 02.png",
+    "author": "Guava Juice",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Guava_Juice_2025_02.png",
+    "query": "Guava juice"
+  },
+  {
+    "id": "mango-drink",
+    "name": "Mango drink",
+    "title": "File:Glass of Mango Juice.jpg",
+    "author": "Lisa Pinehill",
+    "license": "CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Glass_of_Mango_Juice.jpg"
+  },
+  {
+    "id": "passion-fruit-juice",
+    "name": "Passion fruit juice",
+    "title": "File:Passion Fruit juice.jpg",
+    "author": "Dr. Chinchu C.",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Passion_Fruit_juice.jpg"
+  },
+  {
+    "id": "peach-juice",
+    "name": "Peach juice",
+    "title": "File:Nectar de pêche et pêche plate.jpg",
+    "author": "Kev22",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nectar_de_p%C3%AAche_et_p%C3%AAche_plate.jpg"
+  },
+  {
+    "id": "pomegranate-juice",
+    "name": "Pomegranate juice",
+    "title": "File:Pomegranate Juice Fresh.JPG",
+    "author": "Miansari66",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Pomegranate_Juice_Fresh.JPG",
+    "query": "Pomegranate juice glass"
   },
   {
     "id": "tomato-juice",
@@ -294,8 +396,312 @@
     "title": "File:A glass of tomato juice on a black plate.jpg",
     "author": "VSerebrenikov",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/A_glass_of_tomato_juice_on_a_black_plate.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:A_glass_of_tomato_juice_on_a_black_plate.jpg",
     "query": "Tomato juice glass"
+  },
+  {
+    "id": "alcohol-free-sparkling-wine-0-0",
+    "name": "Alcohol-free sparkling wine (0.0%)",
+    "title": "File:Bandeja con copas de vino espumoso.jpg",
+    "author": "Jorge Mejía peralta from Managua, Nicaragua www.mejiaperalta.com",
+    "license": "CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bandeja_con_copas_de_vino_espumoso.jpg",
+    "note": "shows sparkling wine in general"
+  },
+  {
+    "id": "alcohol-free-gin-alternative-0-0",
+    "name": "Alcohol-free gin alternative (0.0%)",
+    "title": "File:Seedlip Bottle.jpg",
+    "author": "HealthyHarold",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Seedlip_Bottle.jpg"
+  },
+  {
+    "id": "espresso",
+    "name": "Chilled espresso",
+    "title": "File:Espresso BW 1.jpg",
+    "author": "Berthold Werner",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Espresso_BW_1.jpg",
+    "query": "Espresso shot"
+  },
+  {
+    "id": "coconut-water",
+    "name": "Coconut water",
+    "title": "File:Coconut drink.jpg",
+    "author": "The original uploader was Benjaminong at English Wikipedia. Later versions were uploaded by Ravedave at en.wikipedia.",
+    "license": "CC BY-SA 2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Coconut_drink.jpg"
+  },
+  {
+    "id": "iced-tea",
+    "name": "Unsweetened iced tea",
+    "title": "File:NCI iced tea.jpg",
+    "author": "Renee Comet (photographer)",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:NCI_iced_tea.jpg",
+    "query": "Iced tea"
+  },
+  {
+    "id": "ginger-syrup",
+    "name": "Ginger syrup (thin)",
+    "title": "File:GingerRoot Novo Los Angeles.jpg",
+    "author": "Blervis",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:GingerRoot_Novo_Los_Angeles.jpg",
+    "query": "Ginger root",
+    "note": "reused for ginger-syrup (closest verified image)"
+  },
+  {
+    "id": "mint-syrup",
+    "name": "Mint syrup (thin)",
+    "title": "File:Syrup for drinks flavored mint 02.jpg",
+    "author": "Nicholas Gemini",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Syrup_for_drinks_flavored_mint_02.jpg",
+    "query": "Mint syrup"
+  },
+  {
+    "id": "raspberry-syrup",
+    "name": "Raspberry syrup (thin)",
+    "title": "File:Frozen Raspberries - 3.jpg",
+    "author": "epSos.de",
+    "license": "CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Frozen_Raspberries_-_3.jpg",
+    "query": "Raspberry puree",
+    "note": "reused for raspberry-syrup (closest verified image)"
+  },
+  {
+    "id": "vanilla-syrup",
+    "name": "Vanilla syrup (thin)",
+    "title": "File:Caramel Sauce - Caramel Syrup.jpg",
+    "author": "Rebecca Siegel",
+    "license": "CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Caramel_Sauce_-_Caramel_Syrup.jpg",
+    "query": "Caramel syrup",
+    "note": "reused for vanilla-syrup (closest verified image)"
+  },
+  {
+    "id": "cachaca",
+    "name": "Cachaça",
+    "title": "File:Cachaça sagatiba.JPG",
+    "author": "Onjacktallcuca",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Cacha%C3%A7a_sagatiba.JPG"
+  },
+  {
+    "id": "cognac",
+    "name": "Cognac",
+    "title": "File:De Luze XO.jpg",
+    "author": "ChickenFalls",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:De_Luze_XO.jpg"
+  },
+  {
+    "id": "mezcal",
+    "name": "Mezcal",
+    "title": "File:01 Mezcal.jpg",
+    "author": "Jan Harenburg",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:01_Mezcal.jpg"
+  },
+  {
+    "id": "pisco",
+    "name": "Pisco",
+    "title": "File:Pisco Sour Cocktail.jpg",
+    "author": "Bart Everson",
+    "license": "CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pisco_Sour_Cocktail.jpg",
+    "note": "shown in a pisco sour"
+  },
+  {
+    "id": "rye-whiskey",
+    "name": "Rye whiskey",
+    "title": "File:Kentucky Owl Rye Whiskey.jpg",
+    "author": "BourbonNerd",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kentucky_Owl_Rye_Whiskey.jpg"
+  },
+  {
+    "id": "creme-de-cassis",
+    "name": "Crème de cassis",
+    "title": "File:Creme de Cassis.jpg",
+    "author": "ja:User:NEON / User:NEON_ja",
+    "license": "CC BY-SA 2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Creme_de_Cassis.jpg"
+  },
+  {
+    "id": "elderflower-liqueur",
+    "name": "Elderflower liqueur",
+    "title": "File:Bottle of St. Germain Elderflower liqueur.jpg",
+    "author": "Sylvain1972",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bottle_of_St._Germain_Elderflower_liqueur.jpg",
+    "query": "Elderflower liqueur bottle"
+  },
+  {
+    "id": "maraschino-liqueur",
+    "name": "Maraschino liqueur",
+    "title": "File:Maraschino Maraska Bottle.jpg",
+    "author": "AlMare",
+    "license": "CC BY-SA 2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Maraschino_Maraska_Bottle.jpg"
+  },
+  {
+    "id": "orange-curacao",
+    "name": "Orange curaçao",
+    "title": "File:Senior-Curacao-Triple-Sec.jpg",
+    "author": "Senior &amp; Co.",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Senior-Curacao-Triple-Sec.jpg"
+  },
+  {
+    "id": "raspberry-liqueur",
+    "name": "Raspberry liqueur",
+    "title": "File:CREME FRAMBOISE PHILIBERT.jpg",
+    "author": "Carolinecaro",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:CREME_FRAMBOISE_PHILIBERT.jpg",
+    "query": "Raspberry liqueur"
+  },
+  {
+    "id": "dry-sherry",
+    "name": "Dry sherry",
+    "title": "File:CataJerez.jpg",
+    "author": "Trabajo propio",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:CataJerez.jpg"
+  },
+  {
+    "id": "red-wine",
+    "name": "Red wine",
+    "title": "File:A glass of claret.JPG",
+    "author": "Bapak Alex",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_glass_of_claret.JPG"
+  },
+  {
+    "id": "white-wine",
+    "name": "White wine",
+    "title": "File:A glass of wine.jpg",
+    "author": "Lirons1234",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_glass_of_wine.jpg"
+  },
+  {
+    "id": "champagne",
+    "name": "Champagne",
+    "title": "File:2022-03-26 12 29 07 A glass of champagne at the Saratoga Country Club in Saratoga, Santa Clara County, California.jpg",
+    "author": "Famartin",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:2022-03-26_12_29_07_A_glass_of_champagne_at_the_Saratoga_Country_Club_in_Saratoga%2C_Santa_Clara_County%2C_California.jpg"
+  },
+  {
+    "id": "watermelon-juice",
+    "name": "Watermelon juice",
+    "title": "File:Watermelon Juice 1.jpg",
+    "author": "Gaurav Dhwaj Khadka",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Watermelon_Juice_1.jpg",
+    "query": "Watermelon juice"
+  },
+  {
+    "id": "alcohol-free-bitters-0-0",
+    "name": "Alcohol-free bitters (0.0%)",
+    "title": "File:Bitters.jpg",
+    "author": "Edsel Little",
+    "license": "CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bitters.jpg",
+    "note": "shows bitters in general"
+  },
+  {
+    "id": "elderflower-syrup",
+    "name": "Elderflower syrup (thin)",
+    "title": "File:Elderflower cordial in bottles.jpg",
+    "author": "Jim Champion from Southampton, UK",
+    "license": "CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Elderflower_cordial_in_bottles.jpg",
+    "query": "Elderflower cordial"
+  },
+  {
+    "id": "orgeat-almond-syrup",
+    "name": "Orgeat (thin)",
+    "title": "File:Orgeat syrup flavored drinks.jpg",
+    "author": "Nicholas Gemini",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Orgeat_syrup_flavored_drinks.jpg",
+    "query": "Orgeat syrup"
+  },
+  {
+    "id": "rose-syrup",
+    "name": "Rose syrup (thin)",
+    "title": "File:Eine Flasche Rooh Afza.JPG",
+    "author": "Muffingg. Original uploader was Muffingg at de.wikipedia",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Eine_Flasche_Rooh_Afza.JPG"
+  },
+  {
+    "id": "aged-rum",
+    "name": "Aged rum",
+    "title": "File:Havana rum barrel proof.jpg",
+    "author": "Lopsterx",
+    "license": "CC BY-SA 2.0 de",
+    "source": "https://commons.wikimedia.org/wiki/File:Havana_rum_barrel_proof.jpg",
+    "query": "Rum barrel"
+  },
+  {
+    "id": "brandy-cognac",
+    "name": "Brandy / Cognac",
+    "title": "File:2023 Hennessy V.S. Cognac.jpg",
+    "author": "Jacek Halicki",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:2023_Hennessy_V.S._Cognac.jpg",
+    "query": "Hennessy cognac bottle"
+  },
+  {
+    "id": "cointreau-orange-liqueur",
+    "name": "Cointreau / orange liqueur",
+    "title": "File:Liqueur Cointreau (Imported) - 45 degrees.jpg",
+    "author": "Ikokujin",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Liqueur_Cointreau_(Imported)_-_45_degrees.jpg",
+    "query": "Cointreau bottle"
+  },
+  {
+    "id": "melon-liqueur",
+    "name": "Melon liqueur",
+    "title": "File:Midori Bottle.jpg",
+    "author": "Ish-ka",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Midori_Bottle.jpg",
+    "query": "Midori liqueur"
+  },
+  {
+    "id": "coconut-rum-liqueur",
+    "name": "Coconut rum liqueur",
+    "title": "File:Mirny, Malibu Caribbean Rum with Coconut, Psychedelic, Crimea.jpg",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mirny%2C_Malibu_Caribbean_Rum_with_Coconut%2C_Psychedelic%2C_Crimea.jpg",
+    "query": "Malibu coconut rum"
+  },
+  {
+    "id": "irish-cream-liqueur",
+    "name": "Irish cream liqueur",
+    "title": "File:Baileys Irish Cream Liqueur 01.jpg",
+    "author": "Indrajit Das",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Baileys_Irish_Cream_Liqueur_01.jpg",
+    "query": "Baileys Irish Cream bottle"
+  },
+  {
+    "id": "grapefruit-juice",
+    "name": "Grapefruit juice",
+    "title": "File:Self-made gin pink grapefruit long drink.jpg",
+    "author": "JIP",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Self-made_gin_pink_grapefruit_long_drink.jpg",
+    "query": "Pink grapefruit juice"
   },
   {
     "id": "mango-puree",
@@ -303,7 +709,7 @@
     "title": "File:Mango puree and poori.JPG",
     "author": "Shobha Elizabeth John",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Mango_puree_and_poori.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Mango_puree_and_poori.JPG",
     "query": "Mango puree"
   },
   {
@@ -312,7 +718,7 @@
     "title": "File:Cocktail of passion fruit juice and watermelon juice in a glass.jpg",
     "author": "B722N",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Cocktail_of_passion_fruit_juice_and_watermelon_juice_in_a_glass.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cocktail_of_passion_fruit_juice_and_watermelon_juice_in_a_glass.jpg",
     "query": "Passion fruit juice"
   },
   {
@@ -321,7 +727,7 @@
     "title": "File:Garden strawberry (Fragaria × ananassa) halved.jpg",
     "author": "Ivar Leidus",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Garden_strawberry_(Fragaria_%C3%97_ananassa)_halved.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_halved.jpg",
     "query": "Strawberries",
     "note": "reused for strawberry-puree (closest verified image)"
   },
@@ -331,17 +737,8 @@
     "title": "File:Frozen Raspberries - 3.jpg",
     "author": "epSos.de",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Frozen_Raspberries_-_3.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Frozen_Raspberries_-_3.jpg",
     "query": "Raspberry puree"
-  },
-  {
-    "id": "watermelon-juice",
-    "name": "Watermelon juice",
-    "title": "File:Watermelon Juice 1.jpg",
-    "author": "Gaurav Dhwaj Khadka",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Watermelon_Juice_1.jpg",
-    "query": "Watermelon juice"
   },
   {
     "id": "peach-puree",
@@ -349,26 +746,8 @@
     "title": "File:Peach compote in a jar.jpg",
     "author": "E4024",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Peach_compote_in_a_jar.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Peach_compote_in_a_jar.jpg",
     "query": "Peach compote"
-  },
-  {
-    "id": "guava-juice",
-    "name": "Guava juice",
-    "title": "File:Guava Juice 2025 02.png",
-    "author": "Guava Juice",
-    "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Guava_Juice_2025_02.png",
-    "query": "Guava juice"
-  },
-  {
-    "id": "pomegranate-juice",
-    "name": "Pomegranate juice",
-    "title": "File:Pomegranate Juice Fresh.JPG",
-    "author": "Miansari66",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Pomegranate_Juice_Fresh.JPG",
-    "query": "Pomegranate juice glass"
   },
   {
     "id": "simple-syrup",
@@ -376,26 +755,8 @@
     "title": "File:Inverted sugar syrup (Trimoline).jpg",
     "author": "Roozitaa",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Inverted_sugar_syrup_(Trimoline).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Inverted_sugar_syrup_(Trimoline).jpg",
     "query": "Sugar syrup"
-  },
-  {
-    "id": "sugar-syrup",
-    "name": "Sugar syrup",
-    "title": "File:Inverted sugar syrup (Trimoline).jpg",
-    "author": "Roozitaa",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Inverted_sugar_syrup_(Trimoline).jpg",
-    "query": "Sugar syrup"
-  },
-  {
-    "id": "grenadine",
-    "name": "Grenadine",
-    "title": "File:Grenadine.jpg",
-    "author": "Coatilex",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Grenadine.jpg",
-    "query": "Grenadine syrup"
   },
   {
     "id": "agave-syrup",
@@ -403,7 +764,7 @@
     "title": "File:Agave Syrup.jpg",
     "author": "Sharky78",
     "license": "CC BY 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Agave_Syrup.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Agave_Syrup.jpg",
     "query": "Agave syrup"
   },
   {
@@ -412,27 +773,8 @@
     "title": "File:Three French monofloral honey jars.jpg",
     "author": "Hayden Soloviev",
     "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Three_French_monofloral_honey_jars.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Three_French_monofloral_honey_jars.jpg",
     "query": "Honey jar"
-  },
-  {
-    "id": "mint-syrup",
-    "name": "Mint syrup",
-    "title": "File:Syrup for drinks flavored mint 02.jpg",
-    "author": "Nicholas Gemini",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Syrup_for_drinks_flavored_mint_02.jpg",
-    "query": "Mint syrup"
-  },
-  {
-    "id": "vanilla-syrup",
-    "name": "Vanilla syrup",
-    "title": "File:Caramel Sauce - Caramel Syrup.jpg",
-    "author": "Rebecca Siegel",
-    "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Caramel_Sauce_-_Caramel_Syrup.jpg",
-    "query": "Caramel syrup",
-    "note": "reused for vanilla-syrup (closest verified image)"
   },
   {
     "id": "caramel-syrup",
@@ -440,7 +782,7 @@
     "title": "File:Caramel Sauce - Caramel Syrup.jpg",
     "author": "Rebecca Siegel",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Caramel_Sauce_-_Caramel_Syrup.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Caramel_Sauce_-_Caramel_Syrup.jpg",
     "query": "Caramel syrup"
   },
   {
@@ -449,7 +791,7 @@
     "title": "File:Coconut milk from can01.JPG",
     "author": "Meursault2004",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Coconut_milk_from_can01.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Coconut_milk_from_can01.JPG",
     "query": "Coconut milk",
     "note": "reused for coconut-syrup (closest verified image)"
   },
@@ -459,7 +801,7 @@
     "title": "File:PeachesInSyrup.jpg",
     "author": "Ken Hammond",
     "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/PeachesInSyrup.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:PeachesInSyrup.jpg",
     "query": "Peach syrup"
   },
   {
@@ -468,18 +810,8 @@
     "title": "File:Sirop de fraise artisanal.jpg",
     "author": "Marianne Casamance",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Sirop_de_fraise_artisanal.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Sirop_de_fraise_artisanal.jpg",
     "query": "Strawberry syrup"
-  },
-  {
-    "id": "raspberry-syrup",
-    "name": "Raspberry syrup",
-    "title": "File:Frozen Raspberries - 3.jpg",
-    "author": "epSos.de",
-    "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Frozen_Raspberries_-_3.jpg",
-    "query": "Raspberry puree",
-    "note": "reused for raspberry-syrup (closest verified image)"
   },
   {
     "id": "blue-curacao-syrup-non-alcoholic",
@@ -487,7 +819,7 @@
     "title": "File:Blue Curaçao Bottle.jpg",
     "author": "AlMare",
     "license": "CC BY-SA 2.5",
-    "source": "https://commons.wikimedia.org/wiki/Blue_Cura%C3%A7ao_Bottle.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Blue_Cura%C3%A7ao_Bottle.jpg",
     "query": "Blue Curacao bottle",
     "note": "reused for blue-curacao-syrup-non-alcoholic (closest verified image)"
   },
@@ -497,36 +829,8 @@
     "title": "File:Passion Fruit Syrup.jpg",
     "author": "Subrata Ghose",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Passion_Fruit_Syrup.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Passion_Fruit_Syrup.jpg",
     "query": "Passion fruit syrup"
-  },
-  {
-    "id": "orgeat-almond-syrup",
-    "name": "Orgeat (almond) syrup",
-    "title": "File:Orgeat syrup flavored drinks.jpg",
-    "author": "Nicholas Gemini",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Orgeat_syrup_flavored_drinks.jpg",
-    "query": "Orgeat syrup"
-  },
-  {
-    "id": "ginger-syrup",
-    "name": "Ginger syrup",
-    "title": "File:GingerRoot Novo Los Angeles.jpg",
-    "author": "Blervis",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/GingerRoot_Novo_Los_Angeles.jpg",
-    "query": "Ginger root",
-    "note": "reused for ginger-syrup (closest verified image)"
-  },
-  {
-    "id": "elderflower-syrup",
-    "name": "Elderflower syrup",
-    "title": "File:Elderflower cordial in bottles.jpg",
-    "author": "Jim Champion from Southampton, UK",
-    "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Elderflower_cordial_in_bottles.jpg",
-    "query": "Elderflower cordial"
   },
   {
     "id": "watermelon-syrup",
@@ -534,71 +838,8 @@
     "title": "File:Watermelon Juice 1.jpg",
     "author": "Gaurav Dhwaj Khadka",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Watermelon_Juice_1.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Watermelon_Juice_1.jpg",
     "query": "Watermelon juice"
-  },
-  {
-    "id": "soda-water",
-    "name": "Soda water",
-    "title": "File:Blue glass with carbonated water.jpg",
-    "author": "W.carter",
-    "license": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/Blue_glass_with_carbonated_water.jpg",
-    "query": "Carbonated water glass"
-  },
-  {
-    "id": "tonic-water",
-    "name": "Tonic water",
-    "title": "File:Glass of UV Illuminated Tonic Water.jpg",
-    "author": "Joseph Blosser",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Glass_of_UV_Illuminated_Tonic_Water.jpg",
-    "query": "Tonic water glass"
-  },
-  {
-    "id": "cola",
-    "name": "Cola",
-    "title": "File:Coca Cola - Mexican death sentence.jpg",
-    "author": "Tomascastelazo",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Coca_Cola_-_Mexican_death_sentence.jpg",
-    "query": "Coca-Cola bottle"
-  },
-  {
-    "id": "lemon-lime-soda",
-    "name": "Lemon-lime soda",
-    "title": "File:Lemon lime soda.jpg",
-    "author": "Corn cheese",
-    "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Lemon_lime_soda.jpg",
-    "query": "Lemon-lime soda glass"
-  },
-  {
-    "id": "ginger-beer",
-    "name": "Ginger beer",
-    "title": "File:Ginger beer in glass.jpg",
-    "author": "Corn cheese",
-    "license": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/Ginger_beer_in_glass.jpg",
-    "query": "Ginger beer glass"
-  },
-  {
-    "id": "ginger-ale",
-    "name": "Ginger ale",
-    "title": "File:Ginger ale bottles.jpg",
-    "author": "hugovk",
-    "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Ginger_ale_bottles.jpg",
-    "query": "Ginger ale glass"
-  },
-  {
-    "id": "lemonade",
-    "name": "Lemonade",
-    "title": "File:Lemonade pitcher and glass.jpg",
-    "author": "Grandmaster Huon",
-    "license": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/Lemonade_pitcher_and_glass.jpg",
-    "query": "Lemonade pitcher"
   },
   {
     "id": "bitter-lemon",
@@ -606,7 +847,7 @@
     "title": "File:Schweppes Bitter Lemon.png",
     "author": "Tavruz",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Schweppes_Bitter_Lemon.png",
+    "source": "https://commons.wikimedia.org/wiki/File:Schweppes_Bitter_Lemon.png",
     "query": "Schweppes bitter lemon"
   },
   {
@@ -615,26 +856,8 @@
     "title": "File:Sparkling Water with Mint in Glass Cup.jpg",
     "author": "Tony Webster",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Sparkling_Water_with_Mint_in_Glass_Cup.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Sparkling_Water_with_Mint_in_Glass_Cup.jpg",
     "query": "Sparkling water glass"
-  },
-  {
-    "id": "iced-tea",
-    "name": "Iced tea",
-    "title": "File:NCI iced tea.jpg",
-    "author": "Renee Comet (photographer)",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/NCI_iced_tea.jpg",
-    "query": "Iced tea"
-  },
-  {
-    "id": "angostura-aromatic-bitters",
-    "name": "Angostura aromatic bitters",
-    "title": "File:Angostura aromatic bitters dD.jpg",
-    "author": "Didier Descouens",
-    "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Angostura_aromatic_bitters_dD.jpg",
-    "query": "Angostura bitters bottle"
   },
   {
     "id": "orange-bitters",
@@ -642,7 +865,7 @@
     "title": "File:Tray with orange slice old fashioned cocktail potted plant bitters bourbon bottle (18686362141).jpg",
     "author": "Personal Creations",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Tray_with_orange_slice_old_fashioned_cocktail_potted_plant_bitters_bourbon_bottle_(18686362141).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Tray_with_orange_slice_old_fashioned_cocktail_potted_plant_bitters_bourbon_bottle_(18686362141).jpg",
     "query": "Orange bitters"
   },
   {
@@ -651,7 +874,7 @@
     "title": "File:Peychauds.jpg",
     "author": "Cowfish",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Peychauds.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Peychauds.jpg",
     "query": "Peychaud bitters"
   },
   {
@@ -660,7 +883,7 @@
     "title": "File:Angostura aromatic bitters dD.jpg",
     "author": "Didier Descouens",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Angostura_aromatic_bitters_dD.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Angostura_aromatic_bitters_dD.jpg",
     "query": "Angostura bitters bottle",
     "note": "reused for chocolate-bitters (closest verified image)"
   },
@@ -670,7 +893,7 @@
     "title": "File:Angostura aromatic bitters dD.jpg",
     "author": "Didier Descouens",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Angostura_aromatic_bitters_dD.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Angostura_aromatic_bitters_dD.jpg",
     "query": "Angostura bitters bottle",
     "note": "reused for celery-bitters (closest verified image)"
   },
@@ -680,7 +903,7 @@
     "title": "File:Dimitri Torterat - Bottle of Worcestershire sauce.jpg",
     "author": "Dimitri “Diti” Torterat",
     "license": "CC BY 2.0 fr",
-    "source": "https://commons.wikimedia.org/wiki/Dimitri_Torterat_-_Bottle_of_Worcestershire_sauce.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Dimitri_Torterat_-_Bottle_of_Worcestershire_sauce.jpg",
     "query": "Worcestershire sauce bottle"
   },
   {
@@ -689,7 +912,7 @@
     "title": "File:Fermented hot sauce.jpg",
     "author": "Veganbaking.net from USA",
     "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Fermented_hot_sauce.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Fermented_hot_sauce.jpg",
     "query": "Hot sauce"
   },
   {
@@ -698,7 +921,7 @@
     "title": "File:Lemon.jpg",
     "author": "André Karwath aka Aka",
     "license": "CC BY-SA 2.5",
-    "source": "https://commons.wikimedia.org/wiki/Lemon.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lemon.jpg",
     "query": "Lemons"
   },
   {
@@ -707,7 +930,7 @@
     "title": "File:Lime - whole and halved.jpg",
     "author": "Ivar Leidus",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Lime_-_whole_and_halved.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lime_-_whole_and_halved.jpg",
     "query": "Limes"
   },
   {
@@ -716,7 +939,7 @@
     "title": "File:Oranges - whole-halved-segment.jpg",
     "author": "Ivar Leidus",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Oranges_-_whole-halved-segment.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Oranges_-_whole-halved-segment.jpg",
     "query": "Oranges fruit"
   },
   {
@@ -725,7 +948,7 @@
     "title": "File:Grapefruits - whole-halved-segments.jpg",
     "author": "Ivar Leidus",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Grapefruits_-_whole-halved-segments.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Grapefruits_-_whole-halved-segments.jpg",
     "query": "Grapefruit fruit"
   },
   {
@@ -734,7 +957,7 @@
     "title": "File:Mint leaves (Mentha spicata).jpg",
     "author": "Commonists",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Mint_leaves_(Mentha_spicata).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Mint_leaves_(Mentha_spicata).jpg",
     "query": "Mint leaves"
   },
   {
@@ -743,7 +966,7 @@
     "title": "File:Basil leaves.jpg",
     "author": "Paul Goyette",
     "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Basil_leaves.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Basil_leaves.jpg",
     "query": "Basil leaves"
   },
   {
@@ -752,7 +975,7 @@
     "title": "File:Rosemary Rozmaryn lekarski Salvia rosmarinus Rosmarinus officinalis Franciscan Garden Panewniki.jpg",
     "author": "Abraham",
     "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Rosemary_Rozmaryn_lekarski_Salvia_rosmarinus_Rosmarinus_officinalis_Franciscan_Garden_Panewniki.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Rosemary_Rozmaryn_lekarski_Salvia_rosmarinus_Rosmarinus_officinalis_Franciscan_Garden_Panewniki.jpg",
     "query": "Rosemary herb"
   },
   {
@@ -761,7 +984,7 @@
     "title": "File:Cucumber in jaffna.JPG",
     "author": "Maathavan",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Cucumber_in_jaffna.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Cucumber_in_jaffna.JPG",
     "query": "Cucumber"
   },
   {
@@ -770,7 +993,7 @@
     "title": "File:GingerRoot Novo Los Angeles.jpg",
     "author": "Blervis",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/GingerRoot_Novo_Los_Angeles.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:GingerRoot_Novo_Los_Angeles.jpg",
     "query": "Ginger root"
   },
   {
@@ -779,7 +1002,7 @@
     "title": "File:കൈതച്ചക്ക.jpg",
     "author": "Suniltg at Malayalam Wikipedia",
     "license": "CC BY 3.0",
-    "source": "https://commons.wikimedia.org/wiki/%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg",
     "query": "Pineapple fruit"
   },
   {
@@ -788,7 +1011,7 @@
     "title": "File:Garden strawberry (Fragaria × ananassa) halved.jpg",
     "author": "Ivar Leidus",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Garden_strawberry_(Fragaria_%C3%97_ananassa)_halved.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_halved.jpg",
     "query": "Strawberries"
   },
   {
@@ -797,7 +1020,7 @@
     "title": "File:Raspberries (Rubus Idaeus).jpg",
     "author": "Juhanson",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Raspberries_(Rubus_Idaeus).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Raspberries_(Rubus_Idaeus).jpg",
     "query": "Raspberries"
   },
   {
@@ -806,7 +1029,7 @@
     "title": "File:Dish of blueberries.jpg",
     "author": "Petar Milošević",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Dish_of_blueberries.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Dish_of_blueberries.jpg",
     "query": "Blueberries"
   },
   {
@@ -815,7 +1038,7 @@
     "title": "File:Watermelon slice, May 2024.jpg",
     "author": "Ralff Nestor Nacor",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Watermelon_slice%2C_May_2024.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Watermelon_slice%2C_May_2024.jpg",
     "query": "Watermelon slice"
   },
   {
@@ -824,7 +1047,7 @@
     "title": "File:Sweet cherries in basket 2018 G1.jpg",
     "author": "George Chernilevsky",
     "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Sweet_cherries_in_basket_2018_G1.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Sweet_cherries_in_basket_2018_G1.jpg",
     "query": "Sweet cherries fruit"
   },
   {
@@ -833,7 +1056,7 @@
     "title": "File:Maraschino Cherry in lightbox at Mysuru.jpg",
     "author": "Manjeshwari poet mysore",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Maraschino_Cherry_in_lightbox_at_Mysuru.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Maraschino_Cherry_in_lightbox_at_Mysuru.jpg",
     "query": "Maraschino cherries"
   },
   {
@@ -842,7 +1065,7 @@
     "title": "File:-UNEARTHED--HOJIBLANCA GREEN--OLIVES-.jpg",
     "author": "Challiyan",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/-UNEARTHED--HOJIBLANCA_GREEN--OLIVES-.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:-UNEARTHED--HOJIBLANCA_GREEN--OLIVES-.jpg",
     "query": "Green olives"
   },
   {
@@ -851,7 +1074,7 @@
     "title": "File:Cocktail onions.JPG",
     "author": "Eugenezinovyev (talk)",
     "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Cocktail_onions.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Cocktail_onions.JPG",
     "query": "Cocktail onions"
   },
   {
@@ -860,7 +1083,7 @@
     "title": "File:Lemon.jpg",
     "author": "André Karwath aka Aka",
     "license": "CC BY-SA 2.5",
-    "source": "https://commons.wikimedia.org/wiki/Lemon.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Lemon.jpg",
     "query": "Lemons",
     "note": "reused for lemon-wheels (closest verified image)"
   },
@@ -870,7 +1093,7 @@
     "title": "File:SlicedlimesNov06.jpg",
     "author": "Darwin Bell at https://www.flickr.com/photos/darwinbell/",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/SlicedlimesNov06.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:SlicedlimesNov06.jpg",
     "query": "Lime slices"
   },
   {
@@ -879,7 +1102,7 @@
     "title": "File:Freeze-dried orange slices.jpg",
     "author": "Fumikas Sagisavas",
     "license": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/Freeze-dried_orange_slices.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Freeze-dried_orange_slices.jpg",
     "query": "Dried orange slices",
     "note": "reused for orange-twists (closest verified image)"
   },
@@ -889,7 +1112,7 @@
     "title": "File:Freeze-dried orange slices.jpg",
     "author": "Fumikas Sagisavas",
     "license": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/Freeze-dried_orange_slices.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Freeze-dried_orange_slices.jpg",
     "query": "Dried orange slices"
   },
   {
@@ -898,7 +1121,7 @@
     "title": "File:Piles of Salt Salar de Uyuni Bolivia Luca Galuzzi 2006 a.jpg",
     "author": "Luca Galuzzi (Lucag), edit by Trialsanderrors",
     "license": "CC BY-SA 2.5",
-    "source": "https://commons.wikimedia.org/wiki/Piles_of_Salt_Salar_de_Uyuni_Bolivia_Luca_Galuzzi_2006_a.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Piles_of_Salt_Salar_de_Uyuni_Bolivia_Luca_Galuzzi_2006_a.jpg",
     "query": "Salt"
   },
   {
@@ -907,7 +1130,7 @@
     "title": "File:Maldon Sea Salt flakes.jpg",
     "author": "Couiros22",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Maldon_Sea_Salt_flakes.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Maldon_Sea_Salt_flakes.jpg",
     "query": "Sea salt flakes"
   },
   {
@@ -916,7 +1139,7 @@
     "title": "File:Granulated White Sugar with Large Crystals, Light Through the Crystals.jpg",
     "author": "Tobias Erbsland",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Granulated_White_Sugar_with_Large_Crystals%2C_Light_Through_the_Crystals.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Granulated_White_Sugar_with_Large_Crystals%2C_Light_Through_the_Crystals.jpg",
     "query": "Granulated sugar"
   },
   {
@@ -925,7 +1148,7 @@
     "title": "File:Italian round \"illy\" sugar caddy.jpg",
     "author": "ItzANormalFioko",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Italian_round_%22illy%22_sugar_caddy.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Italian_round_%22illy%22_sugar_caddy.jpg",
     "query": "White sugar"
   },
   {
@@ -934,7 +1157,7 @@
     "title": "File:Tajin seasoning.jpg",
     "author": "Valereee",
     "license": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/Tajin_seasoning.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Tajin_seasoning.jpg",
     "query": "Tajin seasoning"
   },
   {
@@ -943,7 +1166,7 @@
     "title": "File:Gewuerze 004 2024 08 10.jpg",
     "author": "Friedrich Haag",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Gewuerze_004_2024_08_10.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Gewuerze_004_2024_08_10.jpg",
     "query": "Cinnamon sticks"
   },
   {
@@ -952,7 +1175,7 @@
     "title": "File:Nutmeg ready.jpg",
     "author": "Terrence Coombes",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Nutmeg_ready.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Nutmeg_ready.jpg",
     "query": "Nutmeg seed"
   },
   {
@@ -961,7 +1184,7 @@
     "title": "File:Roasted coffee beans.jpg",
     "author": "MarkSweep",
     "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Roasted_coffee_beans.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans.jpg",
     "query": "Coffee beans"
   },
   {
@@ -970,7 +1193,7 @@
     "title": "File:Chocolate Shavings (439316888).jpg",
     "author": "Mack Male from Edmonton, AB, Canada",
     "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Chocolate_Shavings_(439316888).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Chocolate_Shavings_(439316888).jpg",
     "query": "Chocolate shavings"
   },
   {
@@ -979,7 +1202,7 @@
     "title": "File:Coconuts - single and cracked open.jpg",
     "author": "Ivar Leidus",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Coconuts_-_single_and_cracked_open.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Coconuts_-_single_and_cracked_open.jpg",
     "query": "Desiccated coconut"
   },
   {
@@ -988,7 +1211,7 @@
     "title": "File:Coconut cream and coffee.jpg",
     "author": "wfairchild",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Coconut_cream_and_coffee.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Coconut_cream_and_coffee.jpg",
     "query": "Coconut cream"
   },
   {
@@ -997,7 +1220,7 @@
     "title": "File:Coconut milk from can01.JPG",
     "author": "Meursault2004",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Coconut_milk_from_can01.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Coconut_milk_from_can01.JPG",
     "query": "Coconut milk"
   },
   {
@@ -1006,7 +1229,7 @@
     "title": "File:Whipping cream (3372596784).jpg",
     "author": "Miia Ranta from Finland",
     "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Whipping_cream_(3372596784).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Whipping_cream_(3372596784).jpg",
     "query": "Whipping cream"
   },
   {
@@ -1015,7 +1238,7 @@
     "title": "File:Whipping cream (3372596784).jpg",
     "author": "Miia Ranta from Finland",
     "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Whipping_cream_(3372596784).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Whipping_cream_(3372596784).jpg",
     "query": "Whipping cream",
     "note": "reused for half-and-half (closest verified image)"
   },
@@ -1025,7 +1248,7 @@
     "title": "File:Whipping cream (3372596784).jpg",
     "author": "Miia Ranta from Finland",
     "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Whipping_cream_(3372596784).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Whipping_cream_(3372596784).jpg",
     "query": "Whipping cream",
     "note": "reused for milk (closest verified image)"
   },
@@ -1035,7 +1258,7 @@
     "title": "File:Tin of condensed milk.jpg",
     "author": "Robin from Rotterdam, Netherlands",
     "license": "CC BY-SA 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Tin_of_condensed_milk.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Tin_of_condensed_milk.jpg",
     "query": "Condensed milk"
   },
   {
@@ -1044,7 +1267,7 @@
     "title": "File:Oat milk glass and bottles.jpg",
     "author": "Shisma",
     "license": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Oat_milk_glass_and_bottles.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Oat_milk_glass_and_bottles.jpg",
     "query": "Oat milk"
   },
   {
@@ -1053,7 +1276,7 @@
     "title": "File:Home-made almond milk, November 2012.jpg",
     "author": "Amazing Almonds",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Home-made_almond_milk%2C_November_2012.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Home-made_almond_milk%2C_November_2012.jpg",
     "query": "Almond milk"
   },
   {
@@ -1062,7 +1285,7 @@
     "title": "File:Bowl of egg whites no bg.png",
     "author": "Douglas P Perkins",
     "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Bowl_of_egg_whites_no_bg.png",
+    "source": "https://commons.wikimedia.org/wiki/File:Bowl_of_egg_whites_no_bg.png",
     "query": "Egg whites"
   },
   {
@@ -1071,17 +1294,8 @@
     "title": "File:Aquafaba from White Beans.jpg",
     "author": "Mangostaniko",
     "license": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/Aquafaba_from_White_Beans.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Aquafaba_from_White_Beans.jpg",
     "query": "Aquafaba"
-  },
-  {
-    "id": "espresso",
-    "name": "Espresso",
-    "title": "File:Espresso BW 1.jpg",
-    "author": "Berthold Werner",
-    "license": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/Espresso_BW_1.jpg",
-    "query": "Espresso shot"
   },
   {
     "id": "cold-brew-coffee",
@@ -1089,7 +1303,7 @@
     "title": "File:Maple Cream Cold Brew - Trading Post Coffee Roasters 2026-07-16.jpg",
     "author": "Andy Li",
     "license": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/Maple_Cream_Cold_Brew_-_Trading_Post_Coffee_Roasters_2026-07-16.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Maple_Cream_Cold_Brew_-_Trading_Post_Coffee_Roasters_2026-07-16.jpg",
     "query": "Cold brew coffee"
   },
   {
@@ -1098,17 +1312,8 @@
     "title": "File:Cup of black tea.JPG",
     "author": "AntanO",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Cup_of_black_tea.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Cup_of_black_tea.JPG",
     "query": "Black tea cup"
-  },
-  {
-    "id": "still-water",
-    "name": "Still water",
-    "title": "File:Fasting 4-Fasting-a-glass-of-water-on-an-empty-plate.jpg",
-    "author": "Dr Jean Fortunet",
-    "license": "CC BY-SA 3.0",
-    "source": "https://commons.wikimedia.org/wiki/Fasting_4-Fasting-a-glass-of-water-on-an-empty-plate.jpg",
-    "query": "Glass of water"
   },
   {
     "id": "ice-cubes",
@@ -1116,7 +1321,7 @@
     "title": "File:Ice cubes openphoto.jpg",
     "author": "Darren Hester",
     "license": "CC BY-SA 2.5",
-    "source": "https://commons.wikimedia.org/wiki/Ice_cubes_openphoto.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Ice_cubes_openphoto.jpg",
     "query": "Ice cubes"
   },
   {
@@ -1125,7 +1330,7 @@
     "title": "File:Ice cubes openphoto.jpg",
     "author": "Darren Hester",
     "license": "CC BY-SA 2.5",
-    "source": "https://commons.wikimedia.org/wiki/Ice_cubes_openphoto.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Ice_cubes_openphoto.jpg",
     "query": "Crushed ice"
   },
   {
@@ -1134,7 +1339,7 @@
     "title": "File:Grape apple spirit.jpg",
     "author": "Elakkiya Loganayaki",
     "license": "CC BY-SA 4.0",
-    "source": "https://commons.wikimedia.org/wiki/Grape_apple_spirit.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Grape_apple_spirit.jpg",
     "query": "Apple liqueur"
   },
   {
@@ -1143,7 +1348,7 @@
     "title": "File:Frozen Raspberries - 3.jpg",
     "author": "epSos.de",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Frozen_Raspberries_-_3.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Frozen_Raspberries_-_3.jpg",
     "query": "Raspberry puree",
     "note": "reused for berry-syrup (closest verified image)"
   },
@@ -1153,7 +1358,7 @@
     "title": "File:Cucumber juice.jpg",
     "author": "T.Tseng",
     "license": "CC BY 2.0",
-    "source": "https://commons.wikimedia.org/wiki/Cucumber_juice.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cucumber_juice.jpg",
     "query": "Cucumber juice"
   }
 ]

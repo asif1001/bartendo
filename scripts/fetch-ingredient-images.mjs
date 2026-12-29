@@ -382,7 +382,7 @@ for (const ing of catalogue.ingredients) {
       title,
       author: stripHtml(md.Artist?.value ?? md.Credit?.value ?? 'Unknown') || 'Unknown',
       license: stripHtml(md.LicenseShortName?.value ?? ''),
-      source: `https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/^File:/, '').replace(/ /g, '_'))}`,
+      source: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(title.replace(/^File:/, '').replace(/ /g, '_'))}`,
       query: usedQuery,
     };
     manifest[ing.id] = { image: `ingredients/${file}`, credit };
@@ -423,7 +423,8 @@ for (const [target, source] of Object.entries(REUSE)) {
   }
 }
 
-const finalCredits = catalogue.ingredients
+// Retired ingredients keep their photo while a pump or recipe uses them.
+const finalCredits = [...catalogue.ingredients, ...catalogue.retired.ingredients]
   .filter((ing) => manifest[ing.id]?.image)
   .map((ing) => ({ id: ing.id, name: ing.name, ...manifest[ing.id].credit }));
 

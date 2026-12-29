@@ -53,10 +53,10 @@ Without `VITE_FIREBASE_*` env vars the app runs in **Local mode** (no sign-in, a
 
 ## Default catalogue / images
 
-- **Source of truth:** two workbooks, **247 drinks** from **8 ingredients**, each with a 1–5 star fame rating: `data/Cocktail_Recipes.xlsx`, sheet *All Cocktails* (190: 63 vodka, 63 whiskey, 64 mixed) and `data/Mocktail_Recipes.xlsx`, sheet *All Mocktails* (57, alcohol base *None*).
-- **Adding drinks later:** add rows to the matching sheet (a new ingredient is a new `<name> (ml)` column), then run `npm i --no-save xlsx && npm run catalogue:build`. It validates the sheet and regenerates `src/data/defaultCatalogue.json` (app seed) and `docs/default-catalogue-import.json` (admin import file). The catalogue version goes up automatically, so the app ignores older cached or Firestore copies.
+- **Source of truth:** two workbooks, **1,019 drinks** (575 cocktails, 444 mocktails) from **73 ingredients**, each drink with a 1–5 star rating: `data/Drinks.xlsx`, sheet *Drinks*, and `data/Ingredients.xlsx`, sheets *Ingredients* and *Already in app*.
+- **Adding drinks later:** add rows to *Drinks* (2–8 ingredient / quantity pairs, names exactly as in the ingredient list; add a new ingredient to *Ingredients* first), then run `npm i --no-save xlsx && npm run catalogue:build`. It validates the sheets, refuses a drink whose name or recipe is already there, and regenerates `src/data/defaultCatalogue.json` (app seed) and `docs/default-catalogue-import.json` (admin import file). The catalogue version goes up automatically, so the app ignores older cached or Firestore copies.
 - Drinks and ingredients removed from the workbook move to `retired` in the seed. A retired ingredient is listed only while a pump or a recipe still uses it. Personal copies of retired drinks no longer show in Make Drink.
-- **Drink photos:** the workbook links to Google image searches and holds no pictures, so most drinks use a photo of a similar-looking drink from `public/drinks/`. To give a drink its own photo, add `public/drinks/<recipe id>.jpg` (e.g. `v07.jpg`) and rebuild.
+- **Drink photos:** the workbook links to Google image searches and holds no pictures, so most drinks use a photo of a similar-looking drink from `public/drinks/`. To give a drink its own photo, add `public/drinks/<recipe id>.jpg` (e.g. `dr207.jpg`) and rebuild.
 - **Ingredient photos:** `scripts/fetch-ingredient-images.mjs` sources freely licensed photos from **Wikimedia Commons** (CC0 / Public Domain / CC BY / CC BY-SA only), stores 500px thumbnails in `public/ingredients/`, and records attribution in `public/ingredients/credits.json`, `docs/ingredient-image-credits.md` and `src/data/ingredientImages.json` (merged into the seed). Re-run with `npm run catalogue:images` (idempotent; `--force --only=id` to refresh one). Shelf / ingredient lists / pour screen all show the photos; missing photos fall back to coloured-initial bubbles.
 - **Publishing to Firebase:** `scripts/upload-catalogue.mjs` (admin SDK + service account) uploads the ingredient photos to Storage `public/ingredients/{id}/cover.*` deletes retired default documents, and upserts `defaultIngredients` (with `imagePath` + public `image` URL) and `defaultRecipes` to Firestore. `npm run catalogue:upload -- --dry-run` previews. **Not yet run against the live project** — no admin credentials exist in this workspace; until it is run the app uses the bundled local images (which override Firestore image=null via seed fallback).
 - Once Firestore `defaultRecipes` / `defaultIngredients` contain documents they override the bundled seed when their `catalogueVersion` is at least the bundled one; import with `scripts/import-recipes.mjs docs/default-catalogue-import.json`. Personal recipes are never overwritten.
@@ -130,7 +130,7 @@ running, red blink = fault.
 ## Licence / credits
 
 MIT. Default recipes and ingredients: the approved
-`data/Cocktail_Recipes.xlsx` and `data/Mocktail_Recipes.xlsx` workbooks (see
+`data/Drinks.xlsx` and `data/Ingredients.xlsx` workbooks (see
 `scripts/build-default-catalogue.mjs`). Drink photos in `public/drinks/` were
 restored from this project's earlier catalogue (TheCocktailDB-derived, ©
 TheCocktailDB contributors). Only use appropriately licensed content for new

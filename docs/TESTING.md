@@ -10,7 +10,7 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | A2 | Firmware compile (unchanged, esp32 core 3.3.12) | ✅ passes (previous session) |
 | A3 | App loads in local mode, no console errors | ✅ |
 | A4 | Matching: no assignment → empty state “No drinks available yet.” | ✅ |
-| A5 | Matching: assign vodka, orange juice, cranberry juice → Madras, Screwdriver, Vodka Cranberry | ✅ logic (catalogue validated: 247 recipes / 8 ingredients) |
+| A5 | Matching: assign vodka, orange juice, cranberry juice → Madras, Screwdriver, Vodka Cranberry | ✅ logic (catalogue validated: 1,019 recipes / 73 ingredients) |
 | A6 | Matching engine unit rule (2–8 unique ids, active, every id assigned) | ✅ `npm test` — vitest cases pass (incl. 300 random shelf combinations) |
 | A7 | Assign flow: search → select → confirm tube → assign → priming invalidated | ✅ |
 | A8 | Duplicate ingredient prevented in Shelves + Recipes | ✅ code |
