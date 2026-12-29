@@ -67,6 +67,7 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | H10 | Disconnect phone mid-pour | all pumps stop; reconnect does not auto-resume |
 | H11 | Clean Up flow on used pumps | reverse drain, wash, rinse, sanitise steps; completion resets Ready + cleaning flags |
 | H12 | Restart app + ESP32 | everything restored; nothing runs at boot |
+| H13 | Set the phone's screen timeout to 15 s, pour a drink longer than that without touching the phone | display stays on while pumps run, then turns off as usual |
 
 ## Firebase checklist (after `docs/FIREBASE_SETUP.md`)
 
