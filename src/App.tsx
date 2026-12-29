@@ -7,6 +7,7 @@ import { TabBar, type TabSpec } from './components/TabBar';
 import { UnlockDialog } from './components/UnlockDialog';
 import { Toasts, type ToastEntry } from './components/Toasts';
 import { useBluetooth } from './hooks/useBluetooth';
+import { useScreenAwake } from './hooks/useScreenAwake';
 import { useSettings } from './hooks/useSettings';
 import { useAuth } from './hooks/useAuth';
 import { useAppData } from './hooks/useAppData';
@@ -73,6 +74,7 @@ export default function App() {
   }
   const manager = managerRef.current;
   const bt = useBluetooth(manager);
+  useScreenAwake(manager);
 
   useEffect(() => {
     manager.applySettings(settings);
