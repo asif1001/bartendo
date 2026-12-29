@@ -19,6 +19,7 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | A11 | Firestore + Storage security rules files present and consistent with schema | ✅ files (deploy needs your project) |
 | A12 | Bottle levels: complete, paused and stopped pours subtract the amount that ran; low and shortage limits | ✅ `npm test`; 🟡 accuracy on the real machine |
 | A13 | Guest mode: PIN lock, wrong PIN, 30 s wait after five wrong tries | ✅ `npm test` |
+| A14 | Calibration is read from the machine by every phone; old calibration is uploaded once; interrupted Clean Up directions restored | ✅ `npm test` against a simulated machine; 🟡 real machine |
 
 ## Acceptance checklist (master prompt §20)
 
@@ -58,7 +59,8 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | H1 | Flash unchanged firmware; connect via Bluefy (iPhone) or Chrome | LED blue blink → green |
 | H2 | Settings → Calibration: 60 s test per pump → enter mL → save | value + rate shown; survives reconnect |
 | H3 | Direction: Forward/Reverse test → save; `POUR` uses saved direction | liquid dispenses correct way |
-| H4 | Shelves: assign ingredients; Save Assignments | Serial shows `PUMP:CFG`/`PUMP:DIR` |
+| H4 | Shelves: assign ingredients; Save Assignments | assignments kept after an app restart; the machine's calibration is unchanged |
+| H4b | Connect the phone that holds the calibration, then a second phone with another account | second phone shows the same mL/min and direction |
 | H5 | Get Ready on empty hoses | one pump at a time, stops by firmware timer; confirm → “Ready” |
 | H6 | Make Drink: only drinks with all ingredients assigned | counts match expectation |
 | H7 | Select drink → set the size slider → Start Pour | pumps run ≤4 together, stop at computed times, progress tracks estimate |

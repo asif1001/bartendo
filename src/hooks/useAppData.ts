@@ -29,6 +29,7 @@ import type {
 import { DEFAULT_PREFERENCES, withTotals } from '../types/models';
 import { normalizePumps, type PumpConfig } from '../types/pumps';
 import { remainingAfter, type Dispensed } from '../services/bottles';
+import { mergeAccountPump, type CalibrationChange } from '../services/calibration';
 
 const DEVICE_ID = 'esp32';
 const DEFAULT_INGREDIENTS_KEY = `defaultIngredients:catalogue-${CATALOGUE_VERSION}`;
@@ -59,6 +60,8 @@ export interface AppData {
   saveIngredient: (ingredient: Ingredient, imageDataUrl?: string) => Promise<Ingredient>;
   deleteIngredient: (ingredientId: string) => void;
   updatePump: (pumpNo: number, patch: Partial<Omit<PumpConfig, 'pumpNo'>>) => void;
+  /** Record what the machine holds; from then on it outranks the account's copy. */
+  applyMachineCalibration: (changes: CalibrationChange[]) => void;
   /** Subtract liquid that left the bottles from the tracked bottle levels. */
   consumeLiquid: (dispensed: Dispensed[]) => void;
   updatePreferences: (patch: Partial<Preferences>) => void;
@@ -98,6 +101,8 @@ export function useAppData(user: AppUser | null): AppData {
 
   const uidRef = useRef(uid);
   uidRef.current = uid;
+  /** Account whose calibration was read from the machine since the app started. */
+  const machineReadUid = useRef<string | null>(null);
 
   /* ---------------------- load local cache / cloud ---------------------- */
   useEffect(() => {
@@ -197,12 +202,9 @@ export function useAppData(user: AppUser | null): AppData {
           const cloud = normalizePumps(
             cloudPumps.data!.map((p) => ({ ...p, pumpNo: p.pumpNo ?? p.pumpNumber })),
           );
-          const merged = cloud.map((c) => {
-            const l = local.find((x) => x.pumpNo === c.pumpNo);
-            // Prefer local offline calibration if the user calibrated offline.
-            if (l && l.mlPerSec !== null && c.mlPerSec === null) return l;
-            return c;
-          });
+          const merged = cloud.map((c) =>
+            mergeAccountPump(c, local.find((l) => l.pumpNo === c.pumpNo), machineReadUid.current === uid),
+          );
           saveJSON(k.pumps, merged);
           return merged;
         });
@@ -461,7 +463,8 @@ export function useAppData(user: AppUser | null): AppData {
         if (changed.length === 0) return prev;
         saveJSON(k.pumps, updated);
         if (cloudEnabled) {
-          for (const pump of changed) {
+          for (const { calibrationUnsent: _unsent, ...pump } of changed) {
+            void _unsent;
             writeCloud(`users/${uid}/devices/${DEVICE_ID}/pumps`, String(pump.pumpNo), {
               ...pump,
               pumpNumber: pump.pumpNo,
@@ -480,6 +483,14 @@ export function useAppData(user: AppUser | null): AppData {
     (pumpNo: number, patch: Partial<Omit<PumpConfig, 'pumpNo'>>) =>
       changePumps((p) => (p.pumpNo === pumpNo ? { ...p, ...patch } : p)),
     [changePumps],
+  );
+
+  const applyMachineCalibration = useCallback(
+    (changes: CalibrationChange[]) => {
+      machineReadUid.current = uid;
+      for (const { pumpNo, patch } of changes) updatePump(pumpNo, patch);
+    },
+    [uid, updatePump],
   );
 
   const consumeLiquid = useCallback(
@@ -575,6 +586,7 @@ export function useAppData(user: AppUser | null): AppData {
     saveIngredient,
     deleteIngredient,
     updatePump,
+    applyMachineCalibration,
     consumeLiquid,
     updatePreferences,
     recordHistory,

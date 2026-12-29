@@ -23,6 +23,8 @@ export interface PumpConfig {
   isEnabled: boolean;
   /** ISO timestamp of last calibration. */
   calibratedAt?: string | null;
+  /** Saved on this phone but not yet confirmed by the machine. Never stored in the account. */
+  calibrationUnsent?: boolean;
   /** Size of the connected bottle in mL. null = its level is not tracked. */
   bottleMl?: number | null;
   /** Estimated mL left in that bottle. */

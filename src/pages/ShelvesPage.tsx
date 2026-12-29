@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { configurePump, pour, setPumpDirection } from '../services/bluetooth/BLECommands';
+import { pour, setPumpDirection } from '../services/bluetooth/BLECommands';
 import type { PumpConfig } from '../types/pumps';
 import { perMinute } from '../types/pumps';
 import type { Ingredient } from '../types/models';
@@ -39,15 +39,13 @@ const LEVELS: Array<[number, number]> = [
 ];
 
 export function ShelvesPage() {
-  const { data, manager, bt, notify, goTab, shelvesIntent, clearShelvesIntent } = useApp();
-  const connected = bt.connectionState === 'connected';
+  const { data, notify, goTab, shelvesIntent, clearShelvesIntent } = useApp();
   const [view, setView] = useState<View>('shelf');
   const [pumpNo, setPumpNo] = useState(1);
   const [popup, setPopup] = useState<Popup>(null);
   const [search, setSearch] = useState('');
   const [selectedIngredientId, setSelectedIngredientId] = useState<string | null>(null);
   const [tubeConfirmed, setTubeConfirmed] = useState(false);
-  const [savingAll, setSavingAll] = useState(false);
   /** Bottle size and amount left being typed on the pump page; saved with "Save changes". */
   const [bottleSize, setBottleSize] = useState('');
   const [bottleLeft, setBottleLeft] = useState('');
@@ -72,32 +70,6 @@ export function ShelvesPage() {
     [data.allRecipes, data.pumps],
   );
   const assignedCount = data.pumps.filter((p) => p.ingredientId !== null).length;
-
-  const syncPump = async (p: PumpConfig) => {
-    if (!connected) return;
-    const rate = p.mlPerSec ?? 1;
-    await manager.sendCommand(configurePump(p.pumpNo, `PUMP${p.pumpNo}`, p.mlPerSec === null ? rate : p.mlPerSec));
-    await manager.sendCommand(setPumpDirection(p.pumpNo, p.dispenseForward ? 'F' : 'B'));
-  };
-
-  const saveAssignments = async () => {
-    if (savingAll) return;
-    setSavingAll(true);
-    try {
-      if (!connected) {
-        notify('info', 'Assignments saved locally — connect the ESP32 to sync them.');
-        return;
-      }
-      for (const p of data.pumps) {
-        await syncPump(p);
-      }
-      notify('success', 'Assignments saved and synced to the ESP32.');
-    } catch {
-      notify('error', 'Could not sync assignments to the ESP32.');
-    } finally {
-      setSavingAll(false);
-    }
-  };
 
   const openAssign = (n: number) => {
     setPumpNo(n);
@@ -139,7 +111,7 @@ export function ShelvesPage() {
     setView('shelf');
   };
 
-  const assignIngredient = async (ingredient: Ingredient) => {
+  const assignIngredient = (ingredient: Ingredient) => {
     const current = data.pumps.find((p) => p.pumpNo === pumpNo)!;
     // Duplicate prevention (display names normalised, ids unique).
     const duplicate = data.pumps.find(
@@ -157,13 +129,6 @@ export function ShelvesPage() {
     };
     const next: PumpConfig = { ...current, ...patch };
     data.updatePump(pumpNo, patch);
-    if (connected) {
-      try {
-        await syncPump(next);
-      } catch {
-        notify('error', 'Assignment saved locally; device sync failed.');
-      }
-    }
     const drinks = getAvailableRecipes(
       data.allRecipes,
       data.pumps.map((p) => (p.pumpNo === pumpNo ? next : p)),
@@ -319,7 +284,7 @@ export function ShelvesPage() {
                       const checked = e.target.checked;
                       setTubeConfirmed(checked);
                       // Confirming assigns immediately and returns to the shelves.
-                      if (checked) void assignIngredient(selected);
+                      if (checked) assignIngredient(selected);
                     }}
                     className="h-5 w-5 shrink-0 accent-[#4ade9b]"
                   />
@@ -551,17 +516,11 @@ export function ShelvesPage() {
       </div>
       <button
         type="button"
-        onClick={() => void saveAssignments()}
-        disabled={savingAll}
+        onClick={() => notify('success', 'Assignments saved.')}
         className="btn-primary h-13 w-full py-3 text-[15px]"
       >
-        <Save className="h-4 w-4" /> {savingAll ? 'Saving…' : 'Save Assignments'}
+        <Save className="h-4 w-4" /> Save Assignments
       </button>
-      {!connected && (
-        <p className="text-center text-[11px] text-text-muted">
-          ESP32 not connected — assignments are saved locally and sync when connected.
-        </p>
-      )}
 
       {popup === 'ready' && (
         <ReadyPopup pumps={data.pumps} ingredientMap={ingredientMap} onClose={() => setPopup(null)} />
