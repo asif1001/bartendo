@@ -63,6 +63,7 @@ export function PourView({ recipe, targetMl, onExit, onPourAgain }: PourViewProp
           });
         }
       },
+      manager,
     );
     engineRef.current = engine;
     engine.start();
@@ -90,6 +91,7 @@ export function PourView({ recipe, targetMl, onExit, onPourAgain }: PourViewProp
       remainingMs: i.durationMs,
       dispensedMl: 0,
       status: 'queued' as const,
+      pullingBack: false,
     })),
     paused: false,
     totalMs: planRef.current.durationMs,
@@ -100,6 +102,7 @@ export function PourView({ recipe, targetMl, onExit, onPourAgain }: PourViewProp
 
   const percent = targetMl > 0 ? Math.min(100, Math.round((snap.dispensedMl / targetMl) * 100)) : 0;
   const paused = snap.paused;
+  const clearing = !paused && snap.items.every((i) => i.pullingBack || i.status === 'done');
 
   if (result === 'completed') {
     const connected = bt.connectionState === 'connected';
@@ -200,7 +203,7 @@ export function PourView({ recipe, targetMl, onExit, onPourAgain }: PourViewProp
             Estimated {snap.dispensedMl.toFixed(0)} of {targetMl} mL
             <br />
             <span className="text-[11px]">
-              {snap.remainingMs > 0 ? `≈ ${Math.ceil(snap.remainingMs / 1000)} s remaining` : 'Finishing…'}
+              {clearing ? 'Clearing the hoses, keep the glass there' : snap.remainingMs > 0 ? `≈ ${Math.ceil(snap.remainingMs / 1000)} s remaining` : 'Finishing…'}
               {paused ? ' · PAUSED' : ''}
             </span>
           </span>
@@ -240,7 +243,7 @@ export function PourView({ recipe, targetMl, onExit, onPourAgain }: PourViewProp
                     />
                   </div>
                   <p className="mt-1 text-[10px] text-text-muted">
-                    Pump {item.pumpNo} · {item.status === 'running' ? 'running' : item.status === 'done' ? 'done' : item.status === 'queued' ? 'waiting for a free pump slot' : 'stopped'}
+                    Pump {item.pumpNo} · {item.pullingBack ? 'clearing the hose' : item.status === 'running' ? 'running' : item.status === 'done' ? 'done' : item.status === 'queued' ? 'waiting for a free pump slot' : 'stopped'}
                   </p>
                 </div>
               </div>

@@ -22,6 +22,7 @@ import {
   WRITE_INTERVAL_MS,
 } from './BLEConstants';
 import { assertConnected } from './BLECommands';
+import { HoseTracker, type PumpFacts } from './hoses';
 import { NativeBluetoothTransport } from './NativeBluetoothTransport';
 import { WebBluetoothTransport } from './WebBluetoothTransport';
 
@@ -56,6 +57,8 @@ interface ManagerOptions {
   onRememberDevice: (device: RememberedDevice | null) => void;
   /** Read the stored "last connected device". */
   onGetRememberedDevice: () => RememberedDevice | null;
+  /** This phone's calibration and direction for a pump. */
+  onGetPump: (pumpNo: number) => PumpFacts | undefined;
 }
 
 interface TimeoutHandle {
@@ -74,6 +77,9 @@ const connectTimeout = (ms: number): TimeoutHandle => {
   return { promise, cancel: () => timer !== undefined && clearTimeout(timer) };
 };
 
+/** Quiet time before the hose bookkeeping is saved on the machine. */
+const HOSE_SAVE_DELAY_MS = 300;
+
 const RECONNECT_DELAYS_MS = [2_000, 5_000, 10_000];
 
 export class BluetoothManager {
@@ -84,12 +90,17 @@ export class BluetoothManager {
   private state: BluetoothState;
   private writeQueue: Promise<void> = Promise.resolve();
   private lastWriteAt = 0;
+  private readonly hoses: HoseTracker;
+  private hoseSaveTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Counts emergency stops, so a queued pull-back never starts after one. */
+  private abortCount = 0;
   private reconnectTimers: ReturnType<typeof setTimeout>[] = [];
   private disposed = false;
   private eventListener: ((event: ManagerEvent) => void) | null = null;
 
   constructor(options: ManagerOptions, settings: AppSettings) {
     this.options = options;
+    this.hoses = new HoseTracker(options.onGetPump);
     this.settings = settings;
     this.state = {
       connectionState: 'disconnected',
@@ -266,6 +277,10 @@ export class BluetoothManager {
     try {
       await Promise.race([this.transport.connect(deviceId, name), race.promise]);
       race.cancel();
+      await this.loadHoses();
+      if (!this.transport.isConnected()) {
+        throw new BluetoothError('disconnected', 'The device disconnected while connecting.');
+      }
 
       const device: DiscoveredDevice = {
         id: deviceId,
@@ -312,39 +327,121 @@ export class BluetoothManager {
   /** Queue a text command. Writes are strictly serial and paced — a UI can
    *  call this rapidly without flooding the stack. Rejects when disconnected. */
   sendCommand(command: string): Promise<void> {
-    const attempt = this.writeQueue.then(async () => {
-      assertConnected(this.state.connectionState === 'connected');
-      const now = Date.now();
-      if (now - this.lastWriteAt < WRITE_INTERVAL_MS) {
-        await new Promise((r) =>
-          setTimeout(r, WRITE_INTERVAL_MS - (now - this.lastWriteAt)),
-        );
-      }
-
-      this.setState({ busyWrites: true });
-      try {
-        await this.transport!.write(command);
-        this.lastWriteAt = Date.now();
-        this.setState({
-          busyWrites: false,
-          lastCommand: command,
-          lastCommandAt: new Date().toISOString(),
-        });
-      } catch (error) {
-        this.setState({ busyWrites: false });
-        if (error instanceof BluetoothError && error.code === 'disconnected') {
-          this.setState({ connectionState: 'disconnected', connectedDevice: null });
-          this.fire({ type: 'error', message: 'A write failed — the link dropped.' });
-          void this.handleUnexpectedDisconnect();
-        }
-        throw error;
-      }
-    });
-
-    // Queue robustness: a failed write must not poison following commands.
-    this.writeQueue = attempt.catch(() => undefined);
+    if (command === 'POUR:ABORT') this.abortCount += 1;
+    const attempt = this.enqueue(() => this.writeNow(command));
     this.setState({ lastCommand: command });
     return attempt;
+  }
+
+  /** Run `job` after everything queued so far, with nothing in between. */
+  private enqueue(job: () => Promise<void>): Promise<void> {
+    const attempt = this.writeQueue.then(job);
+    // Queue robustness: a failed write must not poison following commands.
+    this.writeQueue = attempt.catch(() => undefined);
+    return attempt;
+  }
+
+  private async writeNow(raw: string, isPullBack = false): Promise<void> {
+    assertConnected(this.state.connectionState === 'connected');
+    const now = Date.now();
+    if (now - this.lastWriteAt < WRITE_INTERVAL_MS) {
+      await new Promise((r) =>
+        setTimeout(r, WRITE_INTERVAL_MS - (now - this.lastWriteAt)),
+      );
+    }
+
+    const command = this.hoses.rewrite(raw);
+    this.setState({ busyWrites: true });
+    try {
+      await this.transport!.write(command);
+      this.lastWriteAt = Date.now();
+      this.hoses.observe(command, this.lastWriteAt, isPullBack);
+      this.scheduleHoseSave();
+      this.setState({
+        busyWrites: false,
+        lastCommand: command,
+        lastCommandAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      this.setState({ busyWrites: false });
+      if (error instanceof BluetoothError && error.code === 'disconnected') {
+        this.setState({ connectionState: 'disconnected', connectedDevice: null });
+        this.fire({ type: 'error', message: 'A write failed — the link dropped.' });
+        void this.handleUnexpectedDisconnect();
+      }
+      throw error;
+    }
+  }
+
+  /* ------------------------------------------------------------ anti-drip */
+
+  /** Ask the machine how far each hose is pulled back, before anything else. */
+  private async loadHoses(): Promise<void> {
+    this.hoses.reset();
+    for (let attempt = 0; attempt < 2 && !this.hoses.loaded; attempt++) {
+      const race = connectTimeout(2_000);
+      try {
+        const read = async () => {
+          await this.transport!.write('STATUS');
+          this.lastWriteAt = Date.now();
+          return (await this.transport!.read?.()) ?? '';
+        };
+        this.hoses.load(await Promise.race([read(), race.promise]));
+      } catch {
+        /* pouring still works; the first drink just gets no refill */
+      } finally {
+        race.cancel();
+      }
+    }
+    // Before the first drink can start; App.tsx syncs all directions later too.
+    for (const command of this.hoses.directionFixes()) {
+      await this.transport!.write(command);
+      this.lastWriteAt = Date.now();
+      this.hoses.observe(command, this.lastWriteAt);
+    }
+  }
+
+  /** How long this pump must run before liquid reaches the glass. */
+  pulledBackMs(pumpNo: number): number {
+    return this.hoses.pulledMs(pumpNo, Date.now());
+  }
+
+  /**
+   * Run one pump backwards. The machine takes its direction when a run starts,
+   * so the stored direction is flipped for a moment only and restored at once.
+   * Resolves when the pump is running, or false if a stop came first.
+   */
+  async pullBack(pumpNo: number, ms: number): Promise<boolean> {
+    const { flip, run, restore } = this.hoses.pullBackCommands(pumpNo, ms);
+    const aborts = this.abortCount;
+    let started = false;
+    await this.enqueue(async () => {
+      if (this.abortCount !== aborts) return;
+      try {
+        await this.writeNow(flip);
+        if (this.abortCount === aborts) {
+          await this.writeNow(run, true);
+          started = true;
+        }
+      } finally {
+        await this.writeNow(restore).catch(() => this.writeNow(restore));
+      }
+    });
+    return started;
+  }
+
+  /** Save the hose bookkeeping one write at a time, only when the link is
+   *  quiet, so a stop command never waits behind it. */
+  private scheduleHoseSave(): void {
+    clearTimeout(this.hoseSaveTimer);
+    if (this.hoses.nextWrite() === null) return;
+    this.hoseSaveTimer = setTimeout(() => {
+      if (this.disposed || this.state.connectionState !== 'connected') return;
+      void this.enqueue(async () => {
+        const command = this.hoses.nextWrite();
+        if (command) await this.writeNow(command);
+      }).catch(() => undefined);
+    }, HOSE_SAVE_DELAY_MS);
   }
 
   clearLastCommand(): void {
@@ -431,6 +528,7 @@ export class BluetoothManager {
   async dispose(): Promise<void> {
     this.disposed = true;
     this.cancelReconnect();
+    clearTimeout(this.hoseSaveTimer);
     await this.transport?.dispose();
   }
 }

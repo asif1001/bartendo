@@ -62,6 +62,8 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | H5 | Get Ready on empty hoses | one pump at a time, stops by firmware timer; confirm → “Ready” |
 | H6 | Make Drink: only drinks with all ingredients assigned | counts match expectation |
 | H7 | Select drink → set the size slider → Start Pour | pumps run ≤4 together, stop at computed times, progress tracks estimate |
+| H7a | Anti-drip: pour a drink, connect another phone, pour it again and measure | each pump runs backwards 3 s after its pour, nothing drips, the second drink is full size |
+| H7b | Stop Pour while a pump runs backwards | pump stops and stays off; next drink dispenses the correct way |
 | H8 | Pause mid-pour | pumps stop instantly; Resume continues remaining time |
 | H9 | Stop Pour | all stop; STATUS read shows no `POUR:RUNNING` |
 | H10 | Disconnect phone mid-pour | all pumps stop; reconnect does not auto-resume |

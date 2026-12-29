@@ -17,6 +17,7 @@ import { ShelvesPage } from './pages/ShelvesPage';
 import { MakeRecipePage } from './pages/MakeRecipePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AuthScreen } from './pages/AuthScreen';
+import type { PumpConfig } from './types/pumps';
 
 const TABS: Array<TabSpec<TabId>> = [
   { id: 'make', label: 'Make Drink', icon: Martini },
@@ -58,12 +59,14 @@ export default function App() {
   const lastDeviceRef = useRef(lastDevice);
   lastDeviceRef.current = lastDevice;
 
+  const pumpsRef = useRef<PumpConfig[]>([]);
   const managerRef = useRef<BluetoothManager | null>(null);
   if (managerRef.current === null) {
     managerRef.current = new BluetoothManager(
       {
         onRememberDevice: (device) => setLastDevice(device),
         onGetRememberedDevice: () => lastDeviceRef.current,
+        onGetPump: (pumpNo) => pumpsRef.current.find((p) => p.pumpNo === pumpNo),
       },
       settings,
     );
@@ -83,7 +86,6 @@ export default function App() {
 
   // On every BLE connect, make sure the device's pump directions match the app's
   // saved configuration — restores directions if a reverse Clean Up was cut off.
-  const pumpsRef = useRef(data.pumps);
   pumpsRef.current = data.pumps;
   useEffect(() => {
     if (bt.connectionState !== 'connected') return;
