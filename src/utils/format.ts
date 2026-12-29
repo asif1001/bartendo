@@ -22,8 +22,3 @@ export function timeAgo(iso: string | null): string {
   if (hours < 24) return `${hours}h ago`;
   return new Date(iso).toLocaleString();
 }
-
-/** Count with its noun, e.g. "1 ingredient" or "3 ingredients". */
-export function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}

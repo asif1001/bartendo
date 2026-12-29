@@ -26,7 +26,7 @@ import type {
   PreparationRecord,
   Recipe,
 } from '../types/models';
-import { DEFAULT_PREFERENCES, MIN_SHARED_INGREDIENTS, withTotals } from '../types/models';
+import { DEFAULT_PREFERENCES, withTotals } from '../types/models';
 import { normalizePumps, type PumpConfig } from '../types/pumps';
 import { remainingAfter, type Dispensed } from '../services/bottles';
 
@@ -322,9 +322,6 @@ export function useAppData(user: AppUser | null): AppData {
     async (recipe: Recipe): Promise<{ ok: boolean; error?: string; sharedId?: string }> => {
       if (!cloudEnabled || !uid) {
         return { ok: false, error: 'Sign in with an internet connection to share recipes with the community.' };
-      }
-      if (recipe.ingredients.length < MIN_SHARED_INGREDIENTS) {
-        return { ok: false, error: `Only drinks with at least ${MIN_SHARED_INGREDIENTS} ingredients can be shared.` };
       }
       const sharedId = `community-${uid.slice(0, 6)}-${Date.now().toString(36)}`;
       let imageUrl: string | null = null;

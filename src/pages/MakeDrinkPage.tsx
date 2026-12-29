@@ -24,7 +24,7 @@ import { Photo, IngredientPhoto } from '../components/Photo';
 import { Card } from '../components/Card';
 import { compressImageFile } from '../utils/image';
 import { Stars } from '../components/Stars';
-import { cn, formatMl, plural } from '../utils/format';
+import { cn, formatMl } from '../utils/format';
 import { PourView } from './PourView';
 
 type Kind = 'all' | 'cocktail' | 'mocktail';
@@ -507,7 +507,7 @@ export function MakeDrinkPage() {
                   <p className="text-[24px] leading-tight font-extrabold tracking-[-0.02em] text-white">{hero.name}</p>
                   <Stars rating={hero.rating} className="mt-1 text-[14px]" />
                   <p className="mt-1 text-[11.5px] font-semibold tracking-wide text-white/70 uppercase">
-                    {recipeType(hero, ingredientMap)} · {formatMl(hero.totalMl)} mL · {plural(hero.ingredients.length, 'ingredient')}
+                    {recipeType(hero, ingredientMap)} · {formatMl(hero.totalMl)} mL · {hero.ingredients.length} ingredients
                   </p>
                   <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/[0.12] px-3 py-1.5 text-[12px] font-bold text-white backdrop-blur">
                     View drink <ArrowRight className="h-3.5 w-3.5" />

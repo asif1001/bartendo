@@ -20,7 +20,7 @@
  *                   "ingredients": [{ "ingredientId": "ING001", "ml": 90 }] }]
  *   }
  *
- * The utility enforces the same rules as the app: 1–8 unique ingredients,
+ * The utility enforces the same rules as the app: 2–8 unique ingredients,
  * positive finite quantities, a total of at most 250 mL, ratings of 1-5, valid ingredient references, no base64 images.
  * Only use approved/licensed recipe content and images.
  */
@@ -69,7 +69,7 @@ for (const [i, r] of data.recipes.entries()) {
   if (!['cocktail', 'mocktail'].includes(r.category)) errors.push(`${label}: category must be cocktail|mocktail`);
   if (r.imagePath && /^data:/.test(r.imagePath)) errors.push(`${label}: base64 images are not allowed`);
   const items = r.ingredients ?? [];
-  if (items.length < 1 || items.length > 8) errors.push(`${label}: must have 1–8 ingredients (has ${items.length})`);
+  if (items.length < 2 || items.length > 8) errors.push(`${label}: must have 2–8 ingredients (has ${items.length})`);
   const seen = new Set();
   for (const it of items) {
     if (!ingredientIds.has(it.ingredientId)) errors.push(`${label}: unknown ingredientId ${it.ingredientId}`);

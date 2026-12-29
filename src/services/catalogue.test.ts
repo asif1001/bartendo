@@ -47,10 +47,8 @@ describe('buildIngredientList', () => {
   const build = (recipes: Recipe[], pumps = defaultPumpConfigs()) =>
     buildIngredientList([], SEED_INGREDIENTS, RETIRED_INGREDIENTS, recipes, pumps);
 
-  it('shows only the workbook ingredients, not retired or manual-only ones', () => {
+  it('shows only the workbook ingredients', () => {
     expect(build(SEED_RECIPES)).toEqual(SEED_INGREDIENTS);
-    expect(SEED_INGREDIENTS).toHaveLength(73);
-    expect(ids(SEED_INGREDIENTS)).not.toContain('coconut-cream');
   });
 
   it('keeps a retired ingredient while a pump or recipe uses it', () => {

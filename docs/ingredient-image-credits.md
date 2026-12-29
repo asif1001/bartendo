@@ -6,11 +6,17 @@ the closest verified image (marked in the note column).
 
 | Ingredient | File | Author | License | Source |
 |---|---|---|---|---|
+| Orange juice | Orange juice 1 edit1.jpg | Agency of the United States Department of Agriculture Edited Version by: Arad | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg) |
+| Cranberry juice | Cranberry juice.jpg | Lisa Pinehill from Osaka, Japan | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Cranberry_juice.jpg) |
+| Apple juice | Apple juice glass.jpg | JeanBono | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Apple_juice_glass.jpg) |
+| Lemon juice | Lemon.jpg | André Karwath aka Aka | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/File:Lemon.jpg) |
+| Sugar syrup | Inverted sugar syrup (Trimoline).jpg | Roozitaa | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Inverted_sugar_syrup_(Trimoline).jpg) |
+| Soda water | Blue glass with carbonated water.jpg | W.carter | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Blue_glass_with_carbonated_water.jpg) |
+| Vodka | Crystal Head Vodka - Onyx Bottle.png | Dustintitus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Crystal_Head_Vodka_-_Onyx_Bottle.png) |
+| Whiskey | Bourbon-bottle from Gettysburg.jpeg | Gettysburg National Military Park, GETT 31373 | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Bourbon-bottle_from_Gettysburg.jpeg) |
 | Dark rum | Myers's Rum Original Dark and Premium White Bottles.PNG | Brian Adler 11:38, 15 March 2007 (UTC) | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Myers's_Rum_Original_Dark_and_Premium_White_Bottles.PNG) |
 | Gin | Hendricks Gin Glorifier balance antique.jpg | Pierre André Leclercq | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Hendricks_Gin_Glorifier_balance_antique.jpg) |
 | Tequila blanco | Tequila Corralejo 100ml (Blanco), Mexico, 2026-03-30.jpg | Chris Woodrich | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Tequila_Corralejo_100ml_(Blanco)%2C_Mexico%2C_2026-03-30.jpg) |
-| Vodka | Crystal Head Vodka - Onyx Bottle.png | Dustintitus | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Crystal_Head_Vodka_-_Onyx_Bottle.png) |
-| Whiskey | Bourbon-bottle from Gettysburg.jpeg | Gettysburg National Military Park, GETT 31373 | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Bourbon-bottle_from_Gettysburg.jpeg) |
 | White rum | Rum-4-Large.jpg | BDC1888 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Rum-4-Large.jpg) |
 | Triple sec | Curaçao Triple Sec Bottles.jpg | Cocktailogie | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Cura%C3%A7ao_Triple_Sec_Bottles.jpg) |
 | Campari | Bottle of Campari (United States).jpg | Kenneth C. Zirkel | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Bottle_of_Campari_(United_States).jpg) |
@@ -18,22 +24,16 @@ the closest verified image (marked in the note column).
 | Sweet vermouth | Maidenii Vermouth (Sweet) 01.jpg | Indrajit Das | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Maidenii_Vermouth_(Sweet)_01.jpg) |
 | Prosecco | A bottle of Prosecco.jpg | Robertgombos | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:A_bottle_of_Prosecco.jpg) |
 | Aromatic bitters | Angostura aromatic bitters dD.jpg | Didier Descouens | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Angostura_aromatic_bitters_dD.jpg) |
-| Apple juice | Apple juice glass.jpg | JeanBono | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Apple_juice_glass.jpg) |
-| Cranberry juice | Cranberry juice.jpg | Lisa Pinehill from Osaka, Japan | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Cranberry_juice.jpg) |
-| Orange juice | Orange juice 1 edit1.jpg | Agency of the United States Department of Agriculture Edited Version by: Arad | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg) |
 | Pineapple juice | Pineapple Juice in Glass Jar.jpg | Srini297 | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Pineapple_Juice_in_Glass_Jar.jpg) |
-| Lemon juice | Lemon.jpg | André Karwath aka Aka | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/File:Lemon.jpg) |
 | Lime juice | Rose's Lime Juice.JPG | H005 | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Rose's_Lime_Juice.JPG) |
 | Coca-Cola | Coca Cola - Mexican death sentence.jpg | Tomascastelazo | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Coca_Cola_-_Mexican_death_sentence.jpg) |
 | Ginger ale | Ginger ale bottles.jpg | hugovk | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Ginger_ale_bottles.jpg) |
 | Ginger beer (alcohol-free) | Ginger beer in glass.jpg | Corn cheese | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Ginger_beer_in_glass.jpg) |
-| Soda water | Blue glass with carbonated water.jpg | W.carter | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Blue_glass_with_carbonated_water.jpg) |
 | Sprite | Lemon lime soda.jpg | Corn cheese | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Lemon_lime_soda.jpg) |
 | Tonic water | Glass of UV Illuminated Tonic Water.jpg | Joseph Blosser | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Glass_of_UV_Illuminated_Tonic_Water.jpg) |
 | Drinking water | Fasting 4-Fasting-a-glass-of-water-on-an-empty-plate.jpg | Dr Jean Fortunet | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Fasting_4-Fasting-a-glass-of-water-on-an-empty-plate.jpg) |
 | Lemonade (ready to drink) | Lemonade pitcher and glass.jpg | Grandmaster Huon | CC0 | [Commons](https://commons.wikimedia.org/wiki/File:Lemonade_pitcher_and_glass.jpg) |
 | Grenadine (thin) | Grenadine.jpg | Coatilex | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Grenadine.jpg) |
-| Sugar syrup (1:1) | Inverted sugar syrup (Trimoline).jpg | Roozitaa | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Inverted_sugar_syrup_(Trimoline).jpg) |
 | Bourbon whiskey | Bourbon Whiskey glass and bottle 08.09.2015 13-20-57.jpg | Dirk Ingo Franke | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Bourbon_Whiskey_glass_and_bottle_08.09.2015_13-20-57.jpg) |
 | Brandy | 2023 Hennessy V.S. Cognac.jpg _(reused for brandy (closest verified image))_ | Jacek Halicki | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:2023_Hennessy_V.S._Cognac.jpg) |
 | Scotch whisky | Bottle of whisky from the Scotch Malt Whisky Society.jpg | Paul Joseph | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Bottle_of_whisky_from_the_Scotch_Malt_Whisky_Society.jpg) |
