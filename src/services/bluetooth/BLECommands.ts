@@ -9,6 +9,7 @@
  *   PUMP:ON:<n>:<F|B>                manual run, stops other pumps first (120 s cap)
  *   PUMP:OFF:<n>                     stop one pump
  *   POUR:<n>:<ms>[,<n>:<ms>…]        timed run using the configured direction
+ *   POUR:<n>:<ms>:<backMs>           drink pour, then pull the liquid back (anti-drip)
  *   POUR:ABORT                       stop everything now
  *   STATUS                           read live state text
  */
@@ -67,9 +68,19 @@ export function pumpOff(pumpNo: number): string {
 export const POUR_MIN_MS = 100;
 export const POUR_MAX_MS = 600_000;
 
+/** Longest anti-drip pull-back, and the rest before the motor reverses. */
+export const PULL_BACK_MAX_MS = 10_000;
+export const REVERSE_GAP_MS = 300;
+
 export interface PourPair {
   pumpNo: number;
   ms: number;
+  /**
+   * Set (0 included) for drink pours: the firmware first refills what the last
+   * pull-back emptied, pours, then runs backwards for this long. Leave out for
+   * priming, cleaning and tests.
+   */
+  backMs?: number;
 }
 
 /** `POUR:<n>:<ms>,<n>:<ms>,…` — firmware runs each timer independently. */
@@ -77,10 +88,11 @@ export function pour(pairs: PourPair[]): string {
   if (pairs.length === 0) {
     throw new BluetoothError('write-failed', 'A run needs at least one pump.');
   }
-  const parts = pairs.map(({ pumpNo, ms }) => {
+  const parts = pairs.map(({ pumpNo, ms, backMs }) => {
     const n = validatePumpNo(pumpNo);
     const duration = Math.round(Math.min(POUR_MAX_MS, Math.max(POUR_MIN_MS, ms)));
-    return `${n}:${duration}`;
+    if (backMs === undefined) return `${n}:${duration}`;
+    return `${n}:${duration}:${Math.round(Math.min(PULL_BACK_MAX_MS, Math.max(0, backMs)))}`;
   });
   return `POUR:${parts.join(',')}`;
 }
@@ -93,6 +105,15 @@ export function abortPour(): string {
 /** `STATUS` — firmware replies with its current state text. */
 export function queryStatus(): string {
   return 'STATUS';
+}
+
+/**
+ * Read `|PULL:<ms>,…` from a STATUS text: how far each hose (pump 1 first) is
+ * pulled back. null = this firmware has no anti-drip step.
+ */
+export function parsePulledBack(status: string): number[] | null {
+  const match = status.match(/\|PULL:([\d,]+)/);
+  return match ? match[1].split(',').map(Number) : null;
 }
 
 /** Assert a command is only sent to a live connection. */
