@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Pause, Play, RotateCcw, Square, TriangleAlert } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { PourEngine, buildPourItems, type PourSnapshot } from '../services/pourEngine';
-import { parsePulledBack } from '../services/bluetooth/BLECommands';
 import { bottleLevel, findShortages } from '../services/bottles';
 import type { Recipe } from '../types/models';
 import { IngredientPhoto } from '../components/Photo';
@@ -64,10 +63,7 @@ export function PourView({ recipe, targetMl, onExit, onPourAgain }: PourViewProp
           });
         }
       },
-      async () => {
-        const status = await manager.readStatus();
-        return status ? parsePulledBack(status) : undefined;
-      },
+      manager,
     );
     engineRef.current = engine;
     engine.start();
@@ -106,7 +102,7 @@ export function PourView({ recipe, targetMl, onExit, onPourAgain }: PourViewProp
 
   const percent = targetMl > 0 ? Math.min(100, Math.round((snap.dispensedMl / targetMl) * 100)) : 0;
   const paused = snap.paused;
-  const clearing = !paused && percent >= 100 && snap.items.some((i) => i.pullingBack);
+  const clearing = !paused && snap.items.every((i) => i.pullingBack || i.status === 'done');
 
   if (result === 'completed') {
     const connected = bt.connectionState === 'connected';

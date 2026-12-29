@@ -42,27 +42,19 @@ calibrated flow rate; the ESP32 only runs timed switches.
 | `PUMP:ON:<n>:F` / `PUMP:ON:<n>:B` (`:<ms>` optional) | run pump n forward/backward for manual testing; stops any other pump first; **auto-stops after `ms` (default 120 s)** | `ERR:RANGE` if ms outside 100–120000 |
 | `PUMP:OFF:<n>` | stop pump n | — |
 | `POUR:<n>:<ms>,<n>:<ms>,…` | synchronized pour — all pumps start together, each with an independent timer (100–600000 ms). Parse is all-or-nothing: a bad token starts nothing | LED pulses cyan while pouring |
-| `POUR:<n>:<ms>:<backMs>,…` | drink pour with **anti-drip**. The pump refills what the last pull-back emptied, pours for `ms`, rests 300 ms, then runs backwards for `backMs` (0–10000) | `ERR:BAD_POUR` if out of range |
 | `POUR:ABORT` | stop **every** pump immediately | red flash 3 s |
 | `STATUS` | reply with full LED + pump state text | — |
 
 READ value with pumps configured:
 
 ```
-ON|RGB:255,0,0|BRIGHTNESS:50|PUMPS:1:RUM@7.5,4:WATER@10.3|DIR:1:F,2:F,3:F,4:F,5:F,6:F,7:F,8:F|PULL:3000,0,0,3000,0,0,0,0
+ON|RGB:255,0,0|BRIGHTNESS:50|PUMPS:1:RUM@7.5,4:WATER@10.3|DIR:1:F,2:F,3:F,4:F,5:F,6:F,7:F,8:F
 ON|…|PUMPS:1:RUM@7.5:POUR|DIR:…|POUR:RUNNING   ← a timed run in flight
 ON|…|DIR:…|POUR:DONE / POUR:ABORTED             ← 3 s after finish/abort
 ```
 
 `|DIR:` always lists all eight pumps (`n:F` forward, `n:B` reverse) and reflects
 the direction persisted in NVS. `POUR` applies it to every pump it starts.
-
-`|PULL:` lists, for pumps 1–8, how many ms each hose is currently pulled back.
-The firmware owns this value: it keeps it in NVS (`b1`…`b8`), corrects it when a
-run is cut short, and adds it to the next `POUR` that has a `backMs` field. Plain
-`POUR` runs (priming, cleaning, tests) are never lengthened or pulled back. The
-app sends `backMs` only when STATUS contains `|PULL:`, so older firmware keeps
-working without anti-drip. `POUR:RUNNING` stays on until the pull-back ends.
 
 **Stage 1 safety rules:** `PUMP:ON` stops every other pump before it starts;
 `POUR:ABORT` stops all output; a BLE disconnect stops all pumps immediately.
@@ -88,6 +80,22 @@ Safety behaviours baked into the firmware:
 The APP converts its ml/min calibration to ml/s before building
 `PUMP:CFG` (÷ 60), and builds `POUR` durations as `ml ÷ mlPerSec × 1000`
 in `src/services/bar/resolver.ts`.
+
+## Anti-drip (App Side, no firmware change)
+
+After its part of a drink, each pump runs backwards for 3 s (`PULL_BACK_MS` in
+`src/services/bluetooth/hoses.ts`, the same for every phone and user):
+
+```
+POUR:1:<refill + drink ms>
+PUMP:DIR:1:B → POUR:1:3000 → PUMP:DIR:1:F     (sent back to back)
+```
+
+The firmware reads the direction only when a run starts, so it is restored while
+the pump is still pulling back. How far a hose is pulled back is stored on the
+machine, in the pump name: `PUMP1~30` = 3.0 s, plain `PUMP1` = hose full. The app
+reads it on connect and adds that time to the next drink. `BluetoothManager`
+keeps the mark when any screen sends `PUMP:CFG`; the flow rate is not changed.
 
 ## Timing Rules (App Side)
 

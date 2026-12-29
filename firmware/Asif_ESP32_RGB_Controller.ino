@@ -34,19 +34,12 @@
  *     POUR:<n>:<ms>,<n>:<ms> - synchronized pour; each pump's timer runs
  *                              independently (100-600000 ms), each pump uses
  *                              its configured dispensing direction
- *     POUR:<n>:<ms>:<backMs> - drink pour with anti-drip: afterwards the pump
- *                              runs backwards for backMs (0-10000) to pull
- *                              the liquid up from the outlet. The board
- *                              remembers how far each hose was pulled back
- *                              and adds that time to the next pour that has
- *                              this third field, so no drink comes up short
  *     POUR:ABORT             - stop every pump immediately (LED flashes red)
  *     STATUS                 - state text of LED + pumps + directions
  *     (unknown commands return the text "ERR:UNKNOWN")
  *
  *   READ on the characteristic returns the current state text, e.g.
- *   "ON|RGB:255,0,0|BRIGHTNESS:50|PUMPS:1:RUM@1.5|DIR:1:F,2:F,…|PULL:3000,0,…|POUR:RUNNING"
- *   PULL lists, for pumps 1-8, how many ms each hose is currently pulled back.
+ *   "ON|RGB:255,0,0|BRIGHTNESS:50|PUMPS:1:RUM@1.5|DIR:1:F,2:F,…|POUR:RUNNING"
  *
  *   Status LED (onboard WS2812 on GPIO 48) — always reflects machine state:
  *     blue blink   = advertising, discoverable, waiting for the app
@@ -104,36 +97,21 @@ static const uint8_t PUMP_IN_B[PUMP_COUNT] = { 18, 15, 12, 13, 10, 9, 6, 5 };
 static const uint16_t POUR_MIN_MS = 100;
 static const uint32_t POUR_MAX_MS = 600000;   // 10 minutes
 static const uint32_t MAX_MANUAL_MS = 120000; // manual PUMP:ON auto-stop 2 min
-static const uint32_t PULL_BACK_MAX_MS = 10000; // longest anti-drip pull-back
-static const uint32_t REVERSE_GAP_MS = 300;   // motor rests before it reverses
 static const float ML_PER_SEC_MIN = 0.1f;
 static const float ML_PER_SEC_MAX = 100.0f;
 
-// A drink pour runs POUR -> GAP -> BACK; GAP and BACK are the anti-drip step.
-enum PumpMode : uint8_t { PUMP_IDLE = 0, PUMP_MANUAL = 1, PUMP_POUR = 2, PUMP_GAP = 3, PUMP_BACK = 4 };
+enum PumpMode : uint8_t { PUMP_IDLE = 0, PUMP_MANUAL = 1, PUMP_POUR = 2 };
 
 struct PumpState {
   PumpMode mode;
   bool forward;        // true = FWD (IN-A high), false = REV (IN-B high)
   bool dispenseForward; // configured dispensing direction (persisted, default true)
-  uint32_t startedAt;  // millis() when the current motion began
   uint32_t endTime;    // millis() stop time (manual gets MAX_MANUAL_MS)
-  uint32_t backMs;     // pull-back still to do after the current pour
-  uint32_t pulledMs;   // how far the liquid is pulled back from the outlet now
-  uint32_t savedPulledMs; // value of pulledMs in flash
   char name[9];        // ≤8 chars + NUL ("" = not configured)
   float mlPerSec;      // calibrated flow (default 1.0 = 60 ml/min)
 };
 
 PumpState pumps[PUMP_COUNT];
-
-// Commands arrive on the BLE task while loop() runs the pump timers. This lock
-// stops loop() from starting a pull-back just after an abort switched it off.
-static SemaphoreHandle_t pumpMutex = nullptr;
-struct PumpLock {
-  PumpLock() { xSemaphoreTakeRecursive(pumpMutex, portMAX_DELAY); }
-  ~PumpLock() { xSemaphoreGiveRecursive(pumpMutex); }
-};
 
 // ------------------------- Settings persistence (NVS) -----------------------
 // PUMP:CFG values survive power loss: saved to flash on every PUMP:CFG and
@@ -171,33 +149,8 @@ static void loadPumpConfig() {
     if (rate >= ML_PER_SEC_MIN && rate <= ML_PER_SEC_MAX) pumps[i].mlPerSec = rate;
     snprintf(key, sizeof(key), "d%u", i + 1);
     pumps[i].dispenseForward = prefs.getBool(key, true);
-    snprintf(key, sizeof(key), "b%u", i + 1);
-    pumps[i].pulledMs = min(prefs.getUInt(key, 0), PULL_BACK_MAX_MS);
-    pumps[i].savedPulledMs = pumps[i].pulledMs;
   }
   prefs.end();
-}
-
-/**
- * Remember the pull-back across a power cut. Runs only while every pump rests,
- * and skips tiny timing differences, so repeated pours do not wear the flash.
- */
-static void savePulledBack() {
-  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
-    if (pumps[i].mode != PUMP_IDLE) return;
-  }
-  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
-    const int32_t change = (int32_t)(pumps[i].pulledMs - pumps[i].savedPulledMs);
-    if (change > -100 && change < 100) continue;
-    Preferences prefs;
-    prefs.begin(CFG_NS, false);
-    prefs.putUChar(CFG_MAGIC, CFG_VERSION);
-    char key[8];
-    snprintf(key, sizeof(key), "b%u", i + 1);
-    prefs.putUInt(key, pumps[i].pulledMs);
-    prefs.end();
-    pumps[i].savedPulledMs = pumps[i].pulledMs;
-  }
 }
 
 
@@ -221,57 +174,30 @@ BLECharacteristic* pCharacteristic = nullptr;
 bool deviceConnected = false;
 
 // ------------------------------ Pump helpers --------------------------------
+static void allMotorsOff() {
+  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
+    digitalWrite(PUMP_IN_A[i], LOW);
+    digitalWrite(PUMP_IN_B[i], LOW);
+    pumps[i].mode = PUMP_IDLE;
+    pumps[i].endTime = 0;
+  }
+}
+
 static void setPumpMotion(uint8_t index, bool forward) {
   digitalWrite(PUMP_IN_A[index], forward ? HIGH : LOW);
   digitalWrite(PUMP_IN_B[index], forward ? LOW  : HIGH);
 }
 
-/** Switch a motor off and update how far its liquid sits from the outlet. */
-static void haltMotor(uint8_t index) {
+static void pumpStop(uint8_t index) {
   digitalWrite(PUMP_IN_A[index], LOW);
   digitalWrite(PUMP_IN_B[index], LOW);
-  PumpState& p = pumps[index];
-  const uint32_t ran = millis() - p.startedAt;
-  if (p.mode == PUMP_BACK) {
-    p.pulledMs = min(p.pulledMs + ran, PULL_BACK_MAX_MS);
-  } else if ((p.mode == PUMP_POUR || p.mode == PUMP_MANUAL) && p.forward == p.dispenseForward) {
-    p.pulledMs = ran >= p.pulledMs ? 0 : p.pulledMs - ran;
-  }
-}
-
-static void pumpStop(uint8_t index) {
-  haltMotor(index);
   pumps[index].mode = PUMP_IDLE;
   pumps[index].endTime = 0;
-  pumps[index].backMs = 0;
-}
-
-static void allMotorsOff() {
-  for (uint8_t i = 0; i < PUMP_COUNT; i++) pumpStop(i);
-}
-
-/** A timed phase ended: go on to the anti-drip step, or stop. */
-static void pumpPhaseDone(uint8_t index) {
-  PumpState& p = pumps[index];
-  if (p.mode == PUMP_POUR && p.backMs > 0) {
-    haltMotor(index);
-    p.mode = PUMP_GAP;
-    p.endTime = millis() + REVERSE_GAP_MS;
-  } else if (p.mode == PUMP_GAP) {
-    p.mode = PUMP_BACK;
-    p.forward = !p.dispenseForward;
-    p.startedAt = millis();
-    p.endTime = p.startedAt + p.backMs;
-    setPumpMotion(index, p.forward);
-  } else {
-    pumpStop(index);
-    Serial.printf("[PUMP] %u stopped (timer)\n", index + 1);
-  }
 }
 
 static bool pourActive() {
   for (uint8_t i = 0; i < PUMP_COUNT; i++) {
-    if (pumps[i].mode >= PUMP_POUR) return true;   // includes the pull-back
+    if (pumps[i].mode == PUMP_POUR) return true;
   }
   return false;
 }
@@ -301,17 +227,15 @@ static void flashColour(uint8_t r, uint8_t g, uint8_t b) {
  *    red blink    = fault (abort, bad command, dropped connection mid-pour)
  */
 static void servicePumpsAndLED() {
-  // 1. Timer expiry for manual + pour pumps.
-  {
-    PumpLock lock;
-    for (uint8_t i = 0; i < PUMP_COUNT; i++) {
-      if (pumps[i].mode != PUMP_IDLE && (int32_t)(millis() - pumps[i].endTime) >= 0) {
-        pumpPhaseDone(i);
-      }
-    }
-    savePulledBack();
-  }
   const uint32_t now = millis();
+
+  // 1. Timer expiry for manual + pour pumps.
+  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
+    if (pumps[i].mode != PUMP_IDLE && (int32_t)(now - pumps[i].endTime) >= 0) {
+      pumpStop(i);
+      Serial.printf("[PUMP] %u stopped (timer)\n", i + 1);
+    }
+  }
 
   // 2. Status LED — throttle the strip refresh to ~30 Hz.
   static uint32_t lastDraw = 0;
@@ -367,7 +291,7 @@ static String currentStateText() {
       p += "@";
       p += String(pumps[i].mlPerSec, 1);
     }
-    if (pumps[i].mode >= PUMP_POUR) p += ":POUR";
+    if (pumps[i].mode == PUMP_POUR) p += ":POUR";
     else if (pumps[i].mode == PUMP_MANUAL) p += pumps[i].forward ? ":F" : ":B";
   }
   if (p.length() > 0) s += "|PUMPS:" + p;
@@ -378,14 +302,6 @@ static String currentStateText() {
     if (i > 0) s += ",";
     s += String(i + 1);
     s += pumps[i].dispenseForward ? ":F" : ":B";
-  }
-
-  // Current pull-back per pump in ms (always 8 entries). Its presence also
-  // tells the app that this firmware supports the anti-drip step.
-  s += "|PULL:";
-  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
-    if (i > 0) s += ",";
-    s += String((unsigned long)pumps[i].pulledMs);
   }
 
   if (pourActive()) s += "|POUR:RUNNING";
@@ -489,12 +405,6 @@ static void handleCommand(const String& raw) {
       return;
     }
     uint8_t i = n - 1;
-    if (pumps[i].dispenseForward != (dir == "F")) {
-      // Calibration (hose just filled) or Clean Up (hose needs priming after):
-      // either way the old pull-back no longer describes this hose.
-      if (pumps[i].mode != PUMP_IDLE) pumpStop(i);
-      pumps[i].pulledMs = 0;
-    }
     pumps[i].dispenseForward = (dir == "F");
     savePumpConfig(i);
     Serial.printf("[CMD] PUMP:%u DIR %s (saved)\n", n, dir.c_str());
@@ -532,8 +442,7 @@ static void handleCommand(const String& raw) {
     uint8_t i = n - 1;
     pumps[i].mode = PUMP_MANUAL;
     pumps[i].forward = (dir == "F");
-    pumps[i].startedAt = millis();
-    pumps[i].endTime = pumps[i].startedAt + duration;   // firmware-timed auto-stop
+    pumps[i].endTime = millis() + duration;   // firmware-timed auto-stop
     setPumpMotion(i, pumps[i].forward);
     Serial.printf("[CMD] PUMP:%u ON %s (auto-stop %lums)\n", n, dir.c_str(),
                   (unsigned long)duration);
@@ -562,11 +471,10 @@ static void handleCommand(const String& raw) {
       return;
     }
 
-    // POUR:<n>:<ms>[:<backMs>],… — parse fully BEFORE applying anything so a
+    // POUR:<n>:<ms>,<n>:<ms>,… — parse fully BEFORE applying anything so a
     // bad token cannot leave some pumps running.
     uint8_t idx[PUMP_COUNT];
     uint32_t ms[PUMP_COUNT];
-    int32_t back[PUMP_COUNT];   // -1 = plain run (priming, cleaning, tests)
     uint8_t count = 0;
     int start = 0;
     while (start < (int)rest.length()) {
@@ -576,14 +484,7 @@ static void handleCommand(const String& raw) {
       int colon = token.indexOf(':');
       if (colon < 1) { pCharacteristic->setValue("ERR:BAD_POUR"); return; }
       long n = token.substring(0, colon).toInt();
-      String times = token.substring(colon + 1);
-      int colon2 = times.indexOf(':');
-      long m = (colon2 < 0 ? times : times.substring(0, colon2)).toInt();
-      long k = colon2 < 0 ? -1 : times.substring(colon2 + 1).toInt();
-      if (k > (long)PULL_BACK_MAX_MS || (colon2 >= 0 && k < 0)) {
-        pCharacteristic->setValue("ERR:BAD_POUR");
-        return;
-      }
+      long m = token.substring(colon + 1).toInt();
       if (n < 1 || n > PUMP_COUNT) { pCharacteristic->setValue("ERR:BAD_POUR"); return; }
       for (uint8_t c = 0; c < count; c++) {
         if (idx[c] == (uint8_t)(n - 1)) { pCharacteristic->setValue("ERR:BAD_POUR"); return; }
@@ -591,7 +492,6 @@ static void handleCommand(const String& raw) {
       if (m < POUR_MIN_MS || m > POUR_MAX_MS) { pCharacteristic->setValue("ERR:BAD_POUR"); return; }
       idx[count] = n - 1;
       ms[count] = (uint32_t)m;
-      back[count] = (int32_t)k;
       count++;
       if (comma < 0) break;
       start = comma + 1;
@@ -602,14 +502,9 @@ static void handleCommand(const String& raw) {
     const uint32_t now = millis();
     for (uint8_t c = 0; c < count; c++) {
       uint8_t i = idx[c];
-      if (pumps[i].mode != PUMP_IDLE) pumpStop(i);
-      // A drink pour first refills the part of the hose that was pulled back.
-      const uint32_t refill = back[c] >= 0 ? pumps[i].pulledMs : 0;
       pumps[i].mode = PUMP_POUR;
       pumps[i].forward = pumps[i].dispenseForward;  // use the configured direction
-      pumps[i].startedAt = now;
-      pumps[i].endTime = now + refill + ms[c];
-      pumps[i].backMs = back[c] > 0 ? (uint32_t)back[c] : 0;
+      pumps[i].endTime = now + ms[c];
       setPumpMotion(i, pumps[i].forward);
     }
     pourFinishedAt = 0;          // re-arm the green/done signal
@@ -635,7 +530,6 @@ static void handleCommand(const String& raw) {
 // ---------------------------- GATT callbacks -------------------------------
 class WriteCallback : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* characteristic) override {
-    PumpLock lock;
     String value = String(characteristic->getValue().c_str());
     handleCommand(value);
     // Any rejected command is a problem worth flagging on the status LED.
@@ -652,7 +546,6 @@ class ServerCallbacks : public BLEServerCallbacks {
     Serial.println("[BLE] Device connected");
   }
   void onDisconnect(BLEServer* server) override {
-    PumpLock lock;
     deviceConnected = false;
     // SAFETY: the phone vanished — stop EVERY pump (manual or timed) at once.
     bool wasActive = false;
@@ -675,8 +568,6 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println("\n=== Asif ESP32 Bartender (BLE, v2) ===");
-
-  pumpMutex = xSemaphoreCreateRecursiveMutex();
 
   // Pumps first: pins low so no motor twitches during boot.
   for (uint8_t i = 0; i < PUMP_COUNT; i++) {

@@ -32,14 +32,13 @@ import { isValidPin } from '../services/guestLock';
 import {
   abortPour,
   configurePump,
-  parsePulledBack,
   pour,
   pumpOff,
   pumpOn,
   setPumpDirection,
 } from '../services/bluetooth/BLECommands';
 import type { PumpConfig } from '../types/pumps';
-import { PUMP_COUNT, maxPullBackSeconds, perMinute, pullBackSeconds } from '../types/pumps';
+import { PUMP_COUNT, perMinute } from '../types/pumps';
 import type { AiProvider, AppearanceMode } from '../types/models';
 import { fetchModels, testAiConnection } from '../services/ai';
 import { Card } from '../components/Card';
@@ -292,7 +291,7 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
     if (run.kind === 'calibration') {
       // The 60 s test runs as a manual forward/backward run — stop it on time.
       void manager.sendCommand(abortPour()).catch(() => undefined);
-      setPendingCalibration({ pumpNo: run.pumpNo, seconds: CALIBRATION_MS / 1000, forward: run.forward });
+      setPendingCalibration({ pumpNo: run.pumpNo, seconds: Math.round(run.totalMs / 1000), forward: run.forward });
       notify('info', `Pump ${run.pumpNo} finished (${run.forward ? 'Forward' : 'Reverse'}) — enter the ml you collected.`);
     } else if (run.kind === 'rotation') {
       void manager.sendCommand(abortPour()).catch(() => undefined);
@@ -401,15 +400,10 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
       // motor ALWAYS runs in the chosen direction — even on older firmware
       // whose POUR ignores the saved direction. The app timer stops it at 60 s.
       // PUMP:DIR is not sent here: the saved direction changes only on save.
-      // After a drink the hose is partly pulled back; run that much longer so
-      // the cup still collects a full 60 s of liquid.
-      const status = forward === savedForward ? await manager.readStatus() : null;
-      const refillMs = (status && parsePulledBack(status)?.[pumpNo - 1]) || 0;
-      const totalMs = CALIBRATION_MS + refillMs;
       await manager.sendCommand(pumpOn(pumpNo, forward ? 'F' : 'B'));
       setPendingCalibration(null);
       setMeasuredMl('');
-      setActive({ kind: 'calibration', pumpNo, totalMs, endAt: Date.now() + totalMs, forward });
+      setActive({ kind: 'calibration', pumpNo, totalMs: CALIBRATION_MS, endAt: Date.now() + CALIBRATION_MS, forward });
     } catch {
       notify('error', 'Could not start the calibration run.');
     }
@@ -485,9 +479,8 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
     setMeasuredMl('');
   };
 
-  const setPumpTiming = (key: 'primingSeconds' | 'reverseDrainSeconds' | 'pullBackSeconds', raw: string) => {
-    const [min, max] = key === 'pullBackSeconds' ? [0, maxPullBackSeconds(selectedConfig)] : [1, 120];
-    const v = Math.max(min, Math.min(max, Math.round(Number(raw) || 0)));
+  const setPumpTiming = (key: 'primingSeconds' | 'reverseDrainSeconds', raw: string) => {
+    const v = Math.max(1, Math.min(120, Math.round(Number(raw) || 0)));
     data.updatePump(selectedPump, { [key]: v });
   };
 
@@ -1053,22 +1046,21 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
         </Card>
 
         <Card className="!py-3">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             {(
               [
                 ['primingSeconds', 'Priming'],
                 ['reverseDrainSeconds', 'Drain'],
-                ['pullBackSeconds', 'Anti-drip'],
               ] as const
             ).map(([key, label]) => (
-              <label key={key} className="flex flex-col gap-1.5 text-[12px] font-semibold text-text-muted">
+              <label key={key} className="flex items-center gap-2 text-[12px] font-semibold text-text-muted">
                 {label}
-                <span className="flex min-w-0 items-center rounded-xl border border-outline bg-surface-2 px-3">
+                <span className="flex min-w-0 flex-1 items-center rounded-xl border border-outline bg-surface-2 px-3">
                   <input
                     type="number"
-                    min={key === 'pullBackSeconds' ? 0 : 1}
-                    max={key === 'pullBackSeconds' ? maxPullBackSeconds(selectedConfig) : 120}
-                    value={key === 'pullBackSeconds' ? pullBackSeconds(selectedConfig) : (selectedConfig?.[key] ?? 5)}
+                    min={1}
+                    max={120}
+                    value={selectedConfig?.[key] ?? 5}
                     onChange={(e) => setPumpTiming(key, e.target.value)}
                     className="h-10 w-full min-w-0 bg-transparent text-[15px] font-bold text-text outline-none"
                   />
@@ -1077,10 +1069,6 @@ export function SettingsPage({ view, onViewChange, onSignOut, onDeleteAccount, l
               </label>
             ))}
           </div>
-          <p className="mt-2.5 text-[11px] leading-snug text-text-muted">
-            Anti-drip runs the pump backwards after each drink, and the next drink refills the hose first. 0 turns it
-            off; it always stays below the priming time. Keep the hose ends above the drink.
-          </p>
         </Card>
       </div>
     );

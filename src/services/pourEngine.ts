@@ -1,21 +1,21 @@
 /**
  * Pour engine — schedules a drink across the existing ESP32 protocol.
  *
- * Firmware commands used:
- *   POUR:<n>:<ms>[:<backMs>] -> start pump n for ms on its own hardware timer,
- *                               then pull the liquid back for backMs
- *   POUR:ABORT               -> stop every pump immediately
+ * Existing firmware (unchanged) accepts:
+ *   POUR:<n>:<ms>   -> start pump n for ms on its own hardware timer
+ *   POUR:ABORT      -> stop every pump immediately
  *
  * App-side rules layered on top:
  *   - max 4 pumps concurrently (recipes with 5..8 ingredients queue)
  *   - each continuous pump run chunk is capped at 300 000 ms (5 minutes)
  *   - pause = ABORT + remember remaining ms; resume re-issues remaining ms
- *   - firmware with anti-drip first refills the hose, so a run lasts
- *     refill + pour + gap + pull-back; only the middle part is drink
  *   - stop = ABORT and never auto-restart
+ *   - anti-drip: each pump first refills what the last pull-back emptied, and
+ *     runs backwards for PULL_BACK_MS as soon as its own ingredient is poured
  */
-import { REVERSE_GAP_MS, abortPour, pour } from './bluetooth/BLECommands';
-import { pullBackSeconds, type PumpConfig } from '../types/pumps';
+import { abortPour, pour } from './bluetooth/BLECommands';
+import { PULL_BACK_MS, REVERSE_GAP_MS } from './bluetooth/hoses';
+import type { PumpConfig } from '../types/pumps';
 import type { Ingredient, Recipe } from '../types/models';
 import { pumpForIngredient } from './matching';
 import { scaleIngredients } from './scaling';
@@ -28,8 +28,6 @@ export interface PourItem {
   ingredientId: string;
   ml: number;
   durationMs: number;
-  /** Anti-drip pull-back after this ingredient. */
-  backMs?: number;
 }
 
 export type PourItemStatus = 'queued' | 'running' | 'done';
@@ -57,11 +55,11 @@ export interface PourSnapshot {
 
 export type SendFn = (command: string) => Promise<void>;
 
-/**
- * Asks the machine how many ms each hose (pump 1 first) is pulled back.
- * null = old firmware without anti-drip; undefined = the machine did not answer.
- */
-export type ReadPulledBackFn = () => Promise<number[] | null | undefined>;
+/** The machine's anti-drip functions (see BluetoothManager). */
+export interface HoseControl {
+  pulledBackMs(pumpNo: number): number;
+  pullBack(pumpNo: number, ms: number): Promise<boolean>;
+}
 
 /** Validate and build pour items for a recipe scaled to the requested serve. */
 export function buildPourItems(
@@ -86,21 +84,22 @@ export function buildPourItems(
     const { ml } = ing;
     const ms = Math.max(100, Math.round((ml / pump.mlPerSec) * 1000));
     durationMs = Math.max(durationMs, ms);
-    items.push({ pumpNo: pump.pumpNo, ingredientId: ing.ingredientId, ml, durationMs: ms, backMs: pullBackSeconds(pump) * 1000 });
+    items.push({ pumpNo: pump.pumpNo, ingredientId: ing.ingredientId, ml, durationMs: ms });
   }
   return { items, missing, uncalibrated, durationMs };
 }
 
 interface InternalItem extends PourItem {
-  status: PourItemStatus;
+  status: PourItemStatus | 'clearing';
+  /** Refill at the start of the current run; no drink comes out yet. */
+  leadMs: number;
+  /** Pull-back still to do, and when it may start. */
+  clearMs: number;
+  clearFrom: number;
   remainingMs: number;
   dispensedMl: number;
   startedAt: number | null;
   chunkMs: number;
-  /** Refill still needed before drink comes out. */
-  leadMs: number;
-  /** Gap + pull-back after the running chunk (0 unless it is the last one). */
-  tailMs: number;
   /** duration used to compute progress */
   fullDurationMs: number;
 }
@@ -120,17 +119,18 @@ export class PourEngine {
     private readonly send: SendFn,
     private readonly onChange: (snapshot: PourSnapshot) => void,
     private readonly onComplete: (result: 'completed' | 'stopped') => void,
-    private readonly readPulledBack: ReadPulledBackFn = async () => null,
+    private readonly hoses: HoseControl,
   ) {
     this.items = items.map((item) => ({
       ...item,
       status: 'queued',
+      leadMs: 0,
+      clearMs: PULL_BACK_MS,
+      clearFrom: 0,
       remainingMs: item.durationMs,
       dispensedMl: 0,
       startedAt: null,
       chunkMs: 0,
-      leadMs: 0,
-      tailMs: 0,
       fullDurationMs: item.durationMs,
     }));
     this.totalMs = Math.max(...items.map((i) => i.durationMs), 0);
@@ -142,15 +142,15 @@ export class PourEngine {
     const items = this.items.map((item) => {
       let remainingMs = item.remainingMs;
       let dispensedMl = item.dispensedMl;
-      let waitMs = item.leadMs + (item.status === 'done' ? 0 : this.tailFor(item));
-      let pullingBack = false;
+      const pullingBack = item.status === 'clearing';
+      let extraMs = item.status === 'done' ? 0 : item.clearMs + (pullingBack ? 0 : REVERSE_GAP_MS);
+      if (pullingBack && item.startedAt !== null) extraMs = Math.max(0, item.clearMs - (now - item.startedAt));
+      if (item.status === 'queued') extraMs += this.hoses.pulledBackMs(item.pumpNo);
       if (item.status === 'running' && item.startedAt !== null) {
         const ran = now - item.startedAt;
         const elapsed = Math.min(item.chunkMs, Math.max(0, ran - item.leadMs));
+        extraMs += Math.max(0, item.leadMs - ran);
         remainingMs = Math.max(0, item.remainingMs - elapsed);
-        const tailLeft = Math.min(item.tailMs, Math.max(0, item.leadMs + item.chunkMs + item.tailMs - ran));
-        waitMs = Math.max(0, item.leadMs - ran) + tailLeft;
-        pullingBack = remainingMs <= 0 && tailLeft > 0;
         const consumed = Math.min(item.ml, item.ml * (1 - remainingMs / item.fullDurationMs));
         dispensedMl = consumed;
       }
@@ -159,9 +159,9 @@ export class PourEngine {
         ingredientId: item.ingredientId,
         ml: item.ml,
         durationMs: item.durationMs,
-        remainingMs: remainingMs + waitMs,
-        dispensedMl: item.status === 'done' ? item.ml : dispensedMl,
-        status: item.status,
+        remainingMs: remainingMs + extraMs,
+        dispensedMl: item.status === 'done' || pullingBack ? item.ml : dispensedMl,
+        status: item.status === 'clearing' ? ('running' as const) : item.status,
         pullingBack,
       };
     });
@@ -170,26 +170,12 @@ export class PourEngine {
     return { items, paused: this.paused, totalMs: this.totalMs, remainingMs, totalMl: this.totalMl, dispensedMl };
   }
 
-  /** Gap + pull-back that follow the last chunk of an item. */
-  private tailFor(item: InternalItem): number {
-    return item.backMs ? REVERSE_GAP_MS + item.backMs : 0;
-  }
-
   private emit(): void {
     this.onChange(this.getSnapshot());
   }
 
   start(): void {
-    void this.run();
-  }
-
-  private async run(): Promise<void> {
-    const pulled = await this.readPulledBack().catch(() => undefined);
-    for (const item of this.items) {
-      if (pulled === null) item.backMs = undefined;
-      else item.leadMs = pulled?.[item.pumpNo - 1] ?? 0;
-    }
-    await this.loop();
+    void this.loop();
   }
 
   pause(): void {
@@ -219,12 +205,11 @@ export class PourEngine {
     const now = Date.now();
     for (const item of this.items) {
       if (item.status === 'running' && item.startedAt !== null) {
-        const ran = now - item.startedAt;
-        const elapsed = Math.min(item.chunkMs, Math.max(0, ran - item.leadMs));
-        item.leadMs = Math.max(0, item.leadMs - ran);
+        const elapsed = Math.min(item.chunkMs, Math.max(0, now - item.startedAt - item.leadMs));
         item.remainingMs = Math.max(0, item.remainingMs - elapsed);
         if (item.remainingMs <= 0) {
-          item.status = 'done';
+          item.status = 'clearing';
+          item.clearFrom = now + REVERSE_GAP_MS;
           item.dispensedMl = item.ml;
         } else {
           item.status = 'queued';
@@ -232,6 +217,37 @@ export class PourEngine {
         }
         item.startedAt = null;
         item.chunkMs = 0;
+      } else if (item.status === 'clearing' && item.startedAt !== null) {
+        item.clearMs = Math.max(0, item.clearMs - (now - item.startedAt));
+        item.startedAt = null;
+        item.clearFrom = now + REVERSE_GAP_MS;
+      }
+    }
+  }
+
+  /** Finish and start pull-backs. */
+  private async clearHoses(): Promise<void> {
+    for (const item of this.items) {
+      if (item.status !== 'clearing') continue;
+      if (item.startedAt !== null) {
+        if (Date.now() - item.startedAt < item.clearMs) continue;
+        item.clearMs = 0;
+      }
+      // After a pause part of the pull-back may already be done.
+      if (item.clearMs > 0) item.clearMs = PULL_BACK_MS - this.hoses.pulledBackMs(item.pumpNo);
+      if (item.clearMs < 100) {
+        item.status = 'done';
+        item.startedAt = null;
+        continue;
+      }
+      if (this.paused || this.stopped || Date.now() < item.clearFrom) continue;
+      try {
+        const started = await this.hoses.pullBack(item.pumpNo, item.clearMs);
+        if (this.paused || this.stopped) continue;
+        if (started) item.startedAt = Date.now();
+        else item.clearMs = 0; // stopped from another screen: stay stopped
+      } catch {
+        item.clearMs = 0; // the drink itself is complete
       }
     }
   }
@@ -256,19 +272,23 @@ export class PourEngine {
       for (const item of this.items) {
         if (item.status === 'running' && item.startedAt !== null) {
           const elapsed = now - item.startedAt;
-          if (elapsed >= item.leadMs + item.chunkMs + item.tailMs) {
-            item.leadMs = 0;
+          if (elapsed >= item.leadMs + item.chunkMs) {
             item.remainingMs = Math.max(0, item.remainingMs - item.chunkMs);
             item.dispensedMl = item.ml * (1 - item.remainingMs / item.fullDurationMs);
             item.startedAt = null;
             item.chunkMs = 0;
-            item.status = item.remainingMs <= 0 ? 'done' : 'queued';
-            if (item.status === 'done') item.dispensedMl = item.ml;
+            item.status = item.remainingMs <= 0 ? 'clearing' : 'queued';
+            if (item.status === 'clearing') {
+              item.dispensedMl = item.ml;
+              item.clearFrom = now + REVERSE_GAP_MS;
+            }
           }
         }
       }
 
-      const running = this.items.filter((i) => i.status === 'running').length;
+      await this.clearHoses();
+
+      const running = this.items.filter((i) => i.status === 'running' || i.status === 'clearing').length;
       let slots = MAX_CONCURRENT_PUMPS - running;
       for (const item of this.items) {
         if (this.paused || this.stopped) break;
@@ -280,18 +300,15 @@ export class PourEngine {
           continue;
         }
         const chunkMs = Math.min(item.remainingMs, MAX_CONTINUOUS_MS);
-        const lastChunk = chunkMs >= item.remainingMs;
-        const command = pour([
-          { pumpNo: item.pumpNo, ms: chunkMs, backMs: item.backMs === undefined ? undefined : lastChunk ? item.backMs : 0 },
-        ]);
+        const leadMs = Math.round(this.hoses.pulledBackMs(item.pumpNo));
         try {
-          await this.send(command);
+          await this.send(pour([{ pumpNo: item.pumpNo, ms: leadMs + chunkMs }]));
         } catch {
           // A failed write leaves the pump stopped; wait briefly and retry once
           await sleep(300);
           if (this.stopped || this.paused) break;
           try {
-            await this.send(command);
+            await this.send(pour([{ pumpNo: item.pumpNo, ms: leadMs + chunkMs }]));
           } catch {
             this.stopped = true;
             break;
@@ -300,7 +317,7 @@ export class PourEngine {
         item.status = 'running';
         item.startedAt = Date.now();
         item.chunkMs = chunkMs;
-        item.tailMs = lastChunk ? this.tailFor(item) : 0;
+        item.leadMs = leadMs;
         slots -= 1;
       }
 
