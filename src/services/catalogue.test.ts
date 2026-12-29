@@ -47,15 +47,17 @@ describe('buildIngredientList', () => {
   const build = (recipes: Recipe[], pumps = defaultPumpConfigs()) =>
     buildIngredientList([], SEED_INGREDIENTS, RETIRED_INGREDIENTS, recipes, pumps);
 
-  it('shows only the eight workbook ingredients', () => {
-    expect(build(SEED_RECIPES)).toHaveLength(8);
+  it('shows only the workbook ingredients, not retired or manual-only ones', () => {
+    expect(build(SEED_RECIPES)).toEqual(SEED_INGREDIENTS);
+    expect(SEED_INGREDIENTS).toHaveLength(73);
+    expect(ids(SEED_INGREDIENTS)).not.toContain('coconut-cream');
   });
 
   it('keeps a retired ingredient while a pump or recipe uses it', () => {
     const pumps = defaultPumpConfigs();
-    pumps[0].ingredientId = 'white-rum';
-    expect(ids(build([], pumps))).toContain('white-rum');
-    expect(ids(build([recipe('p', { ingredients: [{ ingredientId: 'white-rum', ml: 40 }] })]))).toContain('white-rum');
+    pumps[0].ingredientId = 'aged-rum';
+    expect(ids(build([], pumps))).toContain('aged-rum');
+    expect(ids(build([recipe('p', { ingredients: [{ ingredientId: 'aged-rum', ml: 40 }] })]))).toContain('aged-rum');
   });
 
   it('converts ingredients saved with three default amounts', () => {

@@ -10,11 +10,11 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | A2 | Firmware compile (unchanged, esp32 core 3.3.12) | ✅ passes (previous session) |
 | A3 | App loads in local mode, no console errors | ✅ |
 | A4 | Matching: no assignment → empty state “No drinks available yet.” | ✅ |
-| A5 | Matching: assign vodka, orange juice, cranberry juice → Madras, Screwdriver, Vodka Cranberry | ✅ logic (catalogue validated: 247 recipes / 8 ingredients) |
-| A6 | Matching engine unit rule (2–8 unique ids, active, every id assigned) | ✅ `npm test` — vitest cases pass (incl. 300 random shelf combinations) |
+| A5 | Matching: assign vodka, orange juice, cranberry juice → Madras, Screwdriver, Vodka Cranberry and the single pours | ✅ logic (catalogue validated: 816 recipes / 73 ingredients) |
+| A6 | Matching engine unit rule (1–8 unique ids, active, every id assigned) | ✅ `npm test` — vitest cases pass (incl. 300 random shelf combinations) |
 | A7 | Assign flow: search → select → confirm tube → assign → priming invalidated | ✅ |
 | A8 | Duplicate ingredient prevented in Shelves + Recipes | ✅ code |
-| A9 | Recipe validation (name, 2–8, positive, 250 mL maximum red highlight) | ✅ code |
+| A9 | Recipe validation (name, 1–8, positive, 250 mL maximum red highlight) | ✅ code |
 | A10 | Pour engine: max 4 concurrent, 300 s chunks, pause=abort+remaining, resume=re-issue | ✅ code (`services/pourEngine.ts`) |
 | A11 | Firestore + Storage security rules files present and consistent with schema | ✅ files (deploy needs your project) |
 | A12 | Bottle levels: complete, paused and stopped pours subtract the amount that ran; low and shortage limits | ✅ `npm test`; 🟡 accuracy on the real machine |
@@ -25,7 +25,7 @@ Status legend: ✅ verified in this workspace · 🟡 implemented, not physicall
 | Test | Expected | Status |
 |---|---|---|
 | No ingredients assigned | No drinks displayed | ✅ local verified |
-| One ingredient assigned | No drinks displayed | ✅ logic |
+| One ingredient assigned | Only its single pour, if there is one | ✅ logic |
 | Five ingredients assigned | Only fully matching recipes | ✅ logic |
 | Eight ingredients assigned | All fully matching recipes | 🟡 needs hardware/pumps |
 | Remove an ingredient | Affected drinks disappear | ✅ logic + effect returns to gallery |

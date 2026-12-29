@@ -71,7 +71,10 @@ export const MIN_POUR_ML = 50;
 export const MAX_POUR_ML = 250;
 export const POUR_STEP_ML = 5;
 
-export const MIN_RECIPE_INGREDIENTS = 2;
+/** One is a single pour, such as a glass of juice. */
+export const MIN_RECIPE_INGREDIENTS = 1;
+/** The community collection in Firestore takes mixed drinks only (firestore.rules). */
+export const MIN_SHARED_INGREDIENTS = 2;
 export const MAX_RECIPE_INGREDIENTS = 8;
 
 export function normalizeName(name: string): string {

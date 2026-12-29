@@ -20,6 +20,7 @@ import {
   MAX_POUR_ML,
   MAX_RECIPE_INGREDIENTS,
   MIN_RECIPE_INGREDIENTS,
+  MIN_SHARED_INGREDIENTS,
   normalizeName,
   withTotals,
 } from '../types/models';
@@ -28,7 +29,7 @@ import { compressImageFile } from '../utils/image';
 import { sortForMenu } from '../services/matching';
 import { generateRecipeDraft } from '../services/ai';
 import { StarInput, Stars } from '../components/Stars';
-import { cn, formatMl } from '../utils/format';
+import { cn, formatMl, plural } from '../utils/format';
 
 type Screen = 'editor' | 'search' | 'ingredient' | 'list';
 
@@ -185,7 +186,7 @@ export function MakeRecipePage() {
   const validate = (): string | null => {
     if (!name.trim()) return 'Recipe name is required.';
     if (rows.length < MIN_RECIPE_INGREDIENTS)
-      return `Add at least ${MIN_RECIPE_INGREDIENTS} ingredients.`;
+      return 'Add at least one ingredient.';
     if (rows.length > MAX_RECIPE_INGREDIENTS)
       return `Maximum ${MAX_RECIPE_INGREDIENTS} ingredients allowed.`;
     if (new Set(rows.map((r) => r.ingredientId)).size !== rows.length)
@@ -240,7 +241,7 @@ export function MakeRecipePage() {
       return;
     }
     resetEditor();
-    if (data.cloudEnabled && !saved.shared) setSharePrompt(saved);
+    if (data.cloudEnabled && !saved.shared && saved.ingredients.length >= MIN_SHARED_INGREDIENTS) setSharePrompt(saved);
   };
 
   const runAiDraft = async () => {
@@ -694,7 +695,7 @@ export function MakeRecipePage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-bold">{recipe.name}</p>
                   <p className="text-[11px] text-text-muted">
-                    {recipe.category} · {recipe.ingredients.length} ingredients · {formatMl(recipe.totalMl)} mL
+                    {recipe.category} · {plural(recipe.ingredients.length, 'ingredient')} · {formatMl(recipe.totalMl)} mL
                   </p>
                   <Stars rating={recipe.rating} className="mt-0.5 text-[11px]" />
                 </div>
@@ -946,7 +947,7 @@ export function MakeRecipePage() {
         </div>
         {rows.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-outline bg-surface/50 p-5 text-center text-[12px] text-text-muted">
-            No ingredients yet — add 2 to 8 ingredients with the amount of each in the default serve.
+            No ingredients yet — add 1 to 8 ingredients with the amount of each in the default serve.
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-outline-soft bg-surface">
@@ -1052,7 +1053,7 @@ export function MakeRecipePage() {
                 <p className="eyebrow">Community</p>
                 <p className="truncate text-[18px] leading-tight font-extrabold">{sharePrompt.name}</p>
                 <p className="text-[11px] text-text-muted">
-                  {sharePrompt.category} · {sharePrompt.ingredients.length} ingredients · saved to your recipes
+                  {sharePrompt.category} · {plural(sharePrompt.ingredients.length, 'ingredient')} · saved to your recipes
                 </p>
               </div>
             </div>
